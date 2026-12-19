@@ -1,0 +1,4611 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <!-- PWA 與平板 / 手機桌面 App 全螢幕模式設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="古堡賽車3D" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="application-name" content="皇家古堡大賽車 3D" />
+  <meta name="theme-color" content="#140e0c" />
+  <title>皇家古堡大賽車 3D | 維維・嘉嘉・碩碩・威威</title>
+  <!--BUILD:TAILWIND-->
+  <!--BUILD:THREE-->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    body {
+      margin: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+      background: radial-gradient(circle at top, #2c1e18 0%, #110b09 78%);
+      color: #fef3c7;
+      font-family: 'Noto Sans TC', 'Cinzel', sans-serif;
+      overflow: hidden;
+      overscroll-behavior: none;
+      touch-action: manipulation;
+      height: 100dvh;
+      width: 100vw;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* 橫式寬幅遊戲主容器 */
+    #game-shell {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      gap: 6px;
+      min-height: 0;
+      width: 100%;
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+
+    /* 橫式寬螢幕 3D 古堡畫布外框 */
+    #canvas-wrapper {
+      position: relative;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 2px solid rgba(217, 119, 6, 0.55);
+      box-shadow: 0 0 40px rgba(217, 119, 6, 0.25), inset 0 0 36px rgba(0, 0, 0, 0.78);
+      background: #140e0c;
+    }
+
+    #webgl-container {
+      width: 100%;
+      height: 100%;
+      position: relative;
+      cursor: grab;
+    }
+    #webgl-container:active {
+      cursor: grabbing;
+    }
+
+    #webgl-container canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* 疊加於 3D 畫面上的 2D HUD 畫布（小地圖與速度線） */
+    #overlayCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* 皇家古堡金紅按鈕風格 */
+    .game-btn {
+      background: linear-gradient(135deg, #b45309 0%, #991b1b 100%);
+      border: 2px solid rgba(253, 224, 71, 0.65);
+      box-shadow: 0 4px 16px rgba(180, 83, 9, 0.45), inset 0 2px 4px rgba(254, 243, 199, 0.35);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, filter 0.12s ease;
+      cursor: pointer;
+    }
+    .game-btn:hover {
+      filter: brightness(1.14);
+      transform: translateY(-1px);
+    }
+    .game-btn:active {
+      transform: translateY(2px) scale(0.97);
+    }
+
+    .game-btn-secondary {
+      background: linear-gradient(135deg, #29201c 0%, #171210 100%);
+      border: 1.5px solid rgba(217, 119, 6, 0.42);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: transform 0.12s ease, border-color 0.12s ease;
+      cursor: pointer;
+    }
+    .game-btn-secondary:hover {
+      border-color: rgba(251, 191, 36, 0.85);
+    }
+    .game-btn-secondary:active {
+      transform: scale(0.96);
+    }
+
+    /* HUD 毛玻璃面板 */
+    .hud-glass {
+      background: rgba(20, 14, 12, 0.78);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1.5px solid rgba(217, 119, 6, 0.45);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+    }
+
+    /* 主角與關卡選擇卡片 */
+    .char-card, .stage-card {
+      background: rgba(28, 22, 19, 0.9);
+      border: 2px solid rgba(180, 83, 9, 0.4);
+      transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+      cursor: pointer;
+    }
+    .char-card:hover, .stage-card:hover {
+      border-color: rgba(251, 191, 36, 0.85);
+      transform: translateY(-2px);
+    }
+    .char-card.selected, .stage-card.selected {
+      border-color: #facc15;
+      background: rgba(69, 26, 3, 0.65);
+      box-shadow: 0 0 20px rgba(250, 204, 21, 0.35), inset 0 0 12px rgba(250, 204, 21, 0.15);
+    }
+
+    /* 超載與技能就緒發光動畫 */
+    @keyframes overchargePulse {
+      0%, 100% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.55); border-color: #facc15; }
+      50% { box-shadow: 0 0 26px rgba(250, 204, 21, 0.95); border-color: #fef08a; }
+    }
+    .overcharge-active {
+      animation: overchargePulse 1.1s infinite ease-in-out;
+    }
+
+    @keyframes runeSpin {
+      to { transform: rotate(360deg); }
+    }
+    .rune-spinner {
+      animation: runeSpin 1s linear infinite;
+    }
+
+    @keyframes countdownPop {
+      0% { transform: scale(1.7); opacity: 0; }
+      35% { transform: scale(1); opacity: 1; }
+      100% { transform: scale(0.92); opacity: 0.95; }
+    }
+    .countdown-pop {
+      animation: countdownPop 0.65s ease-out;
+    }
+
+    /* 觸控按鈕（支援手機與平板雙尺寸人體工學操作） */
+    .touch-pad-btn {
+      background: linear-gradient(180deg, rgba(46, 33, 27, 0.92) 0%, rgba(24, 17, 14, 0.95) 100%);
+      border: 2px solid rgba(217, 119, 6, 0.6);
+      box-shadow: 0 5px 14px rgba(0, 0, 0, 0.55), inset 0 1px 2px rgba(254, 243, 199, 0.25);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      color: #fef3c7;
+      touch-action: none;
+      transition: background 0.08s, transform 0.08s, border-color 0.08s;
+      cursor: pointer;
+    }
+    .touch-pad-btn.pressed {
+      background: linear-gradient(180deg, rgba(217, 119, 6, 0.72) 0%, rgba(153, 27, 27, 0.8) 100%);
+      border-color: #fef08a;
+      transform: scale(0.94);
+    }
+
+    /* 平板專屬滑動方向盤容器（左手大拇指可左右滑動免離手） */
+    .steer-pad-shell {
+      background: rgba(20, 14, 12, 0.88);
+      border: 2px solid rgba(217, 119, 6, 0.55);
+      box-shadow: 0 5px 16px rgba(0, 0, 0, 0.55), inset 0 0 14px rgba(0, 0, 0, 0.7);
+      border-radius: 18px;
+      touch-action: none;
+      position: relative;
+      display: flex;
+      align-items: stretch;
+      overflow: hidden;
+    }
+    .steer-zone {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      color: #fde68a;
+      pointer-events: none;
+      transition: background 0.08s, color 0.08s;
+    }
+    .steer-zone.active {
+      background: rgba(217, 119, 6, 0.55);
+      color: #ffffff;
+    }
+
+    /* 安裝 App 呼吸光按鈕 */
+    .install-btn-glow {
+      background: linear-gradient(135deg, #059669 0%, #047857 100%);
+      border: 2px solid rgba(110, 231, 183, 0.75);
+      box-shadow: 0 4px 14px rgba(16, 185, 129, 0.4);
+      transition: transform 0.12s ease, filter 0.12s ease;
+      cursor: pointer;
+    }
+    .install-btn-glow:hover {
+      filter: brightness(1.12);
+      transform: translateY(-1px);
+    }
+    .install-btn-glow:active {
+      transform: scale(0.96);
+    }
+
+    ::-webkit-scrollbar { display: none; }
+  </style>
+</head>
+<body>
+  <!-- 遊戲主外殼 -->
+  <div id="game-shell">
+    <!-- 頂部狀態與控制列 (位於畫布外上方) -->
+    <div class="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-1">
+      <div class="flex items-center gap-2">
+        <span class="text-base sm:text-xl lg:text-2xl font-black tracking-wider bg-gradient-to-r from-amber-300 via-yellow-100 to-orange-400 bg-clip-text text-transparent">
+          🏁 超能卡丁車 3D
+        </span>
+        <span id="header-stage-badge" class="hidden md:inline-block text-xs px-2.5 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/45 text-amber-200 font-bold">
+          🏙️ 關卡 1：繁華大都市
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+        <button id="btn-install-app" class="install-btn-glow px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-black text-white flex items-center gap-1">
+          <span>📲</span><span>下載 App</span>
+        </button>
+        <button id="btn-game-speed" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-sky-200" title="切換遊戲速度（快捷鍵 1 / 2 / 3）">
+          🏎️ 速度: 標準
+        </button>
+        <button id="btn-toggle-touch" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-emerald-200">
+          🎮 觸控: 開
+        </button>
+        <button id="btn-auto-gas" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-yellow-200">
+          ⚡ 自動油門: 關
+        </button>
+        <button id="btn-choose-char" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-200">
+          🗺️ <span class="hidden sm:inline">關卡/主角</span>
+        </button>
+        <button id="btn-cam-reset" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-100" title="重置 3D 追尾視角">
+          🎥<span class="hidden lg:inline"> 重置視角</span>
+        </button>
+        <button id="btn-fullscreen" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-100" title="切換全螢幕">
+          ⛶
+        </button>
+        <button id="btn-sound" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-100 flex items-center gap-1">
+          <span id="sound-icon">🔊</span>
+        </button>
+        <button id="btn-help" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-100">
+          📜
+        </button>
+        <button id="btn-restart" class="game-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white">
+          🔄 <span class="hidden sm:inline">重開</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- 3D 古堡畫布與 HUD 區域 -->
+    <div id="canvas-wrapper">
+      <div id="webgl-container"></div>
+      <canvas id="overlayCanvas"></canvas>
+
+      <!-- 左上角：道具輪盤、主角頭像/技能與皇家金幣 -->
+      <div id="hud-left" class="pointer-events-none absolute top-3 left-3 flex items-start gap-2 z-10">
+        <!-- 道具槽 -->
+        <div id="item-slot" class="hud-glass w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center relative transition-all">
+          <div id="item-icon" class="text-3xl sm:text-4xl leading-none drop-shadow">❔</div>
+          <div id="item-name" class="text-[10px] sm:text-xs font-bold text-amber-200 mt-1 truncate max-w-[90%]">無道具</div>
+          <div id="overcharge-badge" class="hidden absolute -top-2 -right-2 bg-amber-400 text-stone-950 text-[9px] font-black px-1.5 py-0.5 rounded-full shadow">
+            超載!
+          </div>
+        </div>
+
+        <!-- 主角專屬技能槽 (可點擊施放或按 E 鍵) -->
+        <button id="hud-skill-btn" class="pointer-events-auto hud-glass w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center relative overflow-hidden transition-all active:scale-95">
+          <img id="hud-char-img" alt="主角頭像" class="hidden absolute inset-0 w-full h-full object-cover opacity-55" />
+          <div id="hud-skill-icon" class="relative z-10 text-2xl sm:text-3xl leading-none drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">🛡️</div>
+          <div id="hud-skill-label" class="relative z-10 text-[9px] sm:text-[10px] font-black text-yellow-200 bg-black/65 px-1.5 py-0.5 rounded mt-0.5 truncate max-w-[94%]">
+            [E] 聖盾衝鋒
+          </div>
+          <div id="hud-skill-cd" class="hidden absolute inset-0 bg-stone-950/80 z-20 flex items-center justify-center text-lg sm:text-xl font-black text-amber-300">
+            10s
+          </div>
+        </button>
+
+        <!-- 皇家金幣與速度條 -->
+        <div class="hud-glass rounded-2xl px-3 py-2 flex flex-col gap-1 min-w-[115px] sm:min-w-[148px]">
+          <div class="flex items-center justify-between text-xs font-black text-amber-300">
+            <span id="hud-player-name">維維 • 聖光騎士</span>
+          </div>
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span class="text-yellow-300">🪙 皇家金幣</span>
+            <span id="hud-cores" class="text-white">0 / 10</span>
+          </div>
+          <div class="w-full h-2 bg-stone-800 rounded-full overflow-hidden">
+            <div id="hud-cores-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-200 transition-all duration-200" style="width: 0%"></div>
+          </div>
+          <div class="flex items-center justify-between text-[11px] text-amber-100/80 mt-0.5">
+            <span>時速</span>
+            <span id="hud-speed" class="font-bold text-amber-300">0 KM/H</span>
+          </div>
+          <div id="hud-drift-badge" class="hidden text-[10px] font-black text-center rounded-full py-0.5 mt-0.5 bg-amber-500/30 text-amber-100">
+            甩尾集氣中
+          </div>
+        </div>
+      </div>
+
+      <!-- 右上角：名次與圈數 -->
+      <div id="hud-right" class="pointer-events-none absolute top-3 right-3 flex items-center gap-2 z-10">
+        <div class="hud-glass rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 text-center">
+          <div class="text-[10px] text-amber-300/80 font-bold uppercase">圈數</div>
+          <div id="hud-lap" class="text-lg sm:text-2xl font-black text-white leading-tight">1 / 3</div>
+        </div>
+        <div class="hud-glass rounded-2xl px-3.5 py-1.5 sm:px-4 sm:py-2 text-center border-amber-400/60">
+          <div class="text-[10px] text-amber-300 font-bold uppercase">名次</div>
+          <div id="hud-rank" class="text-2xl sm:text-3xl font-black italic text-yellow-300 leading-tight">1st</div>
+        </div>
+      </div>
+
+      <!-- 中央上方：即時動態提示訊息 -->
+      <div id="toast-banner" class="pointer-events-none absolute top-24 sm:top-4 left-1/2 -translate-x-1/2 z-[60] opacity-0 transition-opacity duration-300">
+        <div id="toast-text" class="px-4 py-1.5 rounded-full bg-stone-950/92 border border-amber-400/70 text-amber-100 text-xs sm:text-sm font-bold shadow-lg whitespace-nowrap">
+          歡迎來到超能卡丁車 3D！
+        </div>
+      </div>
+
+      <!-- 起跑倒數計時 Overlay -->
+      <div id="countdown-overlay" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center z-30">
+        <div id="countdown-text" class="text-7xl sm:text-9xl font-black italic text-amber-300 drop-shadow-[0_6px_28px_rgba(245,158,11,0.95)]">
+          3
+        </div>
+      </div>
+
+      <!-- 開始畫面與 關卡選擇 + BananaNL 4大主角選擇 Overlay -->
+      <div id="start-overlay" class="absolute inset-0 bg-stone-950/78 backdrop-blur-md flex items-start sm:items-center justify-center p-2.5 sm:p-4 z-40 overflow-y-auto">
+        <div class="max-w-5xl w-full bg-stone-900/92 border-2 border-amber-500/50 rounded-3xl p-3.5 sm:p-5 text-center shadow-2xl my-auto">
+          <div class="flex flex-wrap items-center justify-center gap-2 mb-1">
+            <span class="px-3 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold">
+              🏁 四大主題 3D 賽道 • 支援平板觸控 & 桌面 App
+            </span>
+            <button id="btn-regen-portraits" class="game-btn-secondary px-2.5 py-0.5 rounded-full text-[11px] font-bold text-yellow-200">
+              🎨 重新繪製主角頭像
+            </button>
+            <button id="btn-start-install" class="install-btn-glow px-2.5 py-0.5 rounded-full text-[11px] font-black text-white">
+              📲 安裝到桌面 / 平板主畫面
+            </button>
+          </div>
+          <h1 class="text-xl sm:text-3xl font-black tracking-wide bg-gradient-to-r from-yellow-200 via-amber-400 to-orange-400 bg-clip-text text-transparent mb-2">
+            超能卡丁車 3D：世界巡迴賽
+          </h1>
+
+          <!-- 第一步：選擇比賽關卡（1.繁華大都市 2.原始森林 3.未來城市 + 經典皇家古堡） -->
+          <div class="text-left mb-3">
+            <div class="flex items-center justify-between mb-1.5 px-1">
+              <span class="text-xs sm:text-sm font-black text-amber-300">🗺️ 步驟 1：選擇賽道關卡（點擊即時切換 3D 背景）</span>
+              <span class="text-[11px] text-amber-200/75 hidden sm:inline">每關擁有獨立彎道與 3D 場景</span>
+            </div>
+            <div id="stage-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2 text-left"></div>
+          </div>
+
+          <!-- 第二步：四位主角卡片網格：1.維維 2.嘉嘉 3.碩碩 4.威威 -->
+          <div class="text-left mb-3">
+            <div class="flex items-center justify-between mb-1.5 px-1">
+              <span class="text-xs sm:text-sm font-black text-amber-300">👑 步驟 2：選擇出戰主角（按 E 施放專屬技能）</span>
+            </div>
+            <div id="char-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5 text-left"></div>
+          </div>
+
+          <!-- 第三步：遊戲速度三段調整 -->
+          <div class="text-left mb-3">
+            <div class="flex items-center justify-between mb-1.5 px-1">
+              <span class="text-xs sm:text-sm font-black text-amber-300">⏱️ 步驟 3：選擇遊戲速度（比賽中也可按 1 / 2 / 3 切換）</span>
+            </div>
+            <div id="speed-grid" class="grid grid-cols-3 gap-2 text-left">
+              <div data-speed-idx="0" class="speed-card stage-card rounded-2xl p-2 sm:p-2.5 flex flex-col gap-0.5">
+                <span class="text-sm sm:text-base font-black text-emerald-300">🐢 1. 輕鬆</span>
+                <span class="text-[10px] sm:text-[11px] text-amber-200/80">整體速度 ×0.7，新手與小朋友友善</span>
+              </div>
+              <div data-speed-idx="1" class="speed-card stage-card rounded-2xl p-2 sm:p-2.5 flex flex-col gap-0.5">
+                <span class="text-sm sm:text-base font-black text-amber-300">🏎️ 2. 標準</span>
+                <span class="text-[10px] sm:text-[11px] text-amber-200/80">原版速度 ×1.0，經典平衡</span>
+              </div>
+              <div data-speed-idx="2" class="speed-card stage-card rounded-2xl p-2 sm:p-2.5 flex flex-col gap-0.5">
+                <span class="text-sm sm:text-base font-black text-rose-300">🔥 3. 極速</span>
+                <span class="text-[10px] sm:text-[11px] text-amber-200/80">整體速度 ×1.35，高手挑戰</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-center justify-between gap-2 bg-stone-950/75 rounded-2xl p-2.5 mb-3 border border-amber-900/50 text-xs text-amber-100/90">
+            <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1">
+              <span><strong class="text-amber-300">WASD / ↑↓←→</strong> 駕駛</span>
+              <span><strong class="text-orange-300">Shift / K</strong> 三段甩尾</span>
+              <span><strong class="text-yellow-300">Space / J</strong> 使用道具</span>
+              <span><strong class="text-emerald-300">E / L</strong> 施放主角技能</span>
+              <span><strong class="text-sky-300">1 / 2 / 3</strong> 遊戲速度</span>
+            </div>
+            <span class="text-[11px] text-amber-300/75">🖱️ 畫面上拖曳滑鼠/手指可調整 3D 視角</span>
+          </div>
+
+          <button id="btn-start-race" class="game-btn w-full sm:w-auto sm:px-12 py-3 rounded-2xl text-sm sm:text-lg font-black tracking-wider text-white">
+            🚀 立即開賽！以【<span id="start-selected-name">維維</span>】挑戰【<span id="start-selected-stage">1. 繁華大都市</span>】<span class="hidden sm:inline">・<span id="start-selected-speed">🏎️ 標準速度</span></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 技能與道具圖鑑 Modal -->
+      <div id="help-overlay" class="hidden absolute inset-0 bg-stone-950/88 backdrop-blur-md flex items-center justify-center p-4 z-50">
+        <div class="max-w-2xl w-full max-h-[90%] overflow-y-auto bg-stone-900 border-2 border-amber-500/45 rounded-3xl p-5 shadow-2xl">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-xl font-black text-amber-300">📜 四大主角技能與古堡秘寶圖鑑</h2>
+            <button id="btn-close-help" class="game-btn-secondary px-3 py-1 rounded-xl text-sm font-bold">✕ 關閉</button>
+          </div>
+          <div class="mb-4">
+            <h3 class="text-sm font-black text-yellow-200 mb-2">👑 四位古堡英雄（按 E / L 或點技能鈕施放）</h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-amber-50">
+              <div class="p-2.5 rounded-xl bg-stone-800/80 border border-blue-500/40">
+                <strong class="text-sky-300">1. 維維（聖光騎士）</strong>：均衡穩健。技能【🛡️ 聖盾衝鋒】展開聖盾並向前衝刺加速！
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-800/80 border border-purple-500/40">
+                <strong class="text-fuchsia-300">2. 嘉嘉（星辰魔導師）</strong>：超高加速。技能【✨ 奧術雙星】立刻+3金幣並發射兩枚追蹤魔彈！
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-800/80 border border-red-500/40">
+                <strong class="text-red-300">3. 碩碩（重甲鐵衛）</strong>：極速霸體。技能【🔨 巨錘震地波】震飛周圍所有對手與飛彈並無敵衝撞！
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-800/80 border border-emerald-500/40">
+                <strong class="text-emerald-300">4. 威威（幻影游俠）</strong>：甩尾神速。技能【🌪️ 疾風幻影步】高速穿梭且無視石地減速與油漬陷阱！
+              </div>
+            </div>
+          </div>
+          <h3 class="text-sm font-black text-yellow-200 mb-2">📦 古堡秘寶道具（集滿 10 枚金幣自動超載強化）</h3>
+          <div class="space-y-1.5 text-xs sm:text-sm text-amber-50/90">
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-amber-300">⚡ 龍焰藥水</strong>：瞬間爆發加速，無視場外石磚減速。<span class="text-yellow-300">[超載：更持久更高速]</span></div>
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-emerald-300">🟢 彈跳魔石</strong>：向前發射反彈魔球，擊中對手使其打滑。<span class="text-yellow-300">[超載：巨大化、反彈5次]</span></div>
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-rose-400">🔴 紅蓮追蹤彈</strong>：鎖定並追擊前一名對手！<span class="text-yellow-300">[超載：極速追擊]</span></div>
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-purple-300">🟣 巫師黏液桶</strong>：車尾丟下陷阱，踩到原地打轉。<span class="text-yellow-300">[超載：雙倍寬範圍]</span></div>
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-sky-300">🛡️ 聖光結界</strong>：4 秒無敵結界並震飛威脅。<span class="text-yellow-300">[超載：6 秒結界＋衝刺]</span></div>
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-fuchsia-300">🐉 皇家飛龍彈</strong>：落後專屬！鎖定第 1 名降下大範圍魔法爆破！<span class="text-yellow-300">[超載：超大範圍]</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 完賽結算 Overlay -->
+      <div id="finish-overlay" class="hidden absolute inset-0 bg-stone-950/88 backdrop-blur-md flex items-center justify-center p-4 z-40">
+        <div class="max-w-md w-full bg-stone-900 border-2 border-amber-400/60 rounded-3xl p-6 text-center shadow-2xl">
+          <div class="text-5xl mb-2" id="finish-trophy">🏆</div>
+          <h2 id="finish-title" class="text-3xl font-black italic text-amber-300 mb-1">古堡冠軍誕生！第 1 名</h2>
+          <p id="finish-time" class="text-sm text-yellow-200 font-bold mb-4">總時間：00:00.00</p>
+          <div id="finish-standings" class="space-y-2 mb-5 text-left text-sm"></div>
+          <div class="flex gap-2">
+            <button id="btn-finish-char" class="game-btn-secondary flex-1 py-3 rounded-2xl text-sm font-black text-amber-200">
+              🗺️ 換關卡/主角
+            </button>
+            <button id="btn-play-again" class="game-btn flex-[2] py-3 rounded-2xl text-base font-black text-white">
+              🏁 再戰一場
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 下載 / 安裝成桌面 App 導覽 Modal (PWA + 離線安裝包) -->
+      <div id="install-overlay" class="hidden absolute inset-0 bg-stone-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 z-50">
+        <div class="max-w-xl w-full max-h-[92%] overflow-y-auto bg-stone-900 border-2 border-emerald-400/55 rounded-3xl p-5 shadow-2xl text-left">
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-3">
+              <img id="install-app-preview-icon" alt="App 圖示" class="w-12 h-12 rounded-2xl border-2 border-amber-400 shadow-lg bg-stone-800" />
+              <div>
+                <h2 class="text-lg sm:text-xl font-black text-emerald-300 leading-tight">📲 安裝《皇家古堡大賽車 3D》到桌面</h2>
+                <p id="install-device-status" class="text-xs text-amber-200/85">偵測裝置環境中...</p>
+              </div>
+            </div>
+            <button id="btn-close-install" class="game-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold text-amber-100">✕ 關閉</button>
+          </div>
+
+          <!-- 一鍵安裝與離線單檔下載操作區 -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
+            <button id="btn-pwa-prompt" class="install-btn-glow py-3 px-4 rounded-2xl text-sm font-black text-white flex items-center justify-center gap-2 disabled:opacity-45 disabled:cursor-not-allowed">
+              <span>⚡</span><span id="pwa-prompt-label">一鍵安裝到桌面 App</span>
+            </button>
+            <button id="btn-download-offline" class="game-btn py-3 px-4 rounded-2xl text-sm font-black text-white flex items-center justify-center gap-2">
+              <span>⬇️</span><span>下載單檔離線版 (.html)</span>
+            </button>
+          </div>
+
+          <!-- 各裝置平板 / 電腦加入桌面步驟指南 -->
+          <div class="space-y-2.5 text-xs sm:text-sm text-amber-50/90">
+            <div class="p-3 rounded-2xl bg-stone-800/80 border border-sky-500/35">
+              <div class="font-black text-sky-300 mb-1">🍎 iPad / iPhone (Safari 瀏覽器)</div>
+              <p class="leading-relaxed">
+                1. 用 <strong>Safari</strong> 開啟本遊戲頁面（或先下載單檔並以 Safari 開啟）。<br />
+                2. 點擊上方/下方工具列的 <strong>「分享」按鈕（方框加向上箭頭 ⎋）</strong>。<br />
+                3. 往下滑選擇 <strong>「加入主畫面」</strong> → 點擊右上角「新增」，桌面就會出現全螢幕 App 圖示！
+              </p>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-stone-800/80 border border-emerald-500/35">
+              <div class="font-black text-emerald-300 mb-1">🤖 Android 平板 / 手機 (Chrome / Edge)</div>
+              <p class="leading-relaxed">
+                1. 若上方 <strong>「⚡ 一鍵安裝到桌面 App」</strong> 可點擊，按下去即可直接安裝。<br />
+                2. 或點瀏覽器右上角 <strong>「⋮ 選單」</strong> → 選擇 <strong>「安裝應用程式」</strong> 或 <strong>「加到主畫面」</strong>，即可以橫向全螢幕 App 遊玩！
+              </p>
+            </div>
+
+            <div class="p-3 rounded-2xl bg-stone-800/80 border border-amber-500/35">
+              <div class="font-black text-amber-300 mb-1">💻 Windows / Mac 電腦桌面</div>
+              <p class="leading-relaxed">
+                1. 在 Chrome / Edge 網址列右側點擊 <strong>「安裝應用程式」圖示</strong>，或點上方 <strong>「下載單檔離線版」</strong> 直接存在電腦桌面，雙擊就能隨時開啟暢玩！
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 底部控制列 (畫布外下方：支援平板人體工學多點觸控面板 & 電腦鍵盤提示列自動切換) -->
+    <div id="bottom-controls" class="w-full flex items-center justify-between gap-2 px-1">
+      <!-- 電腦鍵盤提示列 -->
+      <div id="keyboard-hints-bar" class="hidden items-center justify-center w-full gap-4 text-xs text-amber-100/90 bg-stone-900/80 border border-amber-900/50 rounded-xl py-2 px-4">
+        <span><kbd class="px-1.5 py-0.5 bg-stone-800 rounded border border-amber-700/60 text-amber-300 font-bold">WASD / 方向鍵</kbd> 駕駛</span>
+        <span><kbd class="px-1.5 py-0.5 bg-stone-800 rounded border border-amber-700/60 text-orange-300 font-bold">Shift / K</kbd> 甩尾集氣</span>
+        <span><kbd class="px-1.5 py-0.5 bg-stone-800 rounded border border-amber-700/60 text-yellow-300 font-bold">Space / J</kbd> 使用道具</span>
+        <span><kbd class="px-1.5 py-0.5 bg-stone-800 rounded border border-emerald-600/70 text-emerald-300 font-bold">E / L</kbd> 主角必殺技</span>
+        <span><kbd class="px-1.5 py-0.5 bg-stone-800 rounded border border-sky-600/70 text-sky-300 font-bold">1 / 2 / 3</kbd> 遊戲速度</span>
+        <span class="text-amber-300/75">| 平板玩家可點上方「🎮 觸控」與「⚡ 自動油門」</span>
+      </div>
+
+      <!-- 平板 & 手機多點觸控控制器（左手滑動方向盤＋右手甩尾/技能/道具/油門煞車） -->
+      <div id="touch-controls-bar" class="flex items-center justify-between w-full gap-2 sm:gap-4 py-0.5">
+        <!-- 左手大面積滑動方向盤（拇指左右滑動免離手，支援平板大尺寸） -->
+        <div id="steer-pad" class="steer-pad-shell w-36 h-14 sm:w-52 sm:h-16 md:w-64 md:h-20 shrink-0">
+          <div id="steer-zone-left" class="steer-zone border-r border-amber-700/40 text-xl sm:text-2xl md:text-3xl">
+            ◀
+          </div>
+          <div id="steer-zone-right" class="steer-zone text-xl sm:text-2xl md:text-3xl">
+            ▶
+          </div>
+          <span class="pointer-events-none absolute bottom-0.5 left-1/2 -translate-x-1/2 text-[9px] sm:text-[10px] font-bold text-amber-300/70 whitespace-nowrap">
+            滑動轉向
+          </span>
+        </div>
+
+        <!-- 中間平板快捷資訊（僅寬螢幕平板顯示） -->
+        <div class="hidden lg:flex flex-col items-center justify-center text-[11px] text-amber-200/80 px-2 text-center leading-snug">
+          <span class="font-bold text-amber-300">📱 平板觸控模式</span>
+          <span id="tablet-gas-hint">已開啟自動油門，專注過彎甩尾與放招！</span>
+        </div>
+
+        <!-- 右手動作按鈕群（間距加大，多點觸控防誤觸） -->
+        <div class="flex items-center gap-1.5 sm:gap-2.5 md:gap-3">
+          <button id="touch-drift" class="touch-pad-btn px-3 sm:px-5 md:px-6 h-14 sm:h-16 md:h-20 text-xs sm:text-sm md:text-base border-orange-400/75 text-orange-200 flex-col leading-tight">
+            <span class="text-base sm:text-lg md:text-xl">🔥</span>
+            <span>甩尾</span>
+          </button>
+          <button id="touch-skill" class="touch-pad-btn px-3 sm:px-5 md:px-6 h-14 sm:h-16 md:h-20 text-xs sm:text-sm md:text-base border-emerald-400/80 text-emerald-200 flex-col leading-tight">
+            <span class="text-base sm:text-lg md:text-xl">⚔️</span>
+            <span>技能</span>
+          </button>
+          <button id="touch-item" class="touch-pad-btn px-3 sm:px-5 md:px-6 h-14 sm:h-16 md:h-20 text-xs sm:text-sm md:text-base border-amber-400/85 text-yellow-200 flex-col leading-tight">
+            <span class="text-base sm:text-lg md:text-xl">📦</span>
+            <span>道具</span>
+          </button>
+          <button id="touch-gas" class="touch-pad-btn px-3.5 sm:px-5 md:px-7 h-14 sm:h-16 md:h-20 text-xs sm:text-sm md:text-base border-red-400/80 text-amber-100 flex-col leading-tight">
+            <span class="text-base sm:text-lg md:text-xl">⚡</span>
+            <span>油門</span>
+          </button>
+          <button id="touch-brake" class="hidden touch-pad-btn px-3.5 sm:px-5 md:px-6 h-14 sm:h-16 md:h-20 text-xs sm:text-sm md:text-base border-rose-500/80 text-rose-200 flex-col leading-tight">
+            <span class="text-base sm:text-lg md:text-xl">🛑</span>
+            <span>煞車</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 《皇家古堡大賽車 3D》
+     * 中古世紀城堡內部 3D 追尾賽道 + 4大主角本機繪製頭像與專屬技能（離線獨立版，無需網路與 API）
+     * 主角陣容：1. 維維  2. 嘉嘉  3. 碩碩  4. 威威
+     * ============================================================================
+     */
+
+    // ============================================================================
+    // 1. 音效合成器 (Web Audio API)
+    // ============================================================================
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      playTone(freq, type, duration, vol = 0.14, freqEnd = null) {
+        if (!this.enabled || !this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          const now = this.ctx.currentTime;
+          osc.frequency.setValueAtTime(freq, now);
+          if (freqEnd !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
+          }
+          gain.gain.setValueAtTime(vol, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {}
+      }
+
+      playCountdown(isGo = false) {
+        this.playTone(isGo ? 880 : 440, 'triangle', isGo ? 0.35 : 0.18, 0.2);
+      }
+      playCorePickup() { this.playTone(740, 'sine', 0.08, 0.13, 1180); }
+      playRouletteTick() { this.playTone(520 + Math.random() * 200, 'square', 0.04, 0.05); }
+      playItemReady() {
+        this.playTone(523, 'triangle', 0.12, 0.16, 784);
+        setTimeout(() => this.playTone(1046, 'triangle', 0.2, 0.16), 90);
+      }
+      playBoost(tier = 1) {
+        const base = 180 + tier * 70;
+        this.playTone(base, 'sawtooth', 0.32, 0.14, base * 2.4);
+      }
+      playShoot() { this.playTone(620, 'square', 0.14, 0.13, 160); }
+      playHit() { this.playTone(190, 'sawtooth', 0.35, 0.2, 45); }
+      playShield() { this.playTone(320, 'sine', 0.28, 0.15, 860); }
+      playLap() {
+        this.playTone(587, 'triangle', 0.14, 0.17);
+        setTimeout(() => this.playTone(880, 'triangle', 0.28, 0.19), 130);
+      }
+      playSkill() {
+        this.playTone(392, 'sawtooth', 0.12, 0.15, 784);
+        setTimeout(() => this.playTone(987, 'triangle', 0.26, 0.18, 1318), 90);
+      }
+    }
+
+    const sfx = new SoundEngine();
+
+    // ============================================================================
+    // 2. 四大主角定義（維維、嘉嘉、碩碩、威威）與 BananaNL 立繪生成器
+    // ============================================================================
+    const CHARACTERS = [
+      {
+        id: 'weiwei',
+        num: 1,
+        name: '維維',
+        title: '聖光騎士',
+        colorHex: 0x2563eb,
+        accentHex: 0xfacc15,
+        badgeColor: '#3b82f6',
+        traitText: '均衡穩健 • 過彎神穩',
+        stats: { speed: 4, accel: 4, drift: 5 },
+        maxSpeedMult: 1.01,
+        accelMult: 1.03,
+        driftChargeMult: 1.15,
+        offroadMult: 0.62,
+        skillId: 'shieldCharge',
+        skillName: '聖盾衝鋒',
+        skillIcon: '🛡️',
+        skillCooldown: 16,
+        skillDesc: '展開 3.2 秒聖光護盾並向前猛衝加速！'
+      },
+      {
+        id: 'jiajia',
+        num: 2,
+        name: '嘉嘉',
+        title: '星辰魔導師',
+        colorHex: 0x9333ea,
+        accentHex: 0xf472b6,
+        badgeColor: '#a855f7',
+        traitText: '極速起步 • 奧術雙發',
+        stats: { speed: 4, accel: 5, drift: 4 },
+        maxSpeedMult: 0.99,
+        accelMult: 1.14,
+        driftChargeMult: 1.06,
+        offroadMult: 0.60,
+        skillId: 'arcaneTwin',
+        skillName: '奧術雙星',
+        skillIcon: '✨',
+        skillCooldown: 15,
+        skillDesc: '立刻+3枚金幣，並發射2道追蹤秘法魔彈！'
+      },
+      {
+        id: 'shuoshuo',
+        num: 3,
+        name: '碩碩',
+        title: '重甲鐵衛',
+        colorHex: 0xdc2626,
+        accentHex: 0xf97316,
+        badgeColor: '#ef4444',
+        traitText: '全場最高極速 • 越野霸體',
+        stats: { speed: 5, accel: 3, drift: 3 },
+        maxSpeedMult: 1.07,
+        accelMult: 0.95,
+        driftChargeMult: 0.96,
+        offroadMult: 0.80,
+        skillId: 'titanQuake',
+        skillName: '巨錘震地波',
+        skillIcon: '🔨',
+        skillCooldown: 17,
+        skillDesc: '震飛周圍敵車與飛彈，獲得2秒無敵霸體衝刺！'
+      },
+      {
+        id: 'weiwei_ranger',
+        num: 4,
+        name: '威威',
+        title: '幻影游俠',
+        colorHex: 0x059669,
+        accentHex: 0x6ee7b7,
+        badgeColor: '#10b981',
+        traitText: '三段甩尾集氣超快 • 疾風穿梭',
+        stats: { speed: 4, accel: 4, drift: 5 },
+        maxSpeedMult: 1.02,
+        accelMult: 1.05,
+        driftChargeMult: 1.35,
+        offroadMult: 0.68,
+        skillId: 'windStep',
+        skillName: '疾風幻影步',
+        skillIcon: '🌪️',
+        skillCooldown: 14,
+        skillDesc: '化作翡翠疾風高速奔馳 2.6 秒，無視陷阱與減速！'
+      }
+    ];
+
+    // 儲存 BananaNL (gemini-3.1-flash-image) 生成的主角立繪 DataURL
+    const characterPortraits = {};
+    const portraitLoadingState = {};
+
+    /**
+     * 離線版：以 Canvas 在本機即時繪製 4 位主角 Q 版頭像（不需網路、不需任何 API 金鑰）
+     * variant 不同時會換背景圖紋與表情，讓「重新繪製」按鈕仍然有趣
+     */
+    function drawLocalPortrait(charCfg, variant = 0) {
+      const S = 256;
+      const cv = document.createElement('canvas');
+      cv.width = S; cv.height = S;
+      const g = cv.getContext('2d');
+      let seed = (variant * 9301 + charCfg.num * 49297) % 233280;
+      const rnd = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+      const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+      const main = hex(charCfg.colorHex);
+      const accent = hex(charCfg.accentHex);
+
+      // 背景：主角色系放射漸層 + 古堡拱門剪影 + 星光
+      const bg = g.createRadialGradient(S / 2, S * 0.42, 20, S / 2, S / 2, S * 0.75);
+      bg.addColorStop(0, accent);
+      bg.addColorStop(0.45, main);
+      bg.addColorStop(1, '#140e0c');
+      g.fillStyle = bg;
+      g.fillRect(0, 0, S, S);
+      g.fillStyle = 'rgba(20,14,12,0.35)';
+      const archCount = 2 + Math.floor(rnd() * 2);
+      for (let i = 0; i < archCount; i++) {
+        const ax = (i + 0.5) * (S / archCount);
+        g.beginPath();
+        g.moveTo(ax - 30, S);
+        g.lineTo(ax - 30, 90);
+        g.arc(ax, 90, 30, Math.PI, 0);
+        g.lineTo(ax + 30, S);
+        g.fill();
+      }
+      for (let i = 0; i < 14; i++) {
+        g.fillStyle = `rgba(255,245,200,${0.35 + rnd() * 0.5})`;
+        g.beginPath();
+        g.arc(rnd() * S, rnd() * S * 0.7, 1 + rnd() * 2.4, 0, Math.PI * 2);
+        g.fill();
+      }
+
+      const cx = S / 2, cy = 140, r = 60;
+
+      // 肩甲 / 披風
+      g.fillStyle = main;
+      g.beginPath();
+      g.ellipse(cx, S + 18, 104, 70, 0, Math.PI, 0);
+      g.fill();
+      g.fillStyle = accent;
+      g.fillRect(cx - 104, S - 34, 208, 8);
+
+      // 遊俠兜帽 (在臉後方)
+      if (charCfg.skillId === 'windStep') {
+        g.fillStyle = '#065f46';
+        g.beginPath();
+        g.arc(cx, cy - 4, r + 24, 0, Math.PI * 2);
+        g.fill();
+        g.fillStyle = main;
+        g.beginPath();
+        g.moveTo(cx - r - 24, cy);
+        g.quadraticCurveTo(cx, cy - r - 70, cx + r + 24, cy);
+        g.quadraticCurveTo(cx, cy - r - 30, cx - r - 24, cy);
+        g.fill();
+      }
+
+      // 臉
+      g.fillStyle = '#fcd9b6';
+      g.beginPath();
+      g.arc(cx, cy, r, 0, Math.PI * 2);
+      g.fill();
+
+      // 瀏海
+      const hairColor = { shieldCharge: '#5b3a1e', arcaneTwin: '#f472b6', titanQuake: '#2b1d18', windStep: '#a16207' }[charCfg.skillId] || '#3f2a1a';
+      g.fillStyle = hairColor;
+      g.beginPath();
+      g.arc(cx, cy - 8, r + 2, Math.PI * 1.05, Math.PI * 1.95);
+      g.quadraticCurveTo(cx + 20, cy - 30, cx, cy - 22);
+      g.quadraticCurveTo(cx - 24, cy - 32, cx - r + 2, cy - 22);
+      g.fill();
+
+      // 表情
+      const mood = Math.floor(rnd() * 3);
+      g.fillStyle = '#1c1917';
+      [-1, 1].forEach(side => {
+        const ex = cx + side * 22, ey = cy + 6;
+        if (mood === 2 && side === 1) {
+          g.strokeStyle = '#1c1917'; g.lineWidth = 4; g.lineCap = 'round';
+          g.beginPath(); g.arc(ex, ey + 4, 8, Math.PI * 1.15, Math.PI * 1.85); g.stroke();
+        } else {
+          g.beginPath(); g.ellipse(ex, ey, 7, 10, 0, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#ffffff';
+          g.beginPath(); g.arc(ex + 2.5, ey - 3.5, 3, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#1c1917';
+        }
+      });
+      g.fillStyle = 'rgba(244,114,182,0.45)';
+      g.beginPath(); g.ellipse(cx - 36, cy + 24, 10, 6, 0, 0, Math.PI * 2); g.fill();
+      g.beginPath(); g.ellipse(cx + 36, cy + 24, 10, 6, 0, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = '#7c2d12'; g.lineWidth = 4; g.lineCap = 'round';
+      g.beginPath();
+      if (mood === 1) { g.fillStyle = '#7c2d12'; g.arc(cx, cy + 26, 11, 0, Math.PI); g.fill(); }
+      else { g.arc(cx, cy + 22, 12, Math.PI * 0.15, Math.PI * 0.85); g.stroke(); }
+
+      // 頭飾
+      if (charCfg.skillId === 'shieldCharge') {
+        // 騎士頭盔 + 白色羽飾
+        g.fillStyle = '#f8fafc';
+        for (let i = 0; i < 5; i++) {
+          g.beginPath();
+          g.ellipse(cx + 6 + i * 9, cy - r - 30 + i * 4, 14, 24, 0.5 + i * 0.12, 0, Math.PI * 2);
+          g.fill();
+        }
+        g.fillStyle = main;
+        g.beginPath();
+        g.arc(cx, cy - 6, r + 8, Math.PI, 0);
+        g.lineTo(cx + r + 8, cy + 16);
+        g.lineTo(cx + r - 8, cy + 16);
+        g.lineTo(cx + r - 8, cy - 18);
+        g.lineTo(cx - r + 8, cy - 18);
+        g.lineTo(cx - r + 8, cy + 16);
+        g.lineTo(cx - r - 8, cy + 16);
+        g.closePath();
+        g.fill();
+        g.fillStyle = accent;
+        g.fillRect(cx - r - 8, cy - 26, (r + 8) * 2, 9);
+        g.fillRect(cx - 5, cy - r - 14, 10, r - 12);
+      } else if (charCfg.skillId === 'arcaneTwin') {
+        // 星辰巫師尖帽
+        g.fillStyle = main;
+        g.beginPath();
+        g.moveTo(cx - r - 26, cy - 22);
+        g.quadraticCurveTo(cx - 10, cy - 80, cx + 40, cy - 150);
+        g.quadraticCurveTo(cx + 30, cy - 70, cx + r + 26, cy - 22);
+        g.closePath();
+        g.fill();
+        g.fillStyle = '#6b21a8';
+        g.beginPath(); g.ellipse(cx, cy - 22, r + 34, 14, 0, 0, Math.PI * 2); g.fill();
+        g.fillStyle = accent;
+        g.fillRect(cx - r + 4, cy - 46, (r - 4) * 2, 8);
+        const star = (sx, sy, sr) => {
+          g.beginPath();
+          for (let i = 0; i < 10; i++) {
+            const a = -Math.PI / 2 + i * Math.PI / 5;
+            const rr = i % 2 === 0 ? sr : sr * 0.45;
+            g.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr);
+          }
+          g.closePath(); g.fill();
+        };
+        g.fillStyle = '#fde047';
+        star(cx + 4, cy - 82, 10); star(cx + 30, cy - 118, 7); star(cx - 26, cy - 60, 6);
+      } else if (charCfg.skillId === 'titanQuake') {
+        // 重甲牛角頭盔
+        g.fillStyle = '#f5f5dc';
+        [-1, 1].forEach(side => {
+          g.beginPath();
+          g.moveTo(cx + side * (r - 4), cy - 30);
+          g.quadraticCurveTo(cx + side * (r + 46), cy - 50, cx + side * (r + 30), cy - 110);
+          g.quadraticCurveTo(cx + side * (r + 18), cy - 62, cx + side * (r - 20), cy - 50);
+          g.closePath(); g.fill();
+        });
+        g.fillStyle = main;
+        g.beginPath();
+        g.arc(cx, cy - 8, r + 6, Math.PI, 0);
+        g.closePath();
+        g.fill();
+        g.fillStyle = '#b45309';
+        g.fillRect(cx - r - 6, cy - 22, (r + 6) * 2, 12);
+        g.fillStyle = '#fde68a';
+        for (let i = -3; i <= 3; i++) { g.beginPath(); g.arc(cx + i * 17, cy - 16, 3, 0, Math.PI * 2); g.fill(); }
+      } else if (charCfg.skillId === 'windStep') {
+        // 黃銅飛行護目鏡
+        g.fillStyle = '#78350f';
+        g.fillRect(cx - r, cy - 34, r * 2, 10);
+        [-1, 1].forEach(side => {
+          g.fillStyle = '#d97706';
+          g.beginPath(); g.arc(cx + side * 22, cy - 30, 17, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#7dd3fc';
+          g.beginPath(); g.arc(cx + side * 22, cy - 30, 11, 0, Math.PI * 2); g.fill();
+          g.fillStyle = 'rgba(255,255,255,0.8)';
+          g.beginPath(); g.arc(cx + side * 22 - 4, cy - 34, 3.5, 0, Math.PI * 2); g.fill();
+        });
+        g.fillStyle = '#facc15';
+        g.beginPath(); g.ellipse(cx, cy + r + 6, r - 4, 14, 0, 0, Math.PI * 2); g.fill();
+      }
+
+      // 編號徽章
+      g.fillStyle = 'rgba(0,0,0,0.55)';
+      g.beginPath(); g.arc(30, 30, 20, 0, Math.PI * 2); g.fill();
+      g.fillStyle = '#fde68a';
+      g.font = '900 24px sans-serif';
+      g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.fillText(String(charCfg.num), 30, 31);
+
+      return cv.toDataURL('image/png');
+    }
+
+    let portraitVariant = 0;
+    async function generateBananaNLPortrait(charCfg, onDone) {
+      try {
+        const dataUrl = drawLocalPortrait(charCfg, portraitVariant);
+        characterPortraits[charCfg.id] = dataUrl;
+        portraitLoadingState[charCfg.id] = 'done';
+        if (onDone) onDone(charCfg, dataUrl);
+        return dataUrl;
+      } catch (err) {
+        portraitLoadingState[charCfg.id] = 'error';
+        if (onDone) onDone(charCfg, null);
+        return null;
+      }
+    }
+
+    // 遊戲速度三段設定（倍率套用於所有賽車、道具與 AI 的模擬時間）
+    const GAME_SPEEDS = [
+      { id: 'easy',   label: '輕鬆', icon: '🐢', mult: 0.7 },
+      { id: 'normal', label: '標準', icon: '🏎️', mult: 1.0 },
+      { id: 'turbo',  label: '極速', icon: '🔥', mult: 1.35 }
+    ];
+
+    // 古堡秘寶道具定義
+    const ITEMS = {
+      turbo:  { id: 'turbo',  name: '龍焰藥水',   icon: '⚡', color: 0xfacc15 },
+      plasma: { id: 'plasma', name: '彈跳魔石',   icon: '🟢', color: 0x34d399 },
+      homing: { id: 'homing', name: '紅蓮追蹤彈', icon: '🔴', color: 0xfb7185 },
+      slime:  { id: 'slime',  name: '巫師黏液桶', icon: '🟣', color: 0xc084fc },
+      shield: { id: 'shield', name: '聖光結界',   icon: '🛡️', color: 0x38bdf8 },
+      emp:    { id: 'emp',    name: '皇家飛龍彈', icon: '🐉', color: 0xe879f9 }
+    };
+    const ITEM_KEYS = Object.keys(ITEMS);
+
+    // ============================================================================
+    // 2.5 四大主題 3D 賽道關卡設定（1.繁華大都市 2.原始森林 3.未來城市 + 4.皇家古堡）
+    // ============================================================================
+    const STAGES = [
+      {
+        id: 'metropolis',
+        num: 1,
+        label: '1. 繁華大都市',
+        shortName: '繁華大都市',
+        icon: '🏙️',
+        badgeBg: '#0284c7',
+        subtitle: '霓虹高樓 • 都會立交大道',
+        difficulty: '★★☆ 都會高速',
+        skyHex: 0x0f172a,
+        fogHex: 0x111c33,
+        fogDensity: 0.00024,
+        hemiTop: 0x93c5fd,
+        hemiBottom: 0x1e293b,
+        hemiInt: 1.05,
+        mainLightColor: 0xffedd5,
+        mainLightInt: 0.95,
+        rimLightColor: 0x38bdf8,
+        rimLightInt: 0.65,
+        floorColor: 0x111827,
+        offroadColor: 0x334155,
+        wallHeight: 38,
+        ctrl: [
+          { x: 0,     z: 0 },
+          { x: 1100,  z: 0 },
+          { x: 1950,  z: 220 },
+          { x: 2150,  z: 920 },
+          { x: 1650,  z: 1580 },
+          { x: 650,   z: 1680 },
+          { x: -180,  z: 1220 },
+          { x: -1050, z: 1480 },
+          { x: -1750, z: 980 },
+          { x: -1650, z: 180 },
+          { x: -920,  z: -160 }
+        ]
+      },
+      {
+        id: 'forest',
+        num: 2,
+        label: '2. 原始森林',
+        shortName: '原始森林',
+        icon: '🌲',
+        badgeBg: '#15803d',
+        subtitle: '參天巨木 • 秘境林間古道',
+        difficulty: '★★☆ 蜿蜒多彎',
+        skyHex: 0x1e3a2f,
+        fogHex: 0x224436,
+        fogDensity: 0.00028,
+        hemiTop: 0xfef08a,
+        hemiBottom: 0x14532d,
+        hemiInt: 1.15,
+        mainLightColor: 0xfef9c3,
+        mainLightInt: 1.1,
+        rimLightColor: 0x4ade80,
+        rimLightInt: 0.5,
+        floorColor: 0x143321,
+        offroadColor: 0x1f4d2e,
+        wallHeight: 32,
+        ctrl: [
+          { x: 0,     z: 0 },
+          { x: 950,   z: -140 },
+          { x: 1820,  z: 180 },
+          { x: 2100,  z: 960 },
+          { x: 1380,  z: 1450 },
+          { x: 820,   z: 2050 },
+          { x: -120,  z: 2120 },
+          { x: -860,  z: 1580 },
+          { x: -1580, z: 1260 },
+          { x: -1820, z: 420 },
+          { x: -1080, z: -180 }
+        ]
+      },
+      {
+        id: 'future',
+        num: 3,
+        label: '3. 未來城市',
+        shortName: '未來城市',
+        icon: '🚀',
+        badgeBg: '#7c3aed',
+        subtitle: '磁浮光軌 • 賽博星際天際線',
+        difficulty: '★★★ 極速技術',
+        skyHex: 0x050816,
+        fogHex: 0x090d24,
+        fogDensity: 0.00022,
+        hemiTop: 0x67e8f9,
+        hemiBottom: 0x1e1b4b,
+        hemiInt: 1.0,
+        mainLightColor: 0xe0f2fe,
+        mainLightInt: 0.9,
+        rimLightColor: 0xe879f9,
+        rimLightInt: 0.85,
+        floorColor: 0x070a19,
+        offroadColor: 0x17153b,
+        wallHeight: 46,
+        ctrl: [
+          { x: 0,     z: 0 },
+          { x: 1180,  z: 0 },
+          { x: 2080,  z: 360 },
+          { x: 2220,  z: 1180 },
+          { x: 1450,  z: 1780 },
+          { x: 460,   z: 1420 },
+          { x: -240,  z: 1850 },
+          { x: -1250, z: 1750 },
+          { x: -1880, z: 1050 },
+          { x: -1620, z: 180 },
+          { x: -880,  z: -240 }
+        ]
+      },
+      {
+        id: 'castle',
+        num: 4,
+        label: '4. 皇家古堡',
+        shortName: '皇家古堡',
+        icon: '🏰',
+        badgeBg: '#b45309',
+        subtitle: '經典關卡 • 中古世紀火把迴廊',
+        difficulty: '★★☆ 經典平衡',
+        skyHex: 0x16100e,
+        fogHex: 0x16100e,
+        fogDensity: 0.00032,
+        hemiTop: 0xfde68a,
+        hemiBottom: 0x2b1d18,
+        hemiInt: 1.05,
+        mainLightColor: 0xffedd5,
+        mainLightInt: 0.95,
+        rimLightColor: 0xf59e0b,
+        rimLightInt: 0.5,
+        floorColor: 0x1c1917,
+        offroadColor: 0x2c2620,
+        wallHeight: 74,
+        ctrl: [
+          { x: 0,     z: 0 },
+          { x: 900,   z: 0 },
+          { x: 1650,  z: 120 },
+          { x: 1950,  z: 680 },
+          { x: 1450,  z: 1250 },
+          { x: 820,   z: 950 },
+          { x: 320,   z: 1380 },
+          { x: -450,  z: 1520 },
+          { x: -1200, z: 1120 },
+          { x: -1350, z: 420 },
+          { x: -850,  z: -120 }
+        ]
+      }
+    ];
+
+    // ============================================================================
+    // 3. 賽道資料結構 (Catmull-Rom 封閉曲線，支援多關卡動態建立與小地圖邊界計算)
+    // ============================================================================
+    class Track {
+      constructor(stageCfg = STAGES[0]) {
+        this.stageCfg = stageCfg;
+        this.roadHalfWidth = 135;
+        this.wallHalfWidth = 245;
+        this.points = [];
+        this.normals = [];
+        this.tangents = [];
+        this.cumDist = [];
+        this.totalLength = 0;
+        this.bounds = { minX: -1500, maxX: 2000, minZ: -300, maxZ: 1800 };
+
+        this.boostPads = [];
+        this.itemBoxes = [];
+        this.starCores = [];
+
+        this.buildTrack();
+      }
+
+      catmullRom(p0, p1, p2, p3, t) {
+        const t2 = t * t;
+        const t3 = t2 * t;
+        return {
+          x: 0.5 * ((2 * p1.x) + (-p0.x + p2.x) * t + (2 * p0.x - 5 * p1.x + 4 * p2.x - p3.x) * t2 + (-p0.x + 3 * p1.x - 3 * p2.x + p3.x) * t3),
+          z: 0.5 * ((2 * p1.z) + (-p0.z + p2.z) * t + (2 * p0.z - 5 * p1.z + 4 * p2.z - p3.z) * t2 + (-p0.z + 3 * p1.z - 3 * p2.z + p3.z) * t3)
+        };
+      }
+
+      buildTrack() {
+        const ctrl = this.stageCfg.ctrl;
+        const segmentsPerSpan = 28;
+        const n = ctrl.length;
+        for (let i = 0; i < n; i++) {
+          const p0 = ctrl[(i - 1 + n) % n];
+          const p1 = ctrl[i];
+          const p2 = ctrl[(i + 1) % n];
+          const p3 = ctrl[(i + 2) % n];
+          for (let s = 0; s < segmentsPerSpan; s++) {
+            this.points.push(this.catmullRom(p0, p1, p2, p3, s / segmentsPerSpan));
+          }
+        }
+
+        let dist = 0;
+        let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
+        const len = this.points.length;
+        for (let i = 0; i < len; i++) {
+          const curr = this.points[i];
+          const next = this.points[(i + 1) % len];
+          const prev = this.points[(i - 1 + len) % len];
+
+          if (curr.x < minX) minX = curr.x;
+          if (curr.x > maxX) maxX = curr.x;
+          if (curr.z < minZ) minZ = curr.z;
+          if (curr.z > maxZ) maxZ = curr.z;
+
+          const dx = next.x - prev.x;
+          const dz = next.z - prev.z;
+          const mag = Math.hypot(dx, dz) || 1;
+          const tx = dx / mag;
+          const tz = dz / mag;
+          this.tangents.push({ x: tx, z: tz });
+          // 右手法向量：(-tz, tx)
+          this.normals.push({ x: -tz, z: tx });
+
+          this.cumDist.push(dist);
+          dist += Math.hypot(next.x - curr.x, next.z - curr.z);
+        }
+        this.totalLength = dist;
+        this.bounds = { minX, maxX, minZ, maxZ };
+
+        // 配置賽道加速板
+        const padFracs = [0.12, 0.34, 0.56, 0.78, 0.91];
+        for (const f of padFracs) {
+          const idx = Math.floor(f * len) % len;
+          const p = this.points[idx];
+          const t = this.tangents[idx];
+          this.boostPads.push({
+            x: p.x,
+            z: p.z,
+            angle: Math.atan2(t.z, t.x)
+          });
+        }
+
+        // 配置賽道道具箱（每組三列，中央為金色雙倍箱）
+        const boxFracs = [0.09, 0.27, 0.48, 0.69, 0.86];
+        for (const f of boxFracs) {
+          const idx = Math.floor(f * len) % len;
+          const p = this.points[idx];
+          const nm = this.normals[idx];
+          [-75, 0, 75].forEach((lat, bIdx) => {
+            this.itemBoxes.push({
+              x: p.x + nm.x * lat,
+              z: p.z + nm.z * lat,
+              isDouble: bIdx === 1,
+              active: true,
+              respawnTimer: 0,
+              phase: Math.random() * Math.PI * 2,
+              mesh: null
+            });
+          });
+        }
+
+        // 配置皇家金幣列
+        const coinFracs = [0.05, 0.20, 0.39, 0.59, 0.74, 0.93];
+        for (let c = 0; c < coinFracs.length; c++) {
+          const baseIdx = Math.floor(coinFracs[c] * len) % len;
+          const sideLat = c % 2 === 0 ? -55 : 55;
+          for (let k = 0; k < 4; k++) {
+            const idx = (baseIdx + k * 2) % len;
+            const p = this.points[idx];
+            const nm = this.normals[idx];
+            this.starCores.push({
+              x: p.x + nm.x * sideLat,
+              z: p.z + nm.z * sideLat,
+              active: true,
+              respawnTimer: 0,
+              phase: k * 0.6,
+              mesh: null
+            });
+          }
+        }
+      }
+
+      // 查詢座標距離賽道中心線最近的節點與偏移資訊
+      getNearestInfo(x, z, hintIdx = -1) {
+        const len = this.points.length;
+        let bestIdx = 0;
+        let bestDistSq = Infinity;
+
+        if (hintIdx >= 0) {
+          const windowSize = 24;
+          for (let offset = -windowSize; offset <= windowSize; offset++) {
+            const idx = (hintIdx + offset + len) % len;
+            const p = this.points[idx];
+            const dx = x - p.x;
+            const dz = z - p.z;
+            const dSq = dx * dx + dz * dz;
+            if (dSq < bestDistSq) {
+              bestDistSq = dSq;
+              bestIdx = idx;
+            }
+          }
+        }
+
+        if (hintIdx < 0 || bestDistSq > 450 * 450) {
+          for (let i = 0; i < len; i++) {
+            const p = this.points[i];
+            const dx = x - p.x;
+            const dz = z - p.z;
+            const dSq = dx * dx + dz * dz;
+            if (dSq < bestDistSq) {
+              bestDistSq = dSq;
+              bestIdx = i;
+            }
+          }
+        }
+
+        const pt = this.points[bestIdx];
+        const nm = this.normals[bestIdx];
+        const dx = x - pt.x;
+        const dz = z - pt.z;
+        const signedDist = dx * nm.x + dz * nm.z;
+        return {
+          idx: bestIdx,
+          point: pt,
+          normal: nm,
+          dist: Math.sqrt(bestDistSq),
+          signedDist
+        };
+      }
+    }
+
+    // ============================================================================
+    // 4. 3D 賽車與四位主角實體類別 (Kart)
+    // ============================================================================
+    class Kart {
+      constructor(id, charCfg, isPlayer, startOffsetIdx) {
+        this.id = id;
+        this.charCfg = charCfg;
+        this.name = charCfg.name;
+        this.colorHex = charCfg.colorHex;
+        this.accentHex = charCfg.accentHex;
+        this.isPlayer = isPlayer;
+        this.startOffsetIdx = startOffsetIdx;
+        this.radius = 20;
+
+        this.x = 0;
+        this.z = 0;
+        this.angle = 0;
+        this.speed = 0;
+        this.trackIdx = 0;
+        this.lap = 1;
+        this.maxCheckpointIdx = 0;
+        this.totalProgress = 0;
+        this.rank = startOffsetIdx + 1;
+        this.finished = false;
+        this.finishTime = 0;
+
+        this.isDrifting = false;
+        this.driftDir = 0;
+        this.driftCharge = 0;
+        this.driftTier = 0;
+        this.visualSlipAngle = 0;
+        this.currentSteer = 0;
+
+        this.boostTimer = 0;
+        this.boostPower = 0;
+        this.spinTimer = 0;
+        this.invincibleTimer = 0;
+        this.shieldTimer = 0;
+        this.windStepTimer = 0;
+        this.skillCooldownTimer = 2.5;
+
+        this.cores = 0;
+        this.item = null;
+        this.rouletteTimer = 0;
+        this.rouletteDisplayKey = null;
+
+        // AI 駕駛參數
+        this.aiSkill = isPlayer ? 1.0 : (0.91 + Math.random() * 0.08);
+        this.aiTargetOffset = (Math.random() - 0.5) * 110;
+        this.aiOffsetTimer = 1.5 + Math.random() * 2.0;
+        this.aiItemCooldown = 1.6 + Math.random() * 2.2;
+        this.aiSkillCooldown = 3.5 + Math.random() * 4.5;
+
+        // 建構 3D 卡丁車模型與頭頂主角徽章
+        this.buildMesh();
+
+        // 若 BananaNL 立繪已完成生成，立即套用到 3D 頭頂徽章
+        if (characterPortraits[this.charCfg.id]) {
+          this.updatePortraitSprite(characterPortraits[this.charCfg.id]);
+        }
+
+        this.syncMesh(0.016);
+      }
+
+      // 建構 3D 賽車本體（車身、尾翼、四輪、雙排氣火焰、聖盾球、超載光環與頭頂頭像）
+      buildMesh() {
+        this.mesh = new THREE.Group();
+
+        const bodyMat = new THREE.MeshStandardMaterial({
+          color: this.colorHex,
+          roughness: 0.35,
+          metalness: 0.45
+        });
+        const accentMat = new THREE.MeshStandardMaterial({
+          color: this.accentHex,
+          roughness: 0.3,
+          metalness: 0.65,
+          emissive: this.accentHex,
+          emissiveIntensity: 0.2
+        });
+        const darkMat = new THREE.MeshStandardMaterial({ color: 0x1c1917, roughness: 0.8 });
+
+        // 底盤主車身（+X 為車頭前進方向）
+        const chassis = new THREE.Mesh(new THREE.BoxGeometry(34, 8, 20), bodyMat);
+        chassis.position.set(0, 7, 0);
+        this.mesh.add(chassis);
+
+        // 流線車頭鼻翼
+        const nose = new THREE.Mesh(new THREE.BoxGeometry(12, 5.5, 14), accentMat);
+        nose.position.set(19, 6, 0);
+        this.mesh.add(nose);
+
+        // 前保桿橫條
+        const bumper = new THREE.Mesh(new THREE.BoxGeometry(4, 3.5, 22), accentMat);
+        bumper.position.set(24, 5, 0);
+        this.mesh.add(bumper);
+
+        // 駕駛座與主角安全帽
+        const seat = new THREE.Mesh(new THREE.BoxGeometry(12, 7, 12), darkMat);
+        seat.position.set(-2, 12, 0);
+        const head = new THREE.Mesh(new THREE.SphereGeometry(6.2, 14, 14), accentMat);
+        head.position.set(-1, 19, 0);
+        const visor = new THREE.Mesh(
+          new THREE.BoxGeometry(4, 3, 9),
+          new THREE.MeshBasicMaterial({ color: 0x0f172a })
+        );
+        visor.position.set(3.5, 19.5, 0);
+        this.mesh.add(seat, head, visor);
+
+        // 尾翼支架與皇家尾翼
+        [-7, 7].forEach(zPos => {
+          const strut = new THREE.Mesh(new THREE.BoxGeometry(3, 9, 2), darkMat);
+          strut.position.set(-16, 14, zPos);
+          this.mesh.add(strut);
+        });
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(7, 2.5, 24), accentMat);
+        wing.position.set(-17, 19, 0);
+        this.mesh.add(wing);
+
+        // 四顆輪胎（前兩輪會隨轉向角度擺動）
+        const wheelGeo = new THREE.CylinderGeometry(5.5, 5.5, 4.5, 14);
+        wheelGeo.rotateX(Math.PI / 2);
+        const rimGeo = new THREE.CylinderGeometry(2.6, 2.6, 4.8, 10);
+        rimGeo.rotateX(Math.PI / 2);
+
+        const makeWheel = (wx, wz) => {
+          const wg = new THREE.Group();
+          wg.position.set(wx, 5.5, wz);
+          wg.add(new THREE.Mesh(wheelGeo, darkMat));
+          wg.add(new THREE.Mesh(rimGeo, accentMat));
+          this.mesh.add(wg);
+          return wg;
+        };
+        this.wheels = [
+          makeWheel(12, -11.5),  // 前左
+          makeWheel(12, 11.5),   // 前右
+          makeWheel(-12, -12),   // 後左
+          makeWheel(-12, 12)     // 後右
+        ];
+
+        // 雙排氣管與動態噴射氮氣火焰
+        const pipeGeo = new THREE.CylinderGeometry(1.8, 2.2, 8, 8);
+        pipeGeo.rotateZ(Math.PI / 2);
+        const flameGeo = new THREE.ConeGeometry(3.6, 18, 8);
+        flameGeo.rotateZ(Math.PI / 2); // 尖端朝向 -X 車尾方向
+
+        const pipeL = new THREE.Mesh(pipeGeo, darkMat);
+        pipeL.position.set(-19, 8.5, -5.5);
+        const pipeR = new THREE.Mesh(pipeGeo, darkMat);
+        pipeR.position.set(-19, 8.5, 5.5);
+        this.mesh.add(pipeL, pipeR);
+
+        const flameMatL = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.9 });
+        const flameMatR = new THREE.MeshBasicMaterial({ color: 0xf97316, transparent: true, opacity: 0.9 });
+        this.flameL = new THREE.Mesh(flameGeo, flameMatL);
+        this.flameL.position.set(-30, 8.5, -5.5);
+        this.flameL.visible = false;
+        this.flameR = new THREE.Mesh(flameGeo, flameMatR);
+        this.flameR.position.set(-30, 8.5, 5.5);
+        this.flameR.visible = false;
+        this.mesh.add(this.flameL, this.flameR);
+
+        // 聖光護盾球
+        this.shieldMesh = new THREE.Mesh(
+          new THREE.SphereGeometry(28, 18, 14),
+          new THREE.MeshBasicMaterial({
+            color: 0x38bdf8,
+            transparent: true,
+            opacity: 0.34,
+            wireframe: true
+          })
+        );
+        this.shieldMesh.position.y = 14;
+        this.shieldMesh.visible = false;
+        this.mesh.add(this.shieldMesh);
+
+        // 集滿 10 枚金幣超載光環
+        this.overchargeRing = new THREE.Mesh(
+          new THREE.TorusGeometry(25, 1.8, 8, 28),
+          new THREE.MeshBasicMaterial({ color: 0xfacc15, transparent: true, opacity: 0.85 })
+        );
+        this.overchargeRing.rotation.x = Math.PI / 2;
+        this.overchargeRing.position.y = 4;
+        this.overchargeRing.visible = false;
+        this.mesh.add(this.overchargeRing);
+
+        // 車頂浮空主角徽章（先顯示預設名牌，BananaNL 立繪繪製完成後自動升級為角色頭像）
+        const defaultTex = this.createBadgeTexture(null);
+        const spriteMat = new THREE.SpriteMaterial({ map: defaultTex, transparent: true, depthTest: false });
+        this.portraitSprite = new THREE.Sprite(spriteMat);
+        this.portraitSprite.position.set(0, 42, 0);
+        this.portraitSprite.scale.set(24, 24, 1);
+        this.mesh.add(this.portraitSprite);
+      }
+
+      // 繪製車頂浮空徽章紋理（支援 BananaNL 角色圖片或預設圖示）
+      createBadgeTexture(imgEl) {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const g = c.getContext('2d');
+
+        // 圓形頭像背景與金框
+        g.save();
+        g.beginPath();
+        g.arc(64, 56, 44, 0, Math.PI * 2);
+        g.closePath();
+        g.fillStyle = '#1c1917';
+        g.fill();
+        g.clip();
+
+        if (imgEl) {
+          g.drawImage(imgEl, 20, 12, 88, 88);
+        } else {
+          g.fillStyle = this.charCfg.badgeColor;
+          g.fillRect(20, 12, 88, 88);
+          g.font = 'bold 46px sans-serif';
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText(this.charCfg.skillIcon, 64, 56);
+        }
+        g.restore();
+
+        g.beginPath();
+        g.arc(64, 56, 44, 0, Math.PI * 2);
+        g.strokeStyle = this.isPlayer ? '#facc15' : this.charCfg.badgeColor;
+        g.lineWidth = 6;
+        g.stroke();
+
+        // 下方主角名牌膠囊
+        g.fillStyle = 'rgba(20, 14, 12, 0.9)';
+        g.beginPath();
+        g.roundRect(14, 92, 100, 30, 14);
+        g.fill();
+        g.strokeStyle = this.isPlayer ? '#facc15' : 'rgba(254, 243, 199, 0.7)';
+        g.lineWidth = 2.5;
+        g.stroke();
+
+        g.fillStyle = this.isPlayer ? '#fde047' : '#fef3c7';
+        g.font = '900 18px "Noto Sans TC", sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.fillText(this.isPlayer ? `★${this.name}` : this.name, 64, 108);
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.needsUpdate = true;
+        return tex;
+      }
+
+      // 將 BananaNL 生成的角色立繪套用到 3D 車頂徽章
+      updatePortraitSprite(dataUrl) {
+        if (!dataUrl || !this.portraitSprite) return;
+        const img = new Image();
+        img.onload = () => {
+          const newTex = this.createBadgeTexture(img);
+          if (this.portraitSprite.material.map) {
+            this.portraitSprite.material.map.dispose();
+          }
+          this.portraitSprite.material.map = newTex;
+          this.portraitSprite.material.needsUpdate = true;
+        };
+        img.src = dataUrl;
+      }
+
+      // 重置賽車於賽道起跑格（2x2 交錯起跑陣列，正對起終點大門）
+      resetOnGrid(track) {
+        const len = track.points.length;
+        const row = Math.floor(this.startOffsetIdx / 2);
+        const col = this.startOffsetIdx % 2;
+        const gridIdx = (len - 5 - row * 4 + len) % len;
+
+        const pt = track.points[gridIdx];
+        const nm = track.normals[gridIdx];
+        const tan = track.tangents[gridIdx];
+        const lat = col === 0 ? -42 : 42;
+
+        this.x = pt.x + nm.x * lat;
+        this.z = pt.z + nm.z * lat;
+        this.angle = Math.atan2(tan.z, tan.x);
+        this.speed = 0;
+
+        this.trackIdx = gridIdx;
+        this.lap = 1;
+        this.maxCheckpointIdx = 0;
+        this.totalProgress = (gridIdx - len) / len;
+        this.rank = this.startOffsetIdx + 1;
+        this.finished = false;
+        this.finishTime = 0;
+
+        this.isDrifting = false;
+        this.driftDir = 0;
+        this.driftCharge = 0;
+        this.driftTier = 0;
+        this.visualSlipAngle = 0;
+        this.currentSteer = 0;
+
+        this.boostTimer = 0;
+        this.boostPower = 0;
+        this.spinTimer = 0;
+        this.invincibleTimer = 0;
+        this.shieldTimer = 0;
+        this.windStepTimer = 0;
+        this.skillCooldownTimer = 2.5;
+
+        this.cores = 0;
+        this.item = null;
+        this.rouletteTimer = 0;
+        this.rouletteDisplayKey = null;
+
+        this.aiItemCooldown = 1.6 + Math.random() * 2.0;
+        this.aiSkillCooldown = 3.5 + Math.random() * 4.5;
+
+        this.syncMesh(0.016);
+      }
+
+      syncMesh(dt) {
+        this.mesh.position.set(this.x, 0, this.z);
+        this.mesh.rotation.y = -(this.angle + this.visualSlipAngle);
+
+        const targetRoll = this.isDrifting ? this.driftDir * 0.14 : this.currentSteer * 0.06;
+        this.mesh.rotation.x += (targetRoll - this.mesh.rotation.x) * Math.min(1, dt * 10);
+
+        if (this.invincibleTimer > 0) {
+          this.mesh.visible = Math.floor(this.invincibleTimer * 16) % 2 === 0;
+        } else {
+          this.mesh.visible = true;
+        }
+
+        if (this.wheels) {
+          this.wheels[0].rotation.y = -this.currentSteer * 0.35;
+          this.wheels[1].rotation.y = -this.currentSteer * 0.35;
+        }
+
+        const boosting = this.boostTimer > 0;
+        this.flameL.visible = boosting;
+        this.flameR.visible = boosting;
+        if (boosting) {
+          const s = 0.85 + Math.random() * 0.55;
+          this.flameL.scale.set(s, 1, 1);
+          this.flameR.scale.set(s, 1, 1);
+          this.flameL.material.color.setHex(this.windStepTimer > 0 ? 0x34d399 : 0xf97316);
+          this.flameR.material.color.setHex(this.windStepTimer > 0 ? 0x34d399 : 0xf97316);
+        }
+
+        this.shieldMesh.visible = this.shieldTimer > 0;
+        if (this.shieldTimer > 0) this.shieldMesh.rotation.y += dt * 2.5;
+
+        this.overchargeRing.visible = this.cores >= 10;
+        if (this.cores >= 10) this.overchargeRing.rotation.z += dt * 3;
+      }
+
+      hit(game, sourceName = '攻擊') {
+        if (this.invincibleTimer > 0) return false;
+        if (this.shieldTimer > 0) {
+          this.shieldTimer = 0;
+          this.invincibleTimer = 1.0;
+          game.spawnBurst(this.x, 14, this.z, 0xfacc15, 20);
+          if (this.isPlayer) {
+            sfx.playShield();
+            game.showToast('🛡️ 聖光結界成功抵擋攻擊！');
+          }
+          return false;
+        }
+
+        this.spinTimer = 1.15;
+        this.invincibleTimer = 2.5;
+        this.speed *= 0.25;
+        this.isDrifting = false;
+        this.driftCharge = 0;
+        this.driftTier = 0;
+        this.cores = Math.max(0, this.cores - 3);
+
+        game.spawnBurst(this.x, 14, this.z, 0xfb7185, 24);
+        if (this.isPlayer) {
+          sfx.playHit();
+          game.cameraShake = 10;
+          game.showToast(`💥 遭受 ${sourceName} 擊中！啟動無敵保護`);
+        }
+        return true;
+      }
+
+      applyBoost(duration, power, playSound = true, tier = 1) {
+        this.boostTimer = Math.max(this.boostTimer, duration);
+        this.boostPower = Math.max(this.boostPower, power);
+        if (this.isPlayer && playSound) sfx.playBoost(tier);
+      }
+    }
+
+    // ============================================================================
+    // 5. 中古世紀古堡 3D 遊戲主控制器 (Three.js + BananaNL 主角管理)
+    // ============================================================================
+    class Game3D {
+      constructor() {
+        this.container = document.getElementById('webgl-container');
+        this.overlayCanvas = document.getElementById('overlayCanvas');
+        this.oCtx = this.overlayCanvas.getContext('2d');
+
+        this.selectedStageIdx = 0; // 預設 1. 繁華大都市，可隨時切換至原始森林、未來城市或皇家古堡
+        this.track = new Track(STAGES[this.selectedStageIdx]);
+        this.karts = [];
+        this.projectiles = [];
+        this.hazards = [];
+        this.particles = [];
+        this.torchFlames = []; // 古堡火把與火焰動畫陣列
+        this.floatingProps = []; // 未來城市光環 / 森林螢火蟲 / 都市霓虹動畫陣列
+
+        this.selectedCharIdx = 0; // 預設選擇 1. 維維
+        this.gameSpeedIdx = 1;
+        try {
+          const saved = parseInt(localStorage.getItem('kart3d_game_speed'), 10);
+          if (saved >= 0 && saved < GAME_SPEEDS.length) this.gameSpeedIdx = saved;
+        } catch (e) {}
+        this.state = 'MENU';
+        this.countdownVal = 3;
+        this.countdownTimer = 0;
+        this.raceTime = 0;
+        this.totalLaps = 3;
+
+        this.camPos = new THREE.Vector3();
+        this.camLook = new THREE.Vector3();
+        this.cameraShake = 0;
+        this.camYawOffset = 0;
+        this.camPitchOffset = 0;
+        this.isDraggingCam = false;
+        this.lastMouseX = 0;
+        this.lastMouseY = 0;
+
+        this.keys = {};
+        this.touch = { left: false, right: false, gas: false, brake: false, drift: false };
+
+        // 偵測平板 / 觸控裝置，預設自動啟用觸控面板與自動油門，讓平板輕鬆遊玩
+        this.isTouchDevice = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0) ||
+          (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        this.touchModeEnabled = this.isTouchDevice || window.innerWidth <= 1180;
+        this.autoGas = this.isTouchDevice;
+        this.deferredInstallPrompt = null;
+        this.appIconUrl = null;
+        this.camTouchId = null;
+        this.steerTouchId = null;
+
+        this.ui = {
+          itemSlot: document.getElementById('item-slot'),
+          itemIcon: document.getElementById('item-icon'),
+          itemName: document.getElementById('item-name'),
+          overchargeBadge: document.getElementById('overcharge-badge'),
+          skillBtn: document.getElementById('hud-skill-btn'),
+          skillIcon: document.getElementById('hud-skill-icon'),
+          skillLabel: document.getElementById('hud-skill-label'),
+          skillCd: document.getElementById('hud-skill-cd'),
+          hudCharImg: document.getElementById('hud-char-img'),
+          hudPlayerName: document.getElementById('hud-player-name'),
+          cores: document.getElementById('hud-cores'),
+          coresBar: document.getElementById('hud-cores-bar'),
+          speed: document.getElementById('hud-speed'),
+          driftBadge: document.getElementById('hud-drift-badge'),
+          lap: document.getElementById('hud-lap'),
+          rank: document.getElementById('hud-rank'),
+          toastBanner: document.getElementById('toast-banner'),
+          toastText: document.getElementById('toast-text'),
+          countdownOverlay: document.getElementById('countdown-overlay'),
+          countdownText: document.getElementById('countdown-text'),
+          startOverlay: document.getElementById('start-overlay'),
+          stageGrid: document.getElementById('stage-grid'),
+          startSelectedStage: document.getElementById('start-selected-stage'),
+          headerStageBadge: document.getElementById('header-stage-badge'),
+          charGrid: document.getElementById('char-grid'),
+          startSelectedName: document.getElementById('start-selected-name'),
+          helpOverlay: document.getElementById('help-overlay'),
+          finishOverlay: document.getElementById('finish-overlay'),
+          finishTrophy: document.getElementById('finish-trophy'),
+          finishTitle: document.getElementById('finish-title'),
+          finishTime: document.getElementById('finish-time'),
+          finishStandings: document.getElementById('finish-standings'),
+          installOverlay: document.getElementById('install-overlay'),
+          installDeviceStatus: document.getElementById('install-device-status'),
+          installPreviewIcon: document.getElementById('install-app-preview-icon'),
+          btnPwaPrompt: document.getElementById('btn-pwa-prompt'),
+          pwaPromptLabel: document.getElementById('pwa-prompt-label'),
+          btnToggleTouch: document.getElementById('btn-toggle-touch'),
+          btnAutoGas: document.getElementById('btn-auto-gas'),
+          keyboardHintsBar: document.getElementById('keyboard-hints-bar'),
+          touchControlsBar: document.getElementById('touch-controls-bar'),
+          touchGasBtn: document.getElementById('touch-gas'),
+          touchBrakeBtn: document.getElementById('touch-brake'),
+          tabletGasHint: document.getElementById('tablet-gas-hint'),
+          steerZoneLeft: document.getElementById('steer-zone-left'),
+          steerZoneRight: document.getElementById('steer-zone-right')
+        };
+
+        this.toastTimeout = null;
+        this.lastTime = 0;
+
+        this.initThree();
+        this.build3DEnvironment();
+        this.renderStageSelectionUI();
+        this.renderCharacterSelectionUI();
+        this.initKarts();
+        this.initPWA();
+        this.setGameSpeed(this.gameSpeedIdx, true);
+        this.updateControlModeUI();
+        this.bindEvents();
+        this.resize();
+
+        // 啟動 BananaNL 並行建構 4 位主角立繪
+        this.generateAllPortraits();
+      }
+
+      // ============================================================================
+      // PWA 桌面 App 安裝引擎（動態產生古堡 App 圖示、Manifest 與離線下載包）
+      // ============================================================================
+      initPWA() {
+        try {
+          // 1. 程式化繪製 512x512 皇家古堡賽車專屬 App 圖示
+          const iconCanvas = document.createElement('canvas');
+          iconCanvas.width = 512;
+          iconCanvas.height = 512;
+          const g = iconCanvas.getContext('2d');
+
+          // 暖金暗紅古堡漸層背景
+          const bgGrad = g.createLinearGradient(0, 0, 512, 512);
+          bgGrad.addColorStop(0, '#991b1b');
+          bgGrad.addColorStop(0.55, '#451a03');
+          bgGrad.addColorStop(1, '#1c1917');
+          g.fillStyle = bgGrad;
+          g.beginPath();
+          g.roundRect(0, 0, 512, 512, 96);
+          g.fill();
+
+          // 金色皇家外框
+          g.strokeStyle = '#facc15';
+          g.lineWidth = 18;
+          g.beginPath();
+          g.roundRect(22, 22, 468, 468, 80);
+          g.stroke();
+
+          // 古堡雙塔剪影
+          g.fillStyle = '#78716c';
+          g.fillRect(105, 195, 76, 175);
+          g.fillRect(331, 195, 76, 175);
+          g.fillRect(165, 245, 182, 125);
+          // 紅色尖塔屋頂
+          g.fillStyle = '#dc2626';
+          g.beginPath(); g.moveTo(90, 200); g.lineTo(143, 108); g.lineTo(196, 200); g.closePath(); g.fill();
+          g.beginPath(); g.moveTo(316, 200); g.lineTo(369, 108); g.lineTo(422, 200); g.closePath(); g.fill();
+          // 城堡金光大門
+          g.fillStyle = '#fde047';
+          g.beginPath();
+          g.arc(256, 320, 44, Math.PI, 0);
+          g.lineTo(300, 370);
+          g.lineTo(212, 370);
+          g.closePath();
+          g.fill();
+
+          // 中央皇冠與賽車旗幟標誌
+          g.font = 'bold 110px sans-serif';
+          g.textAlign = 'center';
+          g.textBaseline = 'middle';
+          g.fillText('👑', 256, 152);
+          g.font = '900 54px "Noto Sans TC", sans-serif';
+          g.fillStyle = '#fef3c7';
+          g.fillText('古堡賽車 3D', 256, 434);
+
+          iconCanvas.toBlob((blob) => {
+            if (!blob) return;
+            this.appIconUrl = URL.createObjectURL(blob);
+            if (this.ui.installPreviewIcon) {
+              this.ui.installPreviewIcon.src = this.appIconUrl;
+            }
+
+            // 動態掛載網頁 Icon 與 Apple Touch Icon
+            const iconLink = document.createElement('link');
+            iconLink.rel = 'icon';
+            iconLink.type = 'image/png';
+            iconLink.href = this.appIconUrl;
+            document.head.appendChild(iconLink);
+
+            const appleLink = document.createElement('link');
+            appleLink.rel = 'apple-touch-icon';
+            appleLink.href = this.appIconUrl;
+            document.head.appendChild(appleLink);
+
+            // 動態建立 PWA Web App Manifest
+            const manifestObj = {
+              name: '皇家古堡大賽車 3D',
+              short_name: '古堡賽車3D',
+              description: '維維・嘉嘉・碩碩・威威 3D 中古世紀城堡卡丁車大賽，支援平板觸控與離線開啟',
+              start_url: window.location.href,
+              display: 'standalone',
+              orientation: 'landscape',
+              background_color: '#140e0c',
+              theme_color: '#140e0c',
+              icons: [
+                { src: this.appIconUrl, sizes: '192x192', type: 'image/png', purpose: 'any maskable' },
+                { src: this.appIconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+              ]
+            };
+            const manifestBlob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+            const manifestLink = document.createElement('link');
+            manifestLink.rel = 'manifest';
+            manifestLink.dataset.dynamicPwa = 'true';
+            manifestLink.href = URL.createObjectURL(manifestBlob);
+            document.head.appendChild(manifestLink);
+          }, 'image/png');
+        } catch (err) {}
+
+        // 監聽 Chrome / Edge / Android 原生安裝提示事件
+        window.addEventListener('beforeinstallprompt', (e) => {
+          e.preventDefault();
+          this.deferredInstallPrompt = e;
+          this.updateInstallModalStatus();
+        });
+
+        window.addEventListener('appinstalled', () => {
+          this.deferredInstallPrompt = null;
+          this.showToast('🎉 《皇家古堡大賽車 3D》已成功安裝到桌面！');
+          this.updateInstallModalStatus();
+        });
+
+        this.updateInstallModalStatus();
+      }
+
+      // 更新安裝視窗的裝置偵測與一鍵安裝按鈕狀態
+      updateInstallModalStatus() {
+        const ua = navigator.userAgent || '';
+        const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+        const isIPadOrIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+        const isAndroid = /Android/i.test(ua);
+
+        if (isStandalone) {
+          this.ui.installDeviceStatus.textContent = '✅ 目前已以「桌面獨立 App 全螢幕模式」運行中！';
+          this.ui.btnPwaPrompt.disabled = true;
+          this.ui.pwaPromptLabel.textContent = '已安裝為桌面 App';
+        } else if (this.deferredInstallPrompt) {
+          this.ui.installDeviceStatus.textContent = '✨ 此瀏覽器支援一鍵直接安裝成桌面 App！';
+          this.ui.btnPwaPrompt.disabled = false;
+          this.ui.pwaPromptLabel.textContent = '一鍵安裝到桌面 App';
+        } else if (isIPadOrIOS) {
+          this.ui.installDeviceStatus.textContent = '🍎 偵測到 iPad / iOS：請用 Safari「分享 → 加入主畫面」或下載離線檔';
+          this.ui.btnPwaPrompt.disabled = false;
+          this.ui.pwaPromptLabel.textContent = '查看 iPad 加入主畫面步驟';
+        } else if (isAndroid) {
+          this.ui.installDeviceStatus.textContent = '🤖 偵測到 Android 平板/手機：點瀏覽器「⋮ → 安裝應用程式」或下載離線檔';
+          this.ui.btnPwaPrompt.disabled = false;
+          this.ui.pwaPromptLabel.textContent = '查看 Android 安裝方式';
+        } else {
+          this.ui.installDeviceStatus.textContent = '💻 電腦或預覽視窗模式：可直接下載單檔離線版存至桌面遊玩！';
+          this.ui.btnPwaPrompt.disabled = false;
+          this.ui.pwaPromptLabel.textContent = '下載並存至桌面遊玩';
+        }
+      }
+
+      // 匯出乾淨可獨立執行的單檔離線 App HTML 到使用者裝置/桌面
+      downloadOfflineAppFile() {
+        try {
+          const clone = document.documentElement.cloneNode(true);
+          // 清除執行時期動態注入的 WebGL Canvas 與臨時 Blob 連結
+          const webglBox = clone.querySelector('#webgl-container');
+          if (webglBox) webglBox.innerHTML = '';
+          clone.querySelectorAll('link[data-dynamic-pwa="true"], link[href^="blob:"]').forEach(el => el.remove());
+
+          const startOv = clone.querySelector('#start-overlay');
+          if (startOv) startOv.classList.remove('hidden');
+          const installOv = clone.querySelector('#install-overlay');
+          if (installOv) installOv.classList.add('hidden');
+          const finishOv = clone.querySelector('#finish-overlay');
+          if (finishOv) finishOv.classList.add('hidden');
+          const helpOv = clone.querySelector('#help-overlay');
+          if (helpOv) helpOv.classList.add('hidden');
+
+          const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
+          const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = '超能卡丁車3D_多關卡離線版.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          this.showToast('⬇️ 已開始下載單檔離線版！存在桌面即可隨時點擊暢玩');
+        } catch (err) {
+          this.showToast('⚠️ 無法自動下載檔案，請嘗試透過瀏覽器「儲存網頁」功能');
+        }
+      }
+
+      // 切換遊戲速度（0 輕鬆 / 1 標準 / 2 極速），同步開始畫面卡片與頂部按鈕
+      setGameSpeed(idx, silent = false) {
+        this.gameSpeedIdx = Math.max(0, Math.min(GAME_SPEEDS.length - 1, idx));
+        const sp = GAME_SPEEDS[this.gameSpeedIdx];
+        this.gameSpeed = sp.mult;
+        try { localStorage.setItem('kart3d_game_speed', String(this.gameSpeedIdx)); } catch (e) {}
+        const btn = document.getElementById('btn-game-speed');
+        if (btn) btn.textContent = `${sp.icon} 速度: ${sp.label}`;
+        const startLbl = document.getElementById('start-selected-speed');
+        if (startLbl) startLbl.textContent = `${sp.icon} ${sp.label}速度`;
+        document.querySelectorAll('.speed-card').forEach(card => {
+          card.classList.toggle('selected', parseInt(card.getAttribute('data-speed-idx'), 10) === this.gameSpeedIdx);
+        });
+        if (!silent) {
+          sfx.playCorePickup();
+          this.showToast(`${sp.icon} 遊戲速度：${sp.label}（×${sp.mult}）`);
+        }
+      }
+
+      // 更新平板觸控列、鍵盤提示列與自動油門 UI 狀態
+      updateControlModeUI() {
+        if (this.touchModeEnabled) {
+          this.ui.touchControlsBar.classList.remove('hidden');
+          this.ui.touchControlsBar.classList.add('flex');
+          this.ui.keyboardHintsBar.classList.add('hidden');
+          this.ui.keyboardHintsBar.classList.remove('flex');
+          this.ui.btnToggleTouch.textContent = '🎮 觸控: 開';
+        } else {
+          this.ui.touchControlsBar.classList.add('hidden');
+          this.ui.touchControlsBar.classList.remove('flex');
+          this.ui.keyboardHintsBar.classList.remove('hidden');
+          this.ui.keyboardHintsBar.classList.add('flex');
+          this.ui.btnToggleTouch.textContent = '🎮 觸控: 關';
+        }
+
+        if (this.autoGas) {
+          this.ui.btnAutoGas.textContent = '⚡ 自動油門: 開';
+          this.ui.touchGasBtn.classList.add('hidden');
+          this.ui.touchBrakeBtn.classList.remove('hidden');
+          if (this.ui.tabletGasHint) {
+            this.ui.tabletGasHint.textContent = '已開啟自動油門，專注過彎甩尾與放招！';
+          }
+        } else {
+          this.ui.btnAutoGas.textContent = '⚡ 自動油門: 關';
+          this.ui.touchGasBtn.classList.remove('hidden');
+          this.ui.touchBrakeBtn.classList.add('hidden');
+          if (this.ui.tabletGasHint) {
+            this.ui.tabletGasHint.textContent = '手動油門模式：右手長按⚡油門並搭配🔥甩尾！';
+          }
+        }
+
+        requestAnimationFrame(() => this.resize());
+      }
+
+      // 建構四大賽道關卡選擇介面（1.繁華大都市 2.原始森林 3.未來城市 4.皇家古堡）
+      renderStageSelectionUI() {
+        if (!this.ui.stageGrid) return;
+        this.ui.stageGrid.innerHTML = STAGES.map((st, idx) => {
+          const isSel = idx === this.selectedStageIdx;
+          return `
+            <div data-stage-idx="${idx}" class="stage-card ${isSel ? 'selected' : ''} rounded-2xl p-2.5 flex flex-col justify-between gap-1">
+              <div class="flex items-center justify-between gap-1">
+                <span class="px-2 py-0.5 rounded-lg text-[10px] font-black text-white shadow" style="background:${st.badgeBg}">
+                  ${st.icon} 關卡 ${st.num}
+                </span>
+                ${isSel
+                  ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-yellow-400 text-stone-950">已選擇</span>'
+                  : `<span class="text-[10px] font-bold text-amber-200/75">${st.difficulty}</span>`
+                }
+              </div>
+              <div class="text-sm sm:text-base font-black text-amber-100 leading-tight mt-0.5">${st.shortName}</div>
+              <div class="text-[10px] text-amber-200/80 leading-snug">${st.subtitle}</div>
+            </div>
+          `;
+        }).join('');
+
+        const curStage = STAGES[this.selectedStageIdx];
+        if (this.ui.startSelectedStage) this.ui.startSelectedStage.textContent = curStage.label;
+        if (this.ui.headerStageBadge) {
+          this.ui.headerStageBadge.textContent = `${curStage.icon} ${curStage.label}`;
+        }
+
+        this.ui.stageGrid.querySelectorAll('.stage-card').forEach(card => {
+          card.addEventListener('click', () => {
+            sfx.init();
+            const nextIdx = parseInt(card.getAttribute('data-stage-idx'), 10);
+            this.selectStage(nextIdx);
+          });
+        });
+      }
+
+      // 切換關卡：重建 3D 賽道、天空光照與地景，並將賽車重新擺回起跑線
+      selectStage(stageIdx) {
+        if (stageIdx < 0 || stageIdx >= STAGES.length) return;
+        this.selectedStageIdx = stageIdx;
+        sfx.playCorePickup();
+        this.track = new Track(STAGES[this.selectedStageIdx]);
+        this.build3DEnvironment();
+        this.renderStageSelectionUI();
+        this.resetRaceObjects();
+        const st = STAGES[this.selectedStageIdx];
+        this.showToast(`${st.icon} 已切換賽道：【${st.label}】`);
+      }
+
+      // 建構 4 位主角選擇卡片介面
+      renderCharacterSelectionUI() {
+        if (!this.ui.charGrid) return;
+        const makeBars = (val) => '★'.repeat(val) + '☆'.repeat(5 - val);
+
+        this.ui.charGrid.innerHTML = CHARACTERS.map((c, idx) => {
+          const isSel = idx === this.selectedCharIdx;
+          const portraitUrl = characterPortraits[c.id];
+          const isLoading = portraitLoadingState[c.id] === 'loading';
+
+          let avatarHtml = '';
+          if (portraitUrl) {
+            avatarHtml = `<img src="${portraitUrl}" alt="${c.name}" class="w-full h-full object-cover" />`;
+          } else if (isLoading) {
+            avatarHtml = `
+              <div class="w-full h-full flex flex-col items-center justify-center bg-stone-950/85 text-amber-300">
+                <div class="w-6 h-6 border-2 border-amber-400 border-t-transparent rounded-full rune-spinner mb-1"></div>
+                <span class="text-[9px] font-bold">繪製中...</span>
+              </div>
+            `;
+          } else {
+            avatarHtml = `
+              <div class="w-full h-full flex items-center justify-center text-3xl" style="background:${c.badgeColor}33">
+                ${c.skillIcon}
+              </div>
+            `;
+          }
+
+          return `
+            <div data-char-idx="${idx}" class="char-card ${isSel ? 'selected' : ''} rounded-2xl p-2 sm:p-2.5 flex flex-col gap-1.5">
+              <div class="flex items-center gap-2">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden border-2 shrink-0 bg-stone-950" style="border-color:${c.badgeColor}">
+                  ${avatarHtml}
+                </div>
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="text-sm sm:text-base font-black text-amber-100 truncate">${c.num}. ${c.name}</span>
+                    ${isSel ? '<span class="px-1.5 py-0.5 rounded bg-yellow-400 text-stone-950 text-[9px] font-black shrink-0">出戰</span>' : ''}
+                  </div>
+                  <div class="text-[11px] font-bold truncate" style="color:${c.badgeColor}">${c.title}</div>
+                  <div class="text-[10px] text-amber-200/75 truncate">${c.traitText}</div>
+                </div>
+              </div>
+              <div class="text-[10px] bg-stone-950/75 rounded-xl px-2 py-1 border border-amber-900/40 text-amber-100/90 leading-snug">
+                <span class="font-black text-yellow-300">${c.skillIcon} ${c.skillName}：</span>${c.skillDesc}
+              </div>
+              <div class="grid grid-cols-3 gap-1 text-[9px] text-amber-200/80 font-bold">
+                <div>極速 <span class="text-yellow-300">${makeBars(c.stats.speed)}</span></div>
+                <div>加速 <span class="text-emerald-300">${makeBars(c.stats.accel)}</span></div>
+                <div>甩尾 <span class="text-sky-300">${makeBars(c.stats.drift)}</span></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        if (this.ui.startSelectedName) {
+          this.ui.startSelectedName.textContent = CHARACTERS[this.selectedCharIdx].name;
+        }
+
+        this.ui.charGrid.querySelectorAll('.char-card').forEach(card => {
+          card.addEventListener('click', () => {
+            sfx.init();
+            this.selectedCharIdx = parseInt(card.getAttribute('data-char-idx'), 10);
+            sfx.playCorePickup();
+            this.renderCharacterSelectionUI();
+            if (this.state === 'MENU') {
+              this.initKarts();
+            }
+          });
+        });
+      }
+
+      // 同步左上角 HUD 的主角名稱、頭像與專屬技能資訊
+      syncPlayerHUDIdentity() {
+        if (!this.player) return;
+        const c = this.player.charCfg;
+        this.ui.hudPlayerName.textContent = `${c.name} • ${c.title}`;
+        this.ui.skillIcon.textContent = c.skillIcon;
+        this.ui.skillLabel.textContent = `[E] ${c.skillName}`;
+        const url = characterPortraits[c.id];
+        if (url) {
+          this.ui.hudCharImg.src = url;
+          this.ui.hudCharImg.classList.remove('hidden');
+        } else {
+          this.ui.hudCharImg.classList.add('hidden');
+        }
+      }
+
+      // 並行呼叫 BananaNL 生成四位主角立繪並同步至 UI 與 3D 頭頂徽章
+      generateAllPortraits(forceRegen = false) {
+        CHARACTERS.forEach(charCfg => {
+          if (!forceRegen && characterPortraits[charCfg.id]) return;
+          if (forceRegen) delete characterPortraits[charCfg.id];
+          portraitLoadingState[charCfg.id] = 'loading';
+          this.renderCharacterSelectionUI();
+
+          generateBananaNLPortrait(charCfg, (cfg, dataUrl) => {
+            this.renderCharacterSelectionUI();
+            if (dataUrl) {
+              this.karts.forEach(k => {
+                if (k.charCfg.id === cfg.id) k.updatePortraitSprite(dataUrl);
+              });
+              this.syncPlayerHUDIdentity();
+            }
+          });
+        });
+      }
+
+      // 初始化 Three.js 場景、動態環境光源與可切換的關卡物件群組
+      initThree() {
+        this.scene = new THREE.Scene();
+        this.scene.background = new THREE.Color(0x0f172a);
+        this.scene.fog = new THREE.FogExp2(0x111c33, 0.00024);
+
+        this.camera = new THREE.PerspectiveCamera(64, 16 / 9, 2, 11000);
+
+        this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+        this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        this.container.appendChild(this.renderer.domElement);
+
+        this.hemiLight = new THREE.HemisphereLight(0xfde68a, 0x2b1d18, 1.05);
+        this.scene.add(this.hemiLight);
+
+        this.mainLight = new THREE.DirectionalLight(0xffedd5, 0.95);
+        this.mainLight.position.set(600, 1200, 400);
+        this.scene.add(this.mainLight);
+
+        this.rimLight = new THREE.DirectionalLight(0xf59e0b, 0.5);
+        this.rimLight.position.set(-800, 550, -600);
+        this.scene.add(this.rimLight);
+
+        // 所有主題關卡 3D 物件皆放置於此群組，切換關卡時可乾淨清空重建
+        this.envGroup = new THREE.Group();
+        this.scene.add(this.envGroup);
+      }
+
+      // 依關卡主題程式化生成專屬路面紋理
+      createRoadTexture(theme) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const g = c.getContext('2d');
+
+        if (theme === 'metropolis') {
+          // 繁華大都市：深色柏油公路 + 雙黃中線 + 白色虛線車道
+          g.fillStyle = '#1f2937';
+          g.fillRect(0, 0, 256, 256);
+          for (let i = 0; i < 180; i++) {
+            g.fillStyle = Math.random() > 0.5 ? 'rgba(255,255,255,0.035)' : 'rgba(0,0,0,0.08)';
+            g.fillRect(Math.random() * 256, Math.random() * 256, 4, 4);
+          }
+          // 兩側白邊線
+          g.fillStyle = '#e2e8f0';
+          g.fillRect(8, 0, 6, 256);
+          g.fillRect(242, 0, 6, 256);
+          // 雙黃中線
+          g.fillStyle = '#facc15';
+          g.fillRect(121, 0, 5, 256);
+          g.fillRect(130, 0, 5, 256);
+          // 白色虛線
+          g.fillStyle = 'rgba(248, 250, 252, 0.85)';
+          g.fillRect(62, 24, 5, 84);
+          g.fillRect(62, 152, 5, 84);
+          g.fillRect(189, 24, 5, 84);
+          g.fillRect(189, 152, 5, 84);
+        } else if (theme === 'forest') {
+          // 原始森林：林間泥石古道 + 苔蘚邊緣 + 車轍壓痕
+          g.fillStyle = '#6b4f35';
+          g.fillRect(0, 0, 256, 256);
+          // 兩側自然青苔草皮漸層
+          g.fillStyle = '#3f6212';
+          g.fillRect(0, 0, 20, 256);
+          g.fillRect(236, 0, 20, 256);
+          // 泥土碎石質感
+          for (let i = 0; i < 240; i++) {
+            const shades = ['#7c5c3e', '#573d27', '#856547', '#4d3623'];
+            g.fillStyle = shades[i % shades.length];
+            g.fillRect(20 + Math.random() * 216, Math.random() * 256, 6 + Math.random() * 10, 4 + Math.random() * 8);
+          }
+          // 中央古石板步磚點綴
+          g.fillStyle = 'rgba(214, 211, 209, 0.28)';
+          for (let y = 16; y < 256; y += 64) {
+            g.beginPath();
+            g.ellipse(128, y + 16, 28, 16, 0, 0, Math.PI * 2);
+            g.fill();
+          }
+        } else if (theme === 'future') {
+          // 未來城市：暗藍金屬磁浮光軌 + 青色能量導引線
+          g.fillStyle = '#090d22';
+          g.fillRect(0, 0, 256, 256);
+          // 科技網格
+          g.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+          g.lineWidth = 2;
+          for (let x = 0; x <= 256; x += 32) {
+            g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 256); g.stroke();
+          }
+          for (let y = 0; y <= 256; y += 32) {
+            g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
+          }
+          // 中央磁浮發光能量帶
+          g.fillStyle = '#06b6d4';
+          g.fillRect(122, 0, 12, 256);
+          g.fillStyle = '#ec4899';
+          g.fillRect(14, 0, 6, 256);
+          g.fillRect(236, 0, 6, 256);
+          // 前進光矢箭頭
+          g.strokeStyle = 'rgba(103, 232, 249, 0.75)';
+          g.lineWidth = 5;
+          for (let y = 40; y < 256; y += 128) {
+            g.beginPath();
+            g.moveTo(96, y + 26); g.lineTo(128, y); g.lineTo(160, y + 26);
+            g.stroke();
+          }
+        } else {
+          // 皇家古堡：石板路＋皇家紅金地毯
+          g.fillStyle = '#44403c';
+          g.fillRect(0, 0, 256, 256);
+          const rows = 8, cols = 6;
+          const rh = 256 / rows, cw = 256 / cols;
+          for (let r = 0; r < rows; r++) {
+            const offset = (r % 2) * (cw * 0.5);
+            for (let col = -1; col <= cols; col++) {
+              const shade = 62 + Math.floor(Math.random() * 24);
+              g.fillStyle = `rgb(${shade + 6}, ${shade + 2}, ${shade - 4})`;
+              g.fillRect(col * cw + offset + 2, r * rh + 2, cw - 4, rh - 4);
+            }
+          }
+          g.fillStyle = '#7f1d1d';
+          g.fillRect(92, 0, 72, 256);
+          g.fillStyle = '#eab308';
+          g.fillRect(92, 0, 5, 256);
+          g.fillRect(159, 0, 5, 256);
+          g.fillStyle = 'rgba(250, 204, 21, 0.4)';
+          for (let y = 16; y < 256; y += 64) {
+            g.beginPath();
+            g.moveTo(128, y);
+            g.lineTo(142, y + 18);
+            g.lineTo(128, y + 36);
+            g.lineTo(114, y + 18);
+            g.closePath();
+            g.fill();
+          }
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      // 依關卡主題程式化生成路緣石紋理
+      createCurbTexture(theme) {
+        const c = document.createElement('canvas');
+        c.width = 64;
+        c.height = 128;
+        const g = c.getContext('2d');
+        const palettes = {
+          metropolis: ['#f59e0b', '#1e293b'],
+          forest:     ['#4d7c0f', '#78350f'],
+          future:     ['#06b6d4', '#d946ef'],
+          castle:     ['#b91c1c', '#facc15']
+        };
+        const [c1, c2] = palettes[theme] || palettes.castle;
+        g.fillStyle = c1;
+        g.fillRect(0, 0, 64, 64);
+        g.fillStyle = c2;
+        g.fillRect(0, 64, 64, 64);
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      // 依關卡主題程式化生成賽道左右圍牆紋理
+      createWallTexture(theme) {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 256;
+        const g = c.getContext('2d');
+
+        if (theme === 'metropolis') {
+          // 都會混凝土護欄 + 反光黃黑安全條
+          g.fillStyle = '#475569';
+          g.fillRect(0, 0, 256, 256);
+          g.fillStyle = '#1e293b';
+          g.fillRect(0, 170, 256, 86);
+          g.fillStyle = '#38bdf8';
+          g.fillRect(0, 28, 256, 14);
+          g.fillStyle = '#facc15';
+          for (let x = 0; x < 256; x += 64) {
+            g.fillRect(x + 8, 96, 32, 22);
+          }
+        } else if (theme === 'forest') {
+          // 原始森林原木柵欄與青苔樹皮
+          g.fillStyle = '#451a03';
+          g.fillRect(0, 0, 256, 256);
+          for (let x = 0; x < 256; x += 32) {
+            g.fillStyle = (x / 32) % 2 === 0 ? '#713f12' : '#5c2d0c';
+            g.fillRect(x + 2, 0, 28, 256);
+          }
+          g.fillStyle = '#365314';
+          g.fillRect(0, 200, 256, 56);
+          g.fillStyle = '#854d0e';
+          g.fillRect(0, 48, 256, 18);
+          g.fillRect(0, 140, 256, 18);
+        } else if (theme === 'future') {
+          // 未來城市全息雷射能量牆
+          g.fillStyle = '#082f49';
+          g.fillRect(0, 0, 256, 256);
+          g.strokeStyle = '#22d3ee';
+          g.lineWidth = 4;
+          for (let y = 24; y < 256; y += 48) {
+            g.beginPath(); g.moveTo(0, y); g.lineTo(256, y); g.stroke();
+          }
+          g.strokeStyle = '#e879f9';
+          g.lineWidth = 3;
+          for (let x = 0; x < 256; x += 64) {
+            g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 64, 256); g.stroke();
+          }
+        } else {
+          // 皇家古堡石磚牆
+          g.fillStyle = '#292524';
+          g.fillRect(0, 0, 256, 256);
+          const rows = 8, cols = 4;
+          const rh = 256 / rows, cw = 256 / cols;
+          for (let r = 0; r < rows; r++) {
+            const off = (r % 2) * (cw * 0.5);
+            for (let col = -1; col <= cols; col++) {
+              const v = 54 + Math.floor(Math.random() * 22);
+              g.fillStyle = `rgb(${v + 10}, ${v + 5}, ${v})`;
+              g.fillRect(col * cw + off + 3, r * rh + 3, cw - 6, rh - 6);
+            }
+          }
+          g.fillStyle = '#78350f';
+          g.fillRect(0, 24, 256, 8);
+        }
+
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      // 都市摩天大樓發光窗戶紋理
+      createSkyscraperTexture(accentHex) {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 256;
+        const g = c.getContext('2d');
+        g.fillStyle = '#111827';
+        g.fillRect(0, 0, 128, 256);
+        for (let y = 12; y < 244; y += 20) {
+          for (let x = 10; x < 118; x += 18) {
+            const lit = Math.random() > 0.32;
+            g.fillStyle = lit ? (Math.random() > 0.2 ? '#fef08a' : accentHex) : '#1f2937';
+            g.fillRect(x, y, 11, 12);
+          }
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.wrapS = THREE.RepeatWrapping;
+        tex.wrapT = THREE.RepeatWrapping;
+        return tex;
+      }
+
+      createCheckerTexture() {
+        const c = document.createElement('canvas');
+        c.width = 256;
+        c.height = 64;
+        const g = c.getContext('2d');
+        const cols = 16, rows = 4;
+        const cw = c.width / cols, ch = c.height / rows;
+        for (let r = 0; r < rows; r++) {
+          for (let col = 0; col < cols; col++) {
+            g.fillStyle = (r + col) % 2 === 0 ? '#fef3c7' : '#111827';
+            g.fillRect(col * cw, r * ch, cw, ch);
+          }
+        }
+        return new THREE.CanvasTexture(c);
+      }
+
+      createRibbonMesh(leftOff, rightOff, yLeft, yRight, material, uvScaleV = 0.012) {
+        const pts = this.track.points;
+        const norms = this.track.normals;
+        const n = pts.length;
+        const positions = [];
+        const uvs = [];
+        const indices = [];
+
+        for (let i = 0; i <= n; i++) {
+          const idx = i % n;
+          const p = pts[idx];
+          const nm = norms[idx];
+          const vCoord = (i === n ? this.track.totalLength : this.track.cumDist[idx]) * uvScaleV;
+
+          positions.push(
+            p.x + nm.x * leftOff,  yLeft,  p.z + nm.z * leftOff,
+            p.x + nm.x * rightOff, yRight, p.z + nm.z * rightOff
+          );
+          uvs.push(0, vCoord, 1, vCoord);
+        }
+
+        for (let i = 0; i < n; i++) {
+          const a = i * 2;
+          const b = a + 1;
+          const c = a + 2;
+          const d = a + 3;
+          indices.push(a, c, b, b, c, d);
+        }
+
+        const geo = new THREE.BufferGeometry();
+        geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+        geo.setIndex(indices);
+        geo.computeVertexNormals();
+        return new THREE.Mesh(geo, material);
+      }
+
+      // 建構當前所選關卡的完整 3D 世界環境
+      build3DEnvironment() {
+        // 清除前一個關卡的所有 3D 物件
+        while (this.envGroup.children.length > 0) {
+          this.envGroup.remove(this.envGroup.children[0]);
+        }
+        this.torchFlames = [];
+        this.floatingProps = [];
+
+        const st = this.track.stageCfg;
+        const theme = st.id;
+
+        // 切換天空、霧氣與三點環境光照
+        this.scene.background = new THREE.Color(st.skyHex);
+        this.scene.fog = new THREE.FogExp2(st.fogHex, st.fogDensity);
+        this.hemiLight.color.setHex(st.hemiTop);
+        this.hemiLight.groundColor.setHex(st.hemiBottom);
+        this.hemiLight.intensity = st.hemiInt;
+        this.mainLight.color.setHex(st.mainLightColor);
+        this.mainLight.intensity = st.mainLightInt;
+        this.rimLight.color.setHex(st.rimLightColor);
+        this.rimLight.intensity = st.rimLightInt;
+
+        // 1. 世界大底板
+        const groundPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(20000, 20000),
+          new THREE.MeshStandardMaterial({ color: st.floorColor, roughness: 0.94 })
+        );
+        groundPlane.rotation.x = -Math.PI / 2;
+        groundPlane.position.y = -4;
+        this.envGroup.add(groundPlane);
+
+        // 2. 賽道兩側緩衝越野區
+        const offroadMat = new THREE.MeshStandardMaterial({
+          color: st.offroadColor,
+          roughness: 0.9,
+          side: THREE.DoubleSide
+        });
+        this.envGroup.add(this.createRibbonMesh(-this.track.wallHalfWidth, this.track.wallHalfWidth, -0.6, -0.6, offroadMat));
+
+        // 3. 主題路面
+        const roadMat = new THREE.MeshStandardMaterial({
+          map: this.createRoadTexture(theme),
+          roughness: theme === 'future' ? 0.32 : 0.75,
+          metalness: theme === 'future' ? 0.45 : 0.1,
+          side: THREE.DoubleSide
+        });
+        this.envGroup.add(this.createRibbonMesh(-this.track.roadHalfWidth, this.track.roadHalfWidth, 0, 0, roadMat, 0.008));
+
+        // 4. 左右路緣石
+        const curbMat = new THREE.MeshBasicMaterial({ map: this.createCurbTexture(theme), side: THREE.DoubleSide });
+        this.envGroup.add(this.createRibbonMesh(-this.track.roadHalfWidth - 14, -this.track.roadHalfWidth, 0.4, 0.4, curbMat, 0.024));
+        this.envGroup.add(this.createRibbonMesh(this.track.roadHalfWidth, this.track.roadHalfWidth + 14, 0.4, 0.4, curbMat, 0.024));
+
+        // 5. 左右圍牆 / 能量屏障
+        const wallMat = new THREE.MeshStandardMaterial({
+          map: this.createWallTexture(theme),
+          roughness: theme === 'future' ? 0.2 : 0.85,
+          transparent: theme === 'future',
+          opacity: theme === 'future' ? 0.58 : 1.0,
+          emissive: theme === 'future' ? 0x0ea5e9 : 0x000000,
+          emissiveIntensity: theme === 'future' ? 0.45 : 0,
+          side: THREE.DoubleSide
+        });
+        this.envGroup.add(this.createRibbonMesh(-this.track.wallHalfWidth, -this.track.wallHalfWidth, 0, st.wallHeight, wallMat, 0.009));
+        this.envGroup.add(this.createRibbonMesh(this.track.wallHalfWidth, this.track.wallHalfWidth, 0, st.wallHeight, wallMat, 0.009));
+
+        // 6. 起終點方格線
+        const p0 = this.track.points[0];
+        const t0 = this.track.tangents[0];
+        const startAngle = Math.atan2(t0.z, t0.x);
+        const checkerPlane = new THREE.Mesh(
+          new THREE.PlaneGeometry(this.track.roadHalfWidth * 2, 34),
+          new THREE.MeshBasicMaterial({ map: this.createCheckerTexture(), side: THREE.DoubleSide })
+        );
+        checkerPlane.rotation.x = -Math.PI / 2;
+        checkerPlane.rotation.z = startAngle + Math.PI / 2;
+        checkerPlane.position.set(p0.x, 0.6, p0.z);
+        this.envGroup.add(checkerPlane);
+
+        // 7. 依關卡建構專屬 3D 大門、拱門、高樓 / 巨樹 / 科幻地標與粒子
+        if (theme === 'metropolis') this.buildMetropolisProps(p0, startAngle);
+        else if (theme === 'forest') this.buildForestProps(p0, startAngle);
+        else if (theme === 'future') this.buildFutureProps(p0, startAngle);
+        else this.buildCastleProps(p0, startAngle);
+
+        // 8. 加速板
+        const padColor = theme === 'future' ? 0x22d3ee : (theme === 'forest' ? 0x84cc16 : 0xfacc15);
+        const padMat = new THREE.MeshBasicMaterial({ color: padColor, side: THREE.DoubleSide });
+        for (const pad of this.track.boostPads) {
+          const padMesh = new THREE.Mesh(new THREE.PlaneGeometry(58, 44), padMat);
+          padMesh.rotation.x = -Math.PI / 2;
+          padMesh.rotation.z = pad.angle;
+          padMesh.position.set(pad.x, 0.8, pad.z);
+          this.envGroup.add(padMesh);
+        }
+
+        // 9. 金幣 3D 物件
+        const coinGeo = new THREE.CylinderGeometry(11, 11, 3.5, 16);
+        coinGeo.rotateX(Math.PI / 2);
+        const coinMat = new THREE.MeshStandardMaterial({
+          color: 0xfde047,
+          emissive: 0xd97706,
+          emissiveIntensity: 0.65,
+          metalness: 0.75,
+          roughness: 0.2
+        });
+        for (const core of this.track.starCores) {
+          const m = new THREE.Mesh(coinGeo, coinMat);
+          m.position.set(core.x, 16, core.z);
+          this.envGroup.add(m);
+          core.mesh = m;
+        }
+
+        // 10. 道具箱 3D 物件
+        const boxGeo = new THREE.BoxGeometry(24, 24, 24);
+        const boxMatBlue = new THREE.MeshStandardMaterial({
+          color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.6, transparent: true, opacity: 0.85
+        });
+        const boxMatGold = new THREE.MeshStandardMaterial({
+          color: 0xfacc15, emissive: 0xb45309, emissiveIntensity: 0.75, transparent: true, opacity: 0.9
+        });
+        const wireGeo = new THREE.EdgesGeometry(boxGeo);
+        const wireMat = new THREE.LineBasicMaterial({ color: 0xfef3c7 });
+        for (const box of this.track.itemBoxes) {
+          const m = new THREE.Mesh(boxGeo, box.isDouble ? boxMatGold : boxMatBlue);
+          m.add(new THREE.LineSegments(wireGeo, wireMat));
+          m.position.set(box.x, 20, box.z);
+          this.envGroup.add(m);
+          box.mesh = m;
+        }
+      }
+
+      // ------------------------------------------------------------------------
+      // 關卡 1：繁華大都市 3D 場景建構（摩天大樓、公路龍門架、路燈、霓虹招牌）
+      // ------------------------------------------------------------------------
+      buildMetropolisProps(p0, startAngle) {
+        const steelMat = new THREE.MeshStandardMaterial({ color: 0x64748b, metalness: 0.65, roughness: 0.35 });
+        const neonCyan = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+        const neonPink = new THREE.MeshBasicMaterial({ color: 0xf472b6 });
+        const neonAmber = new THREE.MeshBasicMaterial({ color: 0xfacc15 });
+
+        // 起終點現代都會大獎賽龍門架
+        const gate = new THREE.Group();
+        gate.position.set(p0.x, 0, p0.z);
+        gate.rotation.y = -startAngle;
+        [-1, 1].forEach(side => {
+          const zPos = side * (this.track.roadHalfWidth + 24);
+          const col = new THREE.Mesh(new THREE.BoxGeometry(20, 130, 20), steelMat);
+          col.position.set(0, 65, zPos);
+          const strip = new THREE.Mesh(new THREE.BoxGeometry(22, 110, 4), neonCyan);
+          strip.position.set(0, 65, zPos);
+          gate.add(col, strip);
+        });
+        const gantry = new THREE.Mesh(new THREE.BoxGeometry(24, 24, this.track.roadHalfWidth * 2 + 64), steelMat);
+        gantry.position.set(0, 122, 0);
+        const ledBoard = new THREE.Mesh(new THREE.BoxGeometry(26, 12, this.track.roadHalfWidth * 1.45), neonAmber);
+        ledBoard.position.set(0, 122, 0);
+        gate.add(gantry, ledBoard);
+        this.envGroup.add(gate);
+
+        // 沿途路燈、高速公路招牌龍門架與兩側摩天大樓群
+        const bTex1 = this.createSkyscraperTexture('#38bdf8');
+        const bTex2 = this.createSkyscraperTexture('#f472b6');
+        const bTex3 = this.createSkyscraperTexture('#34d399');
+        const bMats = [
+          new THREE.MeshStandardMaterial({ map: bTex1, roughness: 0.5, metalness: 0.3 }),
+          new THREE.MeshStandardMaterial({ map: bTex2, roughness: 0.5, metalness: 0.3 }),
+          new THREE.MeshStandardMaterial({ map: bTex3, roughness: 0.5, metalness: 0.3 })
+        ];
+        const neonMats = [neonCyan, neonPink, neonAmber];
+
+        for (let i = 10; i < this.track.points.length; i += 14) {
+          const pt = this.track.points[i];
+          const tan = this.track.tangents[i];
+          const norm = this.track.normals[i];
+          const segAngle = Math.atan2(tan.z, tan.x);
+
+          // 路燈成對排列
+          const lampGroup = new THREE.Group();
+          lampGroup.position.set(pt.x, 0, pt.z);
+          lampGroup.rotation.y = -segAngle;
+          [-1, 1].forEach(side => {
+            const pole = new THREE.Mesh(new THREE.CylinderGeometry(3, 4, 86, 8), steelMat);
+            pole.position.set(0, 43, side * (this.track.wallHalfWidth + 6));
+            const bulb = new THREE.Mesh(new THREE.BoxGeometry(10, 4, 24), neonAmber);
+            bulb.position.set(0, 84, side * (this.track.wallHalfWidth - 8));
+            lampGroup.add(pole, bulb);
+          });
+
+          // 每隔一段設置公路高架跨距看板
+          if (i % 42 === 10) {
+            const beam = new THREE.Mesh(new THREE.BoxGeometry(12, 10, this.track.wallHalfWidth * 2 + 16), steelMat);
+            beam.position.set(0, 108, 0);
+            const sign = new THREE.Mesh(new THREE.BoxGeometry(14, 22, 110), neonMats[(i / 14 | 0) % neonMats.length]);
+            sign.position.set(0, 108, 0);
+            lampGroup.add(beam, sign);
+          }
+          this.envGroup.add(lampGroup);
+
+          // 道路外側高聳摩天大樓（確保與賽道保持安全距離不阻擋行車）
+          if (i % 14 === 10) {
+            [-1, 1].forEach((side, sIdx) => {
+              const distOut = this.track.wallHalfWidth + 135 + ((i * 37 + sIdx * 91) % 150);
+              const bx = pt.x + norm.x * side * distOut;
+              const bz = pt.z + norm.z * side * distOut;
+              // 避免蓋在其他賽道段上
+              if (this.track.getNearestInfo(bx, bz).dist < this.track.wallHalfWidth + 85) return;
+
+              const bw = 110 + ((i * 23 + sIdx * 47) % 90);
+              const bd = 110 + ((i * 19 + sIdx * 31) % 90);
+              const bh = 260 + ((i * 53 + sIdx * 113) % 420);
+              const bldg = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), bMats[(i + sIdx) % bMats.length]);
+              bldg.position.set(bx, bh / 2 - 4, bz);
+              this.envGroup.add(bldg);
+
+              // 大樓屋頂霓虹光框
+              const roofGlow = new THREE.Mesh(
+                new THREE.BoxGeometry(bw + 6, 8, bd + 6),
+                neonMats[(i + sIdx) % neonMats.length]
+              );
+              roofGlow.position.set(bx, bh - 2, bz);
+              this.envGroup.add(roofGlow);
+            });
+          }
+        }
+
+        // 市中心地標大廈群（安全位於賽道內圈空地）
+        const cx = 260, cz = 720;
+        const landmarkSpecs = [
+          { x: cx, z: cz, w: 180, d: 180, h: 680, neon: neonCyan },
+          { x: cx - 220, z: cz + 90, w: 140, d: 140, h: 520, neon: neonPink },
+          { x: cx + 210, z: cz - 60, w: 150, d: 150, h: 480, neon: neonAmber }
+        ];
+        landmarkSpecs.forEach((sp, idx) => {
+          if (this.track.getNearestInfo(sp.x, sp.z).dist < this.track.wallHalfWidth + 100) return;
+          const tower = new THREE.Mesh(new THREE.BoxGeometry(sp.w, sp.h, sp.d), bMats[idx % bMats.length]);
+          tower.position.set(sp.x, sp.h / 2 - 4, sp.z);
+          const spire = new THREE.Mesh(new THREE.CylinderGeometry(3, 14, 150, 8), sp.neon);
+          spire.position.set(sp.x, sp.h + 70, sp.z);
+          this.envGroup.add(tower, spire);
+        });
+
+        // 都會夜空繁星與光點
+        const starPos = [];
+        for (let i = 0; i < 650; i++) {
+          starPos.push((Math.random() - 0.5) * 7500, 140 + Math.random() * 1100, (Math.random() - 0.5) * 7500);
+        }
+        const starGeo = new THREE.BufferGeometry();
+        starGeo.setAttribute('position', new THREE.Float32BufferAttribute(starPos, 3));
+        this.envGroup.add(new THREE.Points(
+          starGeo,
+          new THREE.PointsMaterial({ color: 0xe0f2fe, size: 8, transparent: true, opacity: 0.78 })
+        ));
+      }
+
+      // ------------------------------------------------------------------------
+      // 關卡 2：原始森林 3D 場景建構（參天巨木、原木圖騰大門、巨石、發光蘑菇與螢火蟲）
+      // ------------------------------------------------------------------------
+      buildForestProps(p0, startAngle) {
+        const barkMat = new THREE.MeshStandardMaterial({ color: 0x5c3a21, roughness: 0.92 });
+        const leafDark = new THREE.MeshStandardMaterial({ color: 0x166534, roughness: 0.85 });
+        const leafBright = new THREE.MeshStandardMaterial({ color: 0x22c55e, roughness: 0.8 });
+        const rockMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.9 });
+        const mushCapMat = new THREE.MeshStandardMaterial({ color: 0xf97316, emissive: 0x9a3412, emissiveIntensity: 0.45 });
+
+        // 起終點巨型古木圖騰門
+        const gate = new THREE.Group();
+        gate.position.set(p0.x, 0, p0.z);
+        gate.rotation.y = -startAngle;
+        [-1, 1].forEach(side => {
+          const zPos = side * (this.track.roadHalfWidth + 28);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(20, 28, 165, 10), barkMat);
+          trunk.position.set(0, 82, zPos);
+          const crown = new THREE.Mesh(new THREE.ConeGeometry(72, 120, 10), leafDark);
+          crown.position.set(0, 195, zPos);
+          gate.add(trunk, crown);
+        });
+        const logBeam = new THREE.Mesh(
+          new THREE.CylinderGeometry(16, 16, this.track.roadHalfWidth * 2 + 70, 10),
+          barkMat
+        );
+        logBeam.rotation.x = Math.PI / 2;
+        logBeam.position.set(0, 130, 0);
+        const vineBanner = new THREE.Mesh(new THREE.BoxGeometry(20, 18, this.track.roadHalfWidth * 1.3), leafBright);
+        vineBanner.position.set(0, 122, 0);
+        gate.add(logBeam, vineBanner);
+        this.envGroup.add(gate);
+
+        // 輔助函式：生成一棵多層次原始巨木
+        const addGiantTree = (tx, tz, scale = 1) => {
+          const g = new THREE.Group();
+          g.position.set(tx, -2, tz);
+          const trunk = new THREE.Mesh(new THREE.CylinderGeometry(12 * scale, 18 * scale, 110 * scale, 8), barkMat);
+          trunk.position.y = 55 * scale;
+          const c1 = new THREE.Mesh(new THREE.ConeGeometry(62 * scale, 105 * scale, 9), leafDark);
+          c1.position.y = 118 * scale;
+          const c2 = new THREE.Mesh(new THREE.ConeGeometry(48 * scale, 90 * scale, 9), leafBright);
+          c2.position.y = 172 * scale;
+          const c3 = new THREE.Mesh(new THREE.ConeGeometry(30 * scale, 70 * scale, 9), leafDark);
+          c3.position.y = 218 * scale;
+          g.add(trunk, c1, c2, c3);
+          this.envGroup.add(g);
+        };
+
+        // 沿途林間原木拱門、巨樹林海、青苔巨石與發光蘑菇
+        for (let i = 10; i < this.track.points.length; i += 10) {
+          const pt = this.track.points[i];
+          const tan = this.track.tangents[i];
+          const norm = this.track.normals[i];
+          const segAngle = Math.atan2(tan.z, tan.x);
+
+          // 每隔 40 段跨路古木藤蔓拱橋
+          if (i % 40 === 20) {
+            const arch = new THREE.Group();
+            arch.position.set(pt.x, 0, pt.z);
+            arch.rotation.y = -segAngle;
+            [-1, 1].forEach(side => {
+              const p = new THREE.Mesh(new THREE.CylinderGeometry(14, 18, 125, 8), barkMat);
+              p.position.set(0, 62, side * (this.track.wallHalfWidth + 8));
+              arch.add(p);
+            });
+            const topLog = new THREE.Mesh(
+              new THREE.CylinderGeometry(12, 12, this.track.wallHalfWidth * 2 + 24, 8),
+              barkMat
+            );
+            topLog.rotation.x = Math.PI / 2;
+            topLog.position.set(0, 122, 0);
+            const foliage = new THREE.Mesh(new THREE.BoxGeometry(22, 16, this.track.wallHalfWidth * 1.6), leafBright);
+            foliage.position.set(0, 128, 0);
+            arch.add(topLog, foliage);
+            this.envGroup.add(arch);
+          }
+
+          // 賽道兩側茂密參天巨樹與岩石
+          [-1, 1].forEach((side, sIdx) => {
+            const distOut = this.track.wallHalfWidth + 68 + ((i * 41 + sIdx * 73) % 180);
+            const tx = pt.x + norm.x * side * distOut;
+            const tz = pt.z + norm.z * side * distOut;
+            if (this.track.getNearestInfo(tx, tz).dist < this.track.wallHalfWidth + 45) return;
+
+            const scale = 0.85 + ((i * 17 + sIdx * 29) % 10) * 0.09;
+            addGiantTree(tx, tz, scale);
+
+            // 偶爾在樹旁加上巨石與發光大蘑菇
+            if (i % 20 === 0) {
+              const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(26, 0), rockMat);
+              rock.position.set(tx - norm.x * side * 34, 14, tz - norm.z * side * 34);
+              this.envGroup.add(rock);
+
+              const stem = new THREE.Mesh(new THREE.CylinderGeometry(5, 7, 18, 8), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
+              stem.position.set(tx - norm.x * side * 24, 9, tz - norm.z * side * 24 + 28);
+              const cap = new THREE.Mesh(new THREE.ConeGeometry(16, 12, 10), mushCapMat);
+              cap.position.set(stem.position.x, 22, stem.position.z);
+              this.envGroup.add(stem, cap);
+            }
+          });
+        }
+
+        // 森林中央巨型世界神樹地標
+        const worldTreeX = 280, worldTreeZ = 980;
+        if (this.track.getNearestInfo(worldTreeX, worldTreeZ).dist > this.track.wallHalfWidth + 90) {
+          addGiantTree(worldTreeX, worldTreeZ, 3.1);
+        }
+
+        // 森林飄浮金綠螢火蟲微粒
+        const flyPos = [];
+        for (let i = 0; i < 750; i++) {
+          flyPos.push((Math.random() - 0.5) * 6500, 18 + Math.random() * 260, (Math.random() - 0.5) * 6500);
+        }
+        const flyGeo = new THREE.BufferGeometry();
+        flyGeo.setAttribute('position', new THREE.Float32BufferAttribute(flyPos, 3));
+        const fireflies = new THREE.Points(
+          flyGeo,
+          new THREE.PointsMaterial({ color: 0xbef264, size: 11, transparent: true, opacity: 0.85 })
+        );
+        this.envGroup.add(fireflies);
+        this.floatingProps.push({ mesh: fireflies, type: 'driftY', baseY: 0, phase: 0 });
+      }
+
+      // ------------------------------------------------------------------------
+      // 關卡 3：未來城市 3D 場景建構（賽博光軌隧道、浮空全息環、科幻水晶高塔）
+      // ------------------------------------------------------------------------
+      buildFutureProps(p0, startAngle) {
+        const darkMetal = new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.8, roughness: 0.2 });
+        const cyanGlow = new THREE.MeshBasicMaterial({ color: 0x22d3ee });
+        const magentaGlow = new THREE.MeshBasicMaterial({ color: 0xe879f9 });
+        const purpleTowerMat = new THREE.MeshStandardMaterial({
+          color: 0x1e1b4b, metalness: 0.75, roughness: 0.25, emissive: 0x312e81, emissiveIntensity: 0.35
+        });
+
+        // 起終點未來時空傳送門拱架
+        const gate = new THREE.Group();
+        gate.position.set(p0.x, 0, p0.z);
+        gate.rotation.y = -startAngle;
+        const portalRing = new THREE.Mesh(
+          new THREE.TorusGeometry(this.track.roadHalfWidth + 24, 8, 12, 32, Math.PI),
+          cyanGlow
+        );
+        portalRing.rotation.y = Math.PI / 2;
+        portalRing.position.set(0, 6, 0);
+        const outerRing = new THREE.Mesh(
+          new THREE.TorusGeometry(this.track.roadHalfWidth + 40, 5, 10, 32, Math.PI),
+          magentaGlow
+        );
+        outerRing.rotation.y = Math.PI / 2;
+        outerRing.position.set(0, 6, 0);
+        gate.add(portalRing, outerRing);
+        this.envGroup.add(gate);
+
+        // 沿途賽博六角/弧形雷射光門與懸浮能量塔
+        for (let i = 14; i < this.track.points.length; i += 20) {
+          const pt = this.track.points[i];
+          const tan = this.track.tangents[i];
+          const norm = this.track.normals[i];
+          const segAngle = Math.atan2(tan.z, tan.x);
+
+          const arch = new THREE.Group();
+          arch.position.set(pt.x, 0, pt.z);
+          arch.rotation.y = -segAngle;
+          const isAlt = (i / 20 | 0) % 2 === 0;
+          const glowMat = isAlt ? cyanGlow : magentaGlow;
+
+          // 未來感雙斜柱與霓虹光弧
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(this.track.wallHalfWidth - 6, 5, 8, 24, Math.PI),
+            glowMat
+          );
+          ring.rotation.y = Math.PI / 2;
+          arch.add(ring);
+          this.envGroup.add(arch);
+
+          // 兩側科幻尖碑與漂浮全息八面體
+          if (i % 40 === 14) {
+            [-1, 1].forEach((side, sIdx) => {
+              const distOut = this.track.wallHalfWidth + 140 + ((i * 29 + sIdx * 67) % 140);
+              const px = pt.x + norm.x * side * distOut;
+              const pz = pt.z + norm.z * side * distOut;
+              if (this.track.getNearestInfo(px, pz).dist < this.track.wallHalfWidth + 80) return;
+
+              const h = 280 + ((i * 47 + sIdx * 97) % 360);
+              const monolith = new THREE.Mesh(new THREE.CylinderGeometry(28, 56, h, 6), purpleTowerMat);
+              monolith.position.set(px, h / 2 - 4, pz);
+              this.envGroup.add(monolith);
+
+              // 塔頂旋轉全息光環
+              const holoRing = new THREE.Mesh(new THREE.TorusGeometry(58, 5, 8, 24), sIdx === 0 ? cyanGlow : magentaGlow);
+              holoRing.position.set(px, h + 28, pz);
+              holoRing.rotation.x = Math.PI / 2;
+              this.envGroup.add(holoRing);
+              this.floatingProps.push({ mesh: holoRing, type: 'spinRing', baseY: h + 28, phase: i * 0.4 });
+            });
+          }
+        }
+
+        // 賽道中心超巨型「未來量子核心塔」
+        const coreX = 220, coreZ = 780;
+        if (this.track.getNearestInfo(coreX, coreZ).dist > this.track.wallHalfWidth + 95) {
+          const coreTower = new THREE.Mesh(new THREE.CylinderGeometry(64, 110, 620, 8), darkMetal);
+          coreTower.position.set(coreX, 306, coreZ);
+          this.envGroup.add(coreTower);
+
+          const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(92, 0), magentaGlow);
+          crystal.position.set(coreX, 710, coreZ);
+          this.envGroup.add(crystal);
+          this.floatingProps.push({ mesh: crystal, type: 'spinCrystal', baseY: 710, phase: 0 });
+
+          const orbitRing = new THREE.Mesh(new THREE.TorusGeometry(155, 7, 10, 36), cyanGlow);
+          orbitRing.position.set(coreX, 710, coreZ);
+          orbitRing.rotation.x = Math.PI / 3;
+          this.envGroup.add(orbitRing);
+          this.floatingProps.push({ mesh: orbitRing, type: 'spinCrystal', baseY: 710, phase: 1.5 });
+        }
+
+        // 賽博數位星河光粒
+        const dataPos = [];
+        for (let i = 0; i < 800; i++) {
+          dataPos.push((Math.random() - 0.5) * 8000, 50 + Math.random() * 1100, (Math.random() - 0.5) * 8000);
+        }
+        const dataGeo = new THREE.BufferGeometry();
+        dataGeo.setAttribute('position', new THREE.Float32BufferAttribute(dataPos, 3));
+        this.envGroup.add(new THREE.Points(
+          dataGeo,
+          new THREE.PointsMaterial({ color: 0x67e8f9, size: 10, transparent: true, opacity: 0.8 })
+        ));
+      }
+
+      // ------------------------------------------------------------------------
+      // 關卡 4（經典）：中古世紀皇家古堡 3D 場景建構
+      // ------------------------------------------------------------------------
+      buildCastleProps(p0, startAngle) {
+        const gateGroup = new THREE.Group();
+        gateGroup.position.set(p0.x, 0, p0.z);
+        gateGroup.rotation.y = -startAngle;
+
+        const towerStoneMat = new THREE.MeshStandardMaterial({ color: 0x57534e, roughness: 0.85 });
+        const roofRedMat = new THREE.MeshStandardMaterial({ color: 0x7f1d1d, roughness: 0.55 });
+        const goldTrimMat = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.65, roughness: 0.3 });
+
+        [-1, 1].forEach(side => {
+          const zPos = side * (this.track.roadHalfWidth + 28);
+          const tower = new THREE.Mesh(new THREE.CylinderGeometry(24, 28, 155, 14), towerStoneMat);
+          tower.position.set(0, 77.5, zPos);
+          const roof = new THREE.Mesh(new THREE.ConeGeometry(30, 56, 14), roofRedMat);
+          roof.position.set(0, 183, zPos);
+          const spire = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 24, 6), goldTrimMat);
+          spire.position.set(0, 218, zPos);
+          gateGroup.add(tower, roof, spire);
+        });
+
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(28, 32, this.track.roadHalfWidth * 2 + 50), towerStoneMat);
+        bridge.position.set(0, 128, 0);
+        const royalBanner = new THREE.Mesh(
+          new THREE.BoxGeometry(30, 14, this.track.roadHalfWidth * 1.4),
+          new THREE.MeshStandardMaterial({ color: 0x991b1b, emissive: 0x450a0a, emissiveIntensity: 0.35 })
+        );
+        royalBanner.position.set(0, 128, 0);
+        gateGroup.add(bridge, royalBanner);
+        this.envGroup.add(gateGroup);
+
+        const pillarGeo = new THREE.BoxGeometry(18, 130, 18);
+        const beamGeo = new THREE.BoxGeometry(18, 18, this.track.wallHalfWidth * 2 + 24);
+        const bannerColors = [0x2563eb, 0x9333ea, 0xdc2626, 0x059669];
+        const bannerGeo = new THREE.BoxGeometry(3, 52, 18);
+        const flameGeo = new THREE.ConeGeometry(6.5, 18, 8);
+
+        for (let i = 16; i < this.track.points.length; i += 24) {
+          const pt = this.track.points[i];
+          const tan = this.track.tangents[i];
+          const segAngle = Math.atan2(tan.z, tan.x);
+
+          const arch = new THREE.Group();
+          arch.position.set(pt.x, 0, pt.z);
+          arch.rotation.y = -segAngle;
+
+          const pL = new THREE.Mesh(pillarGeo, towerStoneMat);
+          pL.position.set(0, 65, -this.track.wallHalfWidth - 4);
+          const pR = pL.clone();
+          pR.position.z = this.track.wallHalfWidth + 4;
+
+          const topBeam = new THREE.Mesh(beamGeo, towerStoneMat);
+          topBeam.position.set(0, 134, 0);
+
+          const bMat = new THREE.MeshStandardMaterial({
+            color: bannerColors[(i / 24 | 0) % bannerColors.length],
+            roughness: 0.6
+          });
+          const banL = new THREE.Mesh(bannerGeo, bMat);
+          banL.position.set(0, 92, -this.track.wallHalfWidth + 10);
+          const banR = banL.clone();
+          banR.position.z = this.track.wallHalfWidth - 10;
+
+          [-1, 1].forEach(side => {
+            const flameMat = new THREE.MeshBasicMaterial({ color: 0xfb923c });
+            const flame = new THREE.Mesh(flameGeo, flameMat);
+            flame.position.set(10, 56, side * (this.track.wallHalfWidth - 12));
+            arch.add(flame);
+            this.torchFlames.push({ mesh: flame, phase: Math.random() * Math.PI * 2 });
+          });
+
+          if (i % 48 === 16) {
+            const roseWin = new THREE.Mesh(
+              new THREE.CircleGeometry(22, 16),
+              new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide })
+            );
+            roseWin.position.set(11, 134, 0);
+            roseWin.rotation.y = Math.PI / 2;
+            arch.add(roseWin);
+          }
+
+          arch.add(pL, pR, topBeam, banL, banR);
+          this.envGroup.add(arch);
+        }
+
+        const keepGroup = new THREE.Group();
+        keepGroup.position.set(220, 0, 640);
+        const mainKeep = new THREE.Mesh(new THREE.BoxGeometry(360, 420, 360), towerStoneMat);
+        mainKeep.position.y = 210;
+        keepGroup.add(mainKeep);
+        [[-180, -180], [180, -180], [-180, 180], [180, 180]].forEach(([tx, tz]) => {
+          const spireTower = new THREE.Mesh(new THREE.CylinderGeometry(52, 58, 520, 12), towerStoneMat);
+          spireTower.position.set(tx, 260, tz);
+          const spireRoof = new THREE.Mesh(new THREE.ConeGeometry(68, 160, 12), roofRedMat);
+          spireRoof.position.set(tx, 595, tz);
+          keepGroup.add(spireTower, spireRoof);
+        });
+        const winMat = new THREE.MeshBasicMaterial({ color: 0xfde047 });
+        for (let wy = 160; wy <= 340; wy += 90) {
+          const wFront = new THREE.Mesh(new THREE.PlaneGeometry(42, 58), winMat);
+          wFront.position.set(0, wy, 182);
+          const wBack = wFront.clone();
+          wBack.position.z = -182; wBack.rotation.y = Math.PI;
+          keepGroup.add(wFront, wBack);
+        }
+        this.envGroup.add(keepGroup);
+
+        const emberPos = [];
+        for (let i = 0; i < 650; i++) {
+          emberPos.push((Math.random() - 0.5) * 6500, 60 + Math.random() * 900, (Math.random() - 0.5) * 6500);
+        }
+        const emberGeo = new THREE.BufferGeometry();
+        emberGeo.setAttribute('position', new THREE.Float32BufferAttribute(emberPos, 3));
+        this.envGroup.add(new THREE.Points(
+          emberGeo,
+          new THREE.PointsMaterial({ color: 0xfbbf24, size: 10, transparent: true, opacity: 0.72 })
+        ));
+      }
+
+      // 依玩家選擇的主角初始化 4 台 3D 戰車（維維、嘉嘉、碩碩、威威）
+      initKarts() {
+        this.karts.forEach(k => this.scene.remove(k.mesh));
+        this.karts = [];
+
+        // 玩家排在第一位起跑，其餘 3 位主角成為 AI 對手
+        const orderedIndices = [this.selectedCharIdx];
+        for (let i = 0; i < CHARACTERS.length; i++) {
+          if (i !== this.selectedCharIdx) orderedIndices.push(i);
+        }
+
+        orderedIndices.forEach((charIdx, gridPos) => {
+          const isPlayer = gridPos === 0;
+          const kart = new Kart(gridPos, CHARACTERS[charIdx], isPlayer, gridPos);
+          this.karts.push(kart);
+          this.scene.add(kart.mesh);
+        });
+
+        this.player = this.karts[0];
+        this.syncPlayerHUDIdentity();
+        this.resetRaceObjects();
+      }
+
+      clearDynamic3DObjects() {
+        this.projectiles.forEach(p => { if (p.mesh) this.scene.remove(p.mesh); });
+        this.hazards.forEach(h => { if (h.mesh) this.scene.remove(h.mesh); });
+        this.particles.forEach(p => { if (p.mesh) this.scene.remove(p.mesh); });
+        this.projectiles = [];
+        this.hazards = [];
+        this.particles = [];
+      }
+
+      resetRaceObjects() {
+        this.clearDynamic3DObjects();
+        this.karts.forEach(k => k.resetOnGrid(this.track));
+        this.track.itemBoxes.forEach(b => { b.active = true; b.respawnTimer = 0; if (b.mesh) b.mesh.visible = true; });
+        this.track.starCores.forEach(c => { c.active = true; c.respawnTimer = 0; if (c.mesh) c.mesh.visible = true; });
+
+        const backX = this.player.x - Math.cos(this.player.angle) * 118;
+        const backZ = this.player.z - Math.sin(this.player.angle) * 118;
+        this.camPos.set(backX, 54, backZ);
+        this.camLook.set(
+          this.player.x + Math.cos(this.player.angle) * 110,
+          16,
+          this.player.z + Math.sin(this.player.angle) * 110
+        );
+        this.camera.position.copy(this.camPos);
+        this.camera.lookAt(this.camLook);
+
+        this.raceTime = 0;
+        this.updateHUD();
+      }
+
+      startRace() {
+        sfx.init();
+        this.ui.startOverlay.classList.add('hidden');
+        this.ui.finishOverlay.classList.add('hidden');
+        this.initKarts();
+
+        this.state = 'COUNTDOWN';
+        this.countdownVal = 3;
+        this.countdownTimer = 0.95;
+        this.showCountdownText('3');
+        sfx.playCountdown(false);
+      }
+
+      openCharSelect() {
+        this.state = 'MENU';
+        this.ui.finishOverlay.classList.add('hidden');
+        this.ui.countdownOverlay.classList.add('hidden');
+        this.ui.startOverlay.classList.remove('hidden');
+        this.renderStageSelectionUI();
+        this.renderCharacterSelectionUI();
+      }
+
+      showCountdownText(txt) {
+        this.ui.countdownOverlay.classList.remove('hidden');
+        const el = this.ui.countdownText;
+        el.textContent = txt;
+        el.classList.remove('countdown-pop');
+        void el.offsetWidth;
+        el.classList.add('countdown-pop');
+      }
+
+      showToast(msg) {
+        this.ui.toastText.textContent = msg;
+        this.ui.toastBanner.style.opacity = '1';
+        if (this.toastTimeout) clearTimeout(this.toastTimeout);
+        this.toastTimeout = setTimeout(() => {
+          this.ui.toastBanner.style.opacity = '0';
+        }, 2300);
+      }
+
+      resize() {
+        const wrapper = document.getElementById('canvas-wrapper');
+        this.width = wrapper.clientWidth;
+        this.height = wrapper.clientHeight;
+
+        this.camera.aspect = this.width / Math.max(1, this.height);
+        this.camera.updateProjectionMatrix();
+        this.renderer.setSize(this.width, this.height);
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        this.overlayCanvas.width = Math.floor(this.width * dpr);
+        this.overlayCanvas.height = Math.floor(this.height * dpr);
+        this.oCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      bindEvents() {
+        window.addEventListener('resize', () => this.resize());
+        window.addEventListener('orientationchange', () => setTimeout(() => this.resize(), 180));
+
+        // 鍵盤事件 (新增 E / L 鍵施放主角專屬必殺技)
+        window.addEventListener('keydown', (e) => {
+          const code = e.code;
+          if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
+            e.preventDefault();
+          }
+          if (!this.keys[code]) {
+            this.keys[code] = true;
+            if ((code === 'Space' || code === 'KeyJ') && this.state === 'RACING') {
+              this.triggerPlayerItemAction();
+            }
+            if ((code === 'KeyE' || code === 'KeyL') && this.state === 'RACING') {
+              this.useCharacterSkill(this.player);
+            }
+          }
+        });
+        window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
+
+        // 滑鼠拖曳微調 3D 追尾視角
+        this.container.addEventListener('mousedown', (e) => {
+          this.isDraggingCam = true;
+          this.lastMouseX = e.clientX;
+          this.lastMouseY = e.clientY;
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (!this.isDraggingCam) return;
+          const dx = e.clientX - this.lastMouseX;
+          const dy = e.clientY - this.lastMouseY;
+          this.lastMouseX = e.clientX;
+          this.lastMouseY = e.clientY;
+          this.camYawOffset = Math.max(-1.2, Math.min(1.2, this.camYawOffset - dx * 0.005));
+          this.camPitchOffset = Math.max(-18, Math.min(45, this.camPitchOffset + dy * 0.25));
+        });
+        window.addEventListener('mouseup', () => { this.isDraggingCam = false; });
+
+        // 平板 / 觸控螢幕單指滑動 3D 畫面微調視角
+        this.container.addEventListener('touchstart', (e) => {
+          if (this.camTouchId === null && e.changedTouches.length > 0) {
+            const t = e.changedTouches[0];
+            this.camTouchId = t.identifier;
+            this.lastMouseX = t.clientX;
+            this.lastMouseY = t.clientY;
+          }
+        }, { passive: true });
+        this.container.addEventListener('touchmove', (e) => {
+          if (this.camTouchId === null) return;
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === this.camTouchId) {
+              const dx = t.clientX - this.lastMouseX;
+              const dy = t.clientY - this.lastMouseY;
+              this.lastMouseX = t.clientX;
+              this.lastMouseY = t.clientY;
+              this.camYawOffset = Math.max(-1.2, Math.min(1.2, this.camYawOffset - dx * 0.005));
+              this.camPitchOffset = Math.max(-18, Math.min(45, this.camPitchOffset + dy * 0.25));
+              break;
+            }
+          }
+        }, { passive: true });
+        const endCamTouch = (e) => {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === this.camTouchId) {
+              this.camTouchId = null;
+              break;
+            }
+          }
+        };
+        this.container.addEventListener('touchend', endCamTouch, { passive: true });
+        this.container.addEventListener('touchcancel', endCamTouch, { passive: true });
+
+        document.getElementById('btn-cam-reset').addEventListener('click', () => {
+          this.camYawOffset = 0;
+          this.camPitchOffset = 0;
+          this.showToast('🎥 已重置為標準古堡追尾視角');
+        });
+
+        // 平板觸控面板開關 / 自動油門開關 / 全螢幕切換
+        this.ui.btnToggleTouch.addEventListener('click', () => {
+          sfx.init();
+          this.touchModeEnabled = !this.touchModeEnabled;
+          this.updateControlModeUI();
+          this.showToast(this.touchModeEnabled ? '🎮 已開啟平板 / 手機觸控控制面板' : '⌨️ 已切換為電腦鍵盤模式');
+        });
+
+        this.ui.btnAutoGas.addEventListener('click', () => {
+          sfx.init();
+          this.autoGas = !this.autoGas;
+          this.updateControlModeUI();
+          this.showToast(this.autoGas ? '⚡ 自動油門已開啟（適合平板輕鬆駕駛）' : '⚡ 自動油門已關閉（手動控制油門）');
+        });
+
+        document.getElementById('btn-fullscreen').addEventListener('click', () => {
+          sfx.init();
+          const root = document.documentElement;
+          if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+            if (root.requestFullscreen) root.requestFullscreen().catch(() => {});
+            else if (root.webkitRequestFullscreen) root.webkitRequestFullscreen();
+          } else {
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+          }
+        });
+
+        // 安裝 App Modal 開關與下載觸發
+        const openInstallModal = () => {
+          sfx.init();
+          this.updateInstallModalStatus();
+          this.ui.installOverlay.classList.remove('hidden');
+        };
+        document.getElementById('btn-install-app').addEventListener('click', openInstallModal);
+        document.getElementById('btn-start-install').addEventListener('click', openInstallModal);
+        document.getElementById('btn-close-install').addEventListener('click', () => {
+          this.ui.installOverlay.classList.add('hidden');
+        });
+
+        this.ui.btnPwaPrompt.addEventListener('click', async () => {
+          if (this.deferredInstallPrompt) {
+            this.deferredInstallPrompt.prompt();
+            const choice = await this.deferredInstallPrompt.userChoice;
+            if (choice && choice.outcome === 'accepted') {
+              this.showToast('🎉 正在將《皇家古堡大賽車 3D》安裝到桌面...');
+            }
+            this.deferredInstallPrompt = null;
+            this.updateInstallModalStatus();
+          } else {
+            const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+            if (isIOS) {
+              this.showToast('🍎 請點擊 Safari 工具列「分享 ⎋ → 加入主畫面」安裝 App！');
+            } else {
+              this.downloadOfflineAppFile();
+            }
+          }
+        });
+
+        document.getElementById('btn-download-offline').addEventListener('click', () => {
+          this.downloadOfflineAppFile();
+        });
+
+        document.getElementById('btn-choose-char').addEventListener('click', () => this.openCharSelect());
+        document.getElementById('btn-finish-char').addEventListener('click', () => this.openCharSelect());
+        document.getElementById('btn-regen-portraits').addEventListener('click', () => {
+          sfx.init();
+          portraitVariant++;
+          this.generateAllPortraits(true);
+          this.showToast('🎨 已重新繪製四位主角頭像！');
+        });
+
+        document.getElementById('btn-game-speed').addEventListener('click', () => {
+          sfx.init();
+          this.setGameSpeed((this.gameSpeedIdx + 1) % GAME_SPEEDS.length);
+        });
+        document.querySelectorAll('.speed-card').forEach(card => {
+          card.addEventListener('click', () => {
+            sfx.init();
+            this.setGameSpeed(parseInt(card.getAttribute('data-speed-idx'), 10));
+          });
+        });
+        window.addEventListener('keydown', (e) => {
+          if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+          const map = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 };
+          if (e.code in map) this.setGameSpeed(map[e.code]);
+        });
+
+        document.getElementById('btn-start-race').addEventListener('click', () => this.startRace());
+        document.getElementById('btn-play-again').addEventListener('click', () => this.startRace());
+        document.getElementById('btn-restart').addEventListener('click', () => this.startRace());
+
+        // HUD 技能按鈕點擊觸發
+        this.ui.skillBtn.addEventListener('click', () => {
+          sfx.init();
+          if (this.state === 'RACING') this.useCharacterSkill(this.player);
+        });
+
+        document.getElementById('btn-sound').addEventListener('click', () => {
+          sfx.init();
+          sfx.enabled = !sfx.enabled;
+          document.getElementById('sound-icon').textContent = sfx.enabled ? '🔊' : '🔇';
+        });
+
+        document.getElementById('btn-help').addEventListener('click', () => {
+          this.ui.helpOverlay.classList.remove('hidden');
+        });
+        document.getElementById('btn-close-help').addEventListener('click', () => {
+          this.ui.helpOverlay.classList.add('hidden');
+        });
+
+        // 左手平板滑動方向盤（支援多點觸控與大拇指左右平滑滑動不離手）
+        const steerPad = document.getElementById('steer-pad');
+        const applySteerFromClientX = (clientX) => {
+          const rect = steerPad.getBoundingClientRect();
+          const relX = (clientX - rect.left) / Math.max(1, rect.width);
+          if (relX < 0.46) {
+            this.touch.left = true;
+            this.touch.right = false;
+            this.ui.steerZoneLeft.classList.add('active');
+            this.ui.steerZoneRight.classList.remove('active');
+          } else if (relX > 0.54) {
+            this.touch.left = false;
+            this.touch.right = true;
+            this.ui.steerZoneLeft.classList.remove('active');
+            this.ui.steerZoneRight.classList.add('active');
+          } else {
+            this.touch.left = false;
+            this.touch.right = false;
+            this.ui.steerZoneLeft.classList.remove('active');
+            this.ui.steerZoneRight.classList.remove('active');
+          }
+        };
+        const resetSteerPad = () => {
+          this.steerTouchId = null;
+          this.touch.left = false;
+          this.touch.right = false;
+          this.ui.steerZoneLeft.classList.remove('active');
+          this.ui.steerZoneRight.classList.remove('active');
+        };
+
+        steerPad.addEventListener('touchstart', (e) => {
+          e.preventDefault();
+          sfx.init();
+          if (this.steerTouchId === null && e.changedTouches.length > 0) {
+            const t = e.changedTouches[0];
+            this.steerTouchId = t.identifier;
+            applySteerFromClientX(t.clientX);
+          }
+        }, { passive: false });
+        steerPad.addEventListener('touchmove', (e) => {
+          e.preventDefault();
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === this.steerTouchId) {
+              applySteerFromClientX(t.clientX);
+              break;
+            }
+          }
+        }, { passive: false });
+        const onSteerTouchEnd = (e) => {
+          for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === this.steerTouchId) {
+              resetSteerPad();
+              break;
+            }
+          }
+        };
+        steerPad.addEventListener('touchend', onSteerTouchEnd, { passive: false });
+        steerPad.addEventListener('touchcancel', onSteerTouchEnd, { passive: false });
+
+        // 支援滑鼠直接點擊拖曳方向盤（方便平板外接滑鼠或電腦測試觸控）
+        let steerMouseDown = false;
+        steerPad.addEventListener('mousedown', (e) => {
+          e.preventDefault();
+          sfx.init();
+          steerMouseDown = true;
+          applySteerFromClientX(e.clientX);
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (steerMouseDown) applySteerFromClientX(e.clientX);
+        });
+        window.addEventListener('mouseup', () => {
+          if (steerMouseDown) {
+            steerMouseDown = false;
+            resetSteerPad();
+          }
+        });
+
+        // 右手多點觸控動作鍵（按住型：油門、煞車、甩尾）
+        const bindHold = (id, key) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          let activeTouchId = null;
+          el.addEventListener('touchstart', (e) => {
+            e.preventDefault();
+            sfx.init();
+            if (activeTouchId === null && e.changedTouches.length > 0) {
+              activeTouchId = e.changedTouches[0].identifier;
+              this.touch[key] = true;
+              el.classList.add('pressed');
+            }
+          }, { passive: false });
+          const endTouch = (e) => {
+            for (let i = 0; i < e.changedTouches.length; i++) {
+              if (e.changedTouches[i].identifier === activeTouchId) {
+                activeTouchId = null;
+                this.touch[key] = false;
+                el.classList.remove('pressed');
+                break;
+              }
+            }
+          };
+          el.addEventListener('touchend', endTouch, { passive: false });
+          el.addEventListener('touchcancel', endTouch, { passive: false });
+          el.addEventListener('mousedown', (e) => { e.preventDefault(); sfx.init(); this.touch[key] = true; el.classList.add('pressed'); });
+          el.addEventListener('mouseup', (e) => { e.preventDefault(); this.touch[key] = false; el.classList.remove('pressed'); });
+          el.addEventListener('mouseleave', () => { this.touch[key] = false; el.classList.remove('pressed'); });
+        };
+        bindHold('touch-gas', 'gas');
+        bindHold('touch-brake', 'brake');
+        bindHold('touch-drift', 'drift');
+
+        const bindTap = (id, handler) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const onDown = (e) => { e.preventDefault(); sfx.init(); el.classList.add('pressed'); handler(); };
+          const onUp = (e) => { e.preventDefault(); el.classList.remove('pressed'); };
+          el.addEventListener('touchstart', onDown, { passive: false });
+          el.addEventListener('touchend', onUp, { passive: false });
+          el.addEventListener('touchcancel', onUp, { passive: false });
+          el.addEventListener('mousedown', onDown);
+          el.addEventListener('mouseup', onUp);
+          el.addEventListener('mouseleave', () => el.classList.remove('pressed'));
+        };
+        bindTap('touch-item', () => { if (this.state === 'RACING') this.triggerPlayerItemAction(); });
+        bindTap('touch-skill', () => { if (this.state === 'RACING') this.useCharacterSkill(this.player); });
+      }
+
+      // 施放四位主角專屬主動技能
+      useCharacterSkill(kart) {
+        if (kart.finished || kart.skillCooldownTimer > 0) return;
+        const c = kart.charCfg;
+        kart.skillCooldownTimer = c.skillCooldown;
+
+        if (kart.isPlayer) {
+          sfx.playSkill();
+          this.showToast(`${c.skillIcon} ${c.name} 發動專屬技【${c.skillName}】！`);
+        }
+
+        const dirX = Math.cos(kart.angle);
+        const dirZ = Math.sin(kart.angle);
+
+        switch (c.skillId) {
+          case 'shieldCharge': {
+            // 1. 維維：聖盾衝鋒
+            kart.shieldTimer = Math.max(kart.shieldTimer, 3.2);
+            kart.applyBoost(1.8, 200, false, 2);
+            this.spawnBurst(kart.x, 16, kart.z, 0xfacc15, 24);
+            break;
+          }
+          case 'arcaneTwin': {
+            // 2. 嘉嘉：奧術雙星 (+3金幣 + 兩道追蹤魔彈)
+            kart.cores = Math.min(10, kart.cores + 3);
+            this.spawnBurst(kart.x, 18, kart.z, 0xf472b6, 22);
+            const target = this.findAheadTarget(kart);
+            [-0.25, 0.25].forEach(spread => {
+              const ang = kart.angle + spread;
+              const mesh = new THREE.Mesh(
+                new THREE.OctahedronGeometry(11, 0),
+                new THREE.MeshBasicMaterial({ color: 0xe879f9 })
+              );
+              this.scene.add(mesh);
+              this.projectiles.push({
+                type: 'homing',
+                owner: kart,
+                target,
+                x: kart.x + Math.cos(ang) * 36,
+                y: 14,
+                z: kart.z + Math.sin(ang) * 36,
+                angle: ang,
+                speed: 680,
+                radius: 12,
+                life: 5.5,
+                color: 0xe879f9,
+                overcharged: false,
+                mesh
+              });
+            });
+            break;
+          }
+          case 'titanQuake': {
+            // 3. 碩碩：巨錘震地波 (震飛附近敵車與飛彈 + 無敵霸體衝刺)
+            kart.invincibleTimer = Math.max(kart.invincibleTimer, 2.2);
+            kart.applyBoost(2.0, 185, false, 3);
+            this.spawnBurst(kart.x, 14, kart.z, 0xf97316, 32);
+            if (kart.isPlayer) this.cameraShake = 8;
+
+            this.karts.forEach(other => {
+              if (other !== kart && Math.hypot(other.x - kart.x, other.z - kart.z) < 165) {
+                other.hit(this, '碩碩的巨錘震地波');
+              }
+            });
+            this.projectiles = this.projectiles.filter(pr => {
+              if (pr.owner !== kart && Math.hypot(pr.x - kart.x, pr.z - kart.z) < 180) {
+                this.spawnBurst(pr.x, 14, pr.z, 0xf97316, 12);
+                if (pr.mesh) this.scene.remove(pr.mesh);
+                return false;
+              }
+              return true;
+            });
+            break;
+          }
+          case 'windStep': {
+            // 4. 威威：疾風幻影步 (2.6 秒高速衝刺，無視油漬與場外減速)
+            kart.windStepTimer = 2.6;
+            kart.applyBoost(2.6, 225, false, 3);
+            this.spawnBurst(kart.x, 14, kart.z, 0x34d399, 26);
+            break;
+          }
+        }
+      }
+
+      triggerPlayerItemAction() {
+        const p = this.player;
+        if (p.finished) return;
+        if (p.rouletteTimer > 0.15) {
+          p.rouletteTimer = 0.01;
+          return;
+        }
+        if (p.item) this.useItem(p);
+      }
+
+      // 動態距離權重道具分配
+      rollDynamicItem(kart) {
+        let leaderProgress = -999;
+        for (const k of this.karts) {
+          if (k.totalProgress > leaderProgress) leaderProgress = k.totalProgress;
+        }
+        const distBehind = Math.max(0, leaderProgress - kart.totalProgress);
+
+        let weights;
+        if (kart.rank === 1) {
+          weights = { slime: 36, shield: 30, plasma: 24, turbo: 10, homing: 0, emp: 0 };
+        } else if (distBehind < 0.12) {
+          weights = { homing: 30, turbo: 28, plasma: 20, shield: 12, slime: 10, emp: 0 };
+        } else if (distBehind < 0.28) {
+          weights = { turbo: 32, homing: 28, emp: 16, shield: 14, plasma: 10, slime: 0 };
+        } else {
+          weights = { turbo: 40, emp: 35, homing: 15, shield: 10, plasma: 0, slime: 0 };
+        }
+        if (this.raceTime < 12) weights.emp = 0;
+
+        let total = 0;
+        for (const k in weights) total += weights[k];
+        let r = Math.random() * total;
+        for (const k in weights) {
+          r -= weights[k];
+          if (r <= 0) return k;
+        }
+        return 'turbo';
+      }
+
+      useItem(kart) {
+        const itemId = kart.item;
+        if (!itemId) return;
+        kart.item = null;
+
+        const isOvercharged = kart.cores >= 10;
+        if (isOvercharged) {
+          kart.cores -= 5;
+          this.spawnBurst(kart.x, 14, kart.z, 0xfacc15, 22);
+          if (kart.isPlayer) this.showToast(`✨ 超載發動！強化版【${ITEMS[itemId].name}】`);
+        }
+
+        const dirX = Math.cos(kart.angle);
+        const dirZ = Math.sin(kart.angle);
+
+        switch (itemId) {
+          case 'turbo': {
+            kart.applyBoost(isOvercharged ? 2.2 : 1.4, isOvercharged ? 260 : 195, true, isOvercharged ? 3 : 2);
+            this.spawnBurst(kart.x - dirX * 20, 10, kart.z - dirZ * 20, 0xfacc15, 18);
+            break;
+          }
+          case 'plasma': {
+            if (kart.isPlayer) sfx.playShoot();
+            const rad = isOvercharged ? 16 : 11;
+            const mesh = new THREE.Mesh(
+              new THREE.SphereGeometry(rad, 14, 14),
+              new THREE.MeshBasicMaterial({ color: isOvercharged ? 0xa7f3d0 : 0x34d399 })
+            );
+            this.scene.add(mesh);
+            this.projectiles.push({
+              type: 'plasma',
+              owner: kart,
+              x: kart.x + dirX * 34,
+              y: 12,
+              z: kart.z + dirZ * 34,
+              vx: dirX * (isOvercharged ? 820 : 660),
+              vz: dirZ * (isOvercharged ? 820 : 660),
+              radius: rad,
+              bounces: isOvercharged ? 5 : 3,
+              life: 5.5,
+              color: 0x34d399,
+              mesh
+            });
+            break;
+          }
+          case 'homing': {
+            if (kart.isPlayer) sfx.playShoot();
+            const target = this.findAheadTarget(kart);
+            const rad = isOvercharged ? 14 : 11;
+            const mesh = new THREE.Mesh(
+              new THREE.SphereGeometry(rad, 14, 14),
+              new THREE.MeshBasicMaterial({ color: 0xfb7185 })
+            );
+            this.scene.add(mesh);
+            this.projectiles.push({
+              type: 'homing',
+              owner: kart,
+              target,
+              x: kart.x + dirX * 34,
+              y: 12,
+              z: kart.z + dirZ * 34,
+              angle: kart.angle,
+              speed: isOvercharged ? 760 : 620,
+              radius: rad,
+              life: 6.0,
+              color: 0xfb7185,
+              overcharged: isOvercharged,
+              mesh
+            });
+            break;
+          }
+          case 'slime': {
+            if (kart.isPlayer) sfx.playShoot();
+            const count = isOvercharged ? 2 : 1;
+            const normX = -dirZ;
+            const normZ = dirX;
+            for (let i = 0; i < count; i++) {
+              const lat = count === 2 ? (i === 0 ? -24 : 24) : 0;
+              const rad = isOvercharged ? 22 : 17;
+              const mesh = new THREE.Mesh(
+                new THREE.CylinderGeometry(rad, rad * 1.15, 5, 16),
+                new THREE.MeshStandardMaterial({ color: 0xa855f7, emissive: 0x7e22ce, emissiveIntensity: 0.6 })
+              );
+              const hx = kart.x - dirX * 36 + normX * lat;
+              const hz = kart.z - dirZ * 36 + normZ * lat;
+              mesh.position.set(hx, 2.5, hz);
+              this.scene.add(mesh);
+              this.hazards.push({
+                owner: kart,
+                x: hx,
+                z: hz,
+                radius: rad,
+                life: 22,
+                safeTimer: 0.45,
+                mesh
+              });
+            }
+            break;
+          }
+          case 'shield': {
+            kart.shieldTimer = isOvercharged ? 6.0 : 4.0;
+            if (isOvercharged) kart.applyBoost(1.0, 150, false, 2);
+            if (kart.isPlayer) sfx.playShield();
+            this.karts.forEach(other => {
+              if (other !== kart && Math.hypot(other.x - kart.x, other.z - kart.z) < 110) {
+                other.hit(this, '脈衝護盾震波');
+              }
+            });
+            this.projectiles = this.projectiles.filter(pr => {
+              if (pr.owner !== kart && Math.hypot(pr.x - kart.x, pr.z - kart.z) < 130) {
+                this.spawnBurst(pr.x, 12, pr.z, 0x38bdf8, 12);
+                if (pr.mesh) this.scene.remove(pr.mesh);
+                return false;
+              }
+              return true;
+            });
+            break;
+          }
+          case 'emp': {
+            if (kart.isPlayer) {
+              sfx.playShoot();
+              this.showToast('🚀 磁暴無人機已升空，鎖定第 1 名！');
+            }
+            const leader = this.karts.find(k => k.rank === 1) || this.karts[0];
+            const mesh = new THREE.Group();
+            const core = new THREE.Mesh(
+              new THREE.OctahedronGeometry(16, 0),
+              new THREE.MeshBasicMaterial({ color: 0xe879f9 })
+            );
+            const ring = new THREE.Mesh(
+              new THREE.TorusGeometry(24, 2.5, 8, 24),
+              new THREE.MeshBasicMaterial({ color: 0xf5d0fe })
+            );
+            ring.rotation.x = Math.PI / 2;
+            mesh.add(core, ring);
+            this.scene.add(mesh);
+            this.projectiles.push({
+              type: 'emp',
+              owner: kart,
+              target: leader,
+              x: kart.x,
+              y: 36,
+              z: kart.z,
+              angle: kart.angle,
+              speed: 860,
+              radius: 18,
+              blastRadius: isOvercharged ? 150 : 105,
+              life: 10,
+              color: 0xe879f9,
+              overcharged: isOvercharged,
+              mesh
+            });
+            break;
+          }
+        }
+      }
+
+      findAheadTarget(kart) {
+        let best = null;
+        let bestRankDiff = 99;
+        for (const other of this.karts) {
+          if (other === kart || other.finished) continue;
+          if (other.rank < kart.rank) {
+            const diff = kart.rank - other.rank;
+            if (diff < bestRankDiff) { bestRankDiff = diff; best = other; }
+          }
+        }
+        if (!best) {
+          let minD = Infinity;
+          for (const other of this.karts) {
+            if (other === kart) continue;
+            const d = Math.hypot(other.x - kart.x, other.z - kart.z);
+            if (d < minD) { minD = d; best = other; }
+          }
+        }
+        return best;
+      }
+
+      spawnBurst(x, y, z, colorHex, count = 14) {
+        const geo = new THREE.BoxGeometry(5, 5, 5);
+        const mat = new THREE.MeshBasicMaterial({ color: colorHex });
+        for (let i = 0; i < count; i++) {
+          if (this.particles.length > 160) break;
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(x, y, z);
+          this.scene.add(m);
+          const ang = Math.random() * Math.PI * 2;
+          const spd = 60 + Math.random() * 200;
+          this.particles.push({
+            mesh: m,
+            vx: Math.cos(ang) * spd,
+            vy: 40 + Math.random() * 140,
+            vz: Math.sin(ang) * spd,
+            life: 0.3 + Math.random() * 0.3,
+            maxLife: 0.6
+          });
+        }
+      }
+
+      // ============================================================================
+      // 6. 主邏輯更新 (Update Loop)
+      // ============================================================================
+      update(dt) {
+        // 城堡壁掛火把閃爍動畫
+        const nowSec = performance.now() * 0.006;
+        for (const tf of this.torchFlames) {
+          const s = 0.88 + Math.sin(nowSec + tf.phase) * 0.22;
+          tf.mesh.scale.set(1, s, 1);
+        }
+
+        // 未來城市浮空光環／水晶與原始森林螢火蟲動態效果
+        for (const fp of this.floatingProps) {
+          if (fp.type === 'spinRing') {
+            fp.mesh.rotation.z += dt * 1.4;
+            fp.mesh.position.y = fp.baseY + Math.sin(nowSec * 0.45 + fp.phase) * 14;
+          } else if (fp.type === 'spinCrystal') {
+            fp.mesh.rotation.y += dt * 0.9;
+            fp.mesh.rotation.x += dt * 0.4;
+            fp.mesh.position.y = fp.baseY + Math.sin(nowSec * 0.35 + fp.phase) * 18;
+          } else if (fp.type === 'driftY') {
+            fp.mesh.position.y = Math.sin(nowSec * 0.25) * 12;
+          }
+        }
+
+        // 動畫化賽道秘寶箱與皇家金幣
+        for (const box of this.track.itemBoxes) {
+          box.phase += dt * 2.5;
+          if (!box.active) {
+            box.respawnTimer -= dt;
+            if (box.respawnTimer <= 0) box.active = true;
+          }
+          if (box.mesh) {
+            box.mesh.visible = box.active;
+            box.mesh.rotation.y = box.phase;
+            box.mesh.rotation.x = box.phase * 0.6;
+            box.mesh.position.y = 20 + Math.sin(box.phase * 1.4) * 3.5;
+          }
+        }
+        for (const core of this.track.starCores) {
+          core.phase += dt * 3.5;
+          if (!core.active) {
+            core.respawnTimer -= dt;
+            if (core.respawnTimer <= 0) core.active = true;
+          }
+          if (core.mesh) {
+            core.mesh.visible = core.active;
+            core.mesh.rotation.y = core.phase;
+            core.mesh.position.y = 15 + Math.sin(core.phase) * 3;
+          }
+        }
+
+        if (this.state === 'MENU') {
+          // 選單時繞著起跑線 3D 展示運鏡
+          const t = performance.now() * 0.0004;
+          this.camera.position.set(
+            this.player.x + Math.cos(t) * 190,
+            78,
+            this.player.z + Math.sin(t) * 190
+          );
+          this.camera.lookAt(this.player.x, 14, this.player.z);
+          return;
+        }
+
+        if (this.state === 'COUNTDOWN') {
+          this.countdownTimer -= dt;
+          if (this.countdownTimer <= 0) {
+            this.countdownVal--;
+            if (this.countdownVal > 0) {
+              this.countdownTimer = 0.95;
+              this.showCountdownText(String(this.countdownVal));
+              sfx.playCountdown(false);
+            } else if (this.countdownVal === 0) {
+              this.state = 'RACING';
+              this.showCountdownText('GO!');
+              sfx.playCountdown(true);
+              setTimeout(() => this.ui.countdownOverlay.classList.add('hidden'), 650);
+            }
+          }
+          this.updateChaseCamera(dt);
+          return;
+        }
+
+        if (this.state === 'RACING') this.raceTime += dt; // 計時採真實時間
+
+        const simDt = dt * (this.gameSpeed || 1);
+        const steps = simDt > 0.034 ? 2 : 1;
+        const stepDt = simDt / steps;
+        for (let s = 0; s < steps; s++) {
+          for (const kart of this.karts) this.updateKart(kart, stepDt);
+          this.resolveKartCollisions();
+          this.updateProjectiles(stepDt);
+          this.updateHazards(stepDt);
+        }
+        this.updateParticles(simDt);
+
+        const sorted = [...this.karts].sort((a, b) => {
+          if (a.finished && b.finished) return a.finishTime - b.finishTime;
+          if (a.finished) return -1;
+          if (b.finished) return 1;
+          return b.totalProgress - a.totalProgress;
+        });
+        sorted.forEach((k, idx) => { k.rank = idx + 1; });
+
+        this.updateChaseCamera(dt);
+        this.updateHUD();
+      }
+
+      updateKart(kart, dt) {
+        if (kart.invincibleTimer > 0) kart.invincibleTimer -= dt;
+        if (kart.shieldTimer > 0) kart.shieldTimer -= dt;
+        if (kart.windStepTimer > 0) {
+          kart.windStepTimer -= dt;
+          if (Math.random() < 0.45) this.spawnBurst(kart.x, 10, kart.z, 0x34d399, 1);
+        }
+        if (kart.skillCooldownTimer > 0) kart.skillCooldownTimer = Math.max(0, kart.skillCooldownTimer - dt);
+        if (kart.boostTimer > 0) {
+          kart.boostTimer -= dt;
+          if (kart.boostTimer <= 0) kart.boostPower = 0;
+        }
+
+        // 道具輪盤
+        if (kart.rouletteTimer > 0) {
+          kart.rouletteTimer -= dt;
+          if (Math.floor(kart.rouletteTimer * 14) !== Math.floor((kart.rouletteTimer + dt) * 14)) {
+            kart.rouletteDisplayKey = ITEM_KEYS[Math.floor(Math.random() * ITEM_KEYS.length)];
+            if (kart.isPlayer) sfx.playRouletteTick();
+          }
+          if (kart.rouletteTimer <= 0) {
+            kart.item = this.rollDynamicItem(kart);
+            if (kart.isPlayer) {
+              sfx.playItemReady();
+              this.showToast(`📦 獲得【${ITEMS[kart.item].name}】！`);
+            }
+          }
+        }
+
+        let accel = 0, steer = 0, wantDrift = false;
+        if (kart.isPlayer && !kart.finished && this.state === 'RACING') {
+          const manualGas = this.keys['ArrowUp'] || this.keys['KeyW'] || this.touch.gas;
+          const manualBrake = this.keys['ArrowDown'] || this.keys['KeyS'] || this.touch.brake;
+          if (manualBrake) accel -= 1;
+          else if (manualGas || this.autoGas) accel += 1;
+          if (this.keys['ArrowLeft'] || this.keys['KeyA'] || this.touch.left) steer -= 1;
+          if (this.keys['ArrowRight'] || this.keys['KeyD'] || this.touch.right) steer += 1;
+          wantDrift = !!(this.keys['ShiftLeft'] || this.keys['ShiftRight'] || this.keys['KeyK'] || this.touch.drift);
+        } else {
+          const aiCtrl = this.computeAIControl(kart, dt);
+          accel = aiCtrl.accel;
+          steer = aiCtrl.steer;
+          wantDrift = aiCtrl.wantDrift;
+        }
+        kart.currentSteer = steer;
+
+        if (kart.spinTimer > 0) {
+          kart.spinTimer -= dt;
+          kart.angle += dt * 11;
+          kart.speed *= Math.pow(0.2, dt);
+          accel = 0; steer = 0; wantDrift = false;
+        }
+
+        const info = this.track.getNearestInfo(kart.x, kart.z, kart.trackIdx);
+        const onRoad = Math.abs(info.signedDist) <= this.track.roadHalfWidth;
+
+        // 套用四位主角個別數值特色
+        const baseMaxSpeed = 420 * kart.charCfg.maxSpeedMult * kart.aiSkill * (1 + kart.cores * 0.01);
+        let maxSpeed = baseMaxSpeed + kart.boostPower;
+        if (!onRoad && kart.boostTimer <= 0 && kart.windStepTimer <= 0) {
+          maxSpeed *= kart.charCfg.offroadMult;
+        }
+
+        const accelRate = (kart.invincibleTimer > 1.0 ? 440 : 350) * kart.charCfg.accelMult;
+        if (accel > 0) kart.speed += accelRate * dt;
+        else if (accel < 0) kart.speed -= 420 * dt;
+        else kart.speed *= Math.pow(0.32, dt);
+
+        if (kart.speed > maxSpeed) kart.speed += (maxSpeed - kart.speed) * Math.min(1, dt * 6);
+        kart.speed = Math.max(-140, kart.speed);
+
+        // 三段式甩尾集氣（威威與維維集氣更快）
+        const speedRatio = Math.min(1, Math.abs(kart.speed) / 260);
+        if (wantDrift && kart.speed > 210 && kart.spinTimer <= 0) {
+          if (!kart.isDrifting) {
+            if (steer !== 0) {
+              kart.isDrifting = true;
+              kart.driftDir = steer;
+              kart.driftCharge = 0;
+              kart.driftTier = 0;
+            }
+          } else {
+            const driftTurn = (kart.driftDir * 1.15 + steer * 0.65) * 2.15;
+            kart.angle += driftTurn * dt;
+            kart.driftCharge += dt * kart.charCfg.driftChargeMult * (steer === kart.driftDir ? 1.25 : 0.8);
+
+            if (kart.driftCharge >= 2.2) kart.driftTier = 3;
+            else if (kart.driftCharge >= 1.25) kart.driftTier = 2;
+            else if (kart.driftCharge >= 0.48) kart.driftTier = 1;
+
+            kart.visualSlipAngle += (kart.driftDir * 0.34 - kart.visualSlipAngle) * Math.min(1, dt * 10);
+
+            if (Math.random() < 0.45) {
+              const sparkHex = [0x94a3b8, 0x38bdf8, 0xfb923c, 0xe879f9][kart.driftTier];
+              const bx = kart.x - Math.cos(kart.angle) * 20;
+              const bz = kart.z - Math.sin(kart.angle) * 20;
+              this.spawnBurst(bx, 6, bz, sparkHex, 1);
+            }
+          }
+        } else {
+          if (kart.isDrifting && kart.driftTier > 0) {
+            const tierDur = [0, 0.55, 0.95, 1.45][kart.driftTier];
+            const tierPwr = [0, 115, 175, 240][kart.driftTier];
+            kart.applyBoost(tierDur, tierPwr, true, kart.driftTier);
+            const burstHex = [0xffffff, 0x38bdf8, 0xfb923c, 0xe879f9][kart.driftTier];
+            this.spawnBurst(kart.x, 10, kart.z, burstHex, 12);
+          }
+          kart.isDrifting = false;
+          kart.driftDir = 0;
+          kart.driftCharge = 0;
+          kart.driftTier = 0;
+          kart.visualSlipAngle *= Math.pow(0.01, dt);
+
+          if (kart.spinTimer <= 0) {
+            const dirSign = kart.speed >= 0 ? 1 : -1;
+            kart.angle += steer * 2.85 * speedRatio * dirSign * dt;
+          }
+        }
+
+        kart.x += Math.cos(kart.angle) * kart.speed * dt;
+        kart.z += Math.sin(kart.angle) * kart.speed * dt;
+
+        const newInfo = this.track.getNearestInfo(kart.x, kart.z, kart.trackIdx);
+        if (Math.abs(newInfo.signedDist) > this.track.wallHalfWidth - 10) {
+          const sign = Math.sign(newInfo.signedDist);
+          kart.x = newInfo.point.x + newInfo.normal.x * sign * (this.track.wallHalfWidth - 10);
+          kart.z = newInfo.point.z + newInfo.normal.z * sign * (this.track.wallHalfWidth - 10);
+          kart.speed *= 0.82;
+        }
+
+        // 圈數判定
+        const totalPts = this.track.points.length;
+        const prevIdx = kart.trackIdx;
+        const currIdx = newInfo.idx;
+        if (currIdx > kart.maxCheckpointIdx && currIdx - kart.maxCheckpointIdx < totalPts * 0.4) {
+          kart.maxCheckpointIdx = currIdx;
+        }
+        if (prevIdx > totalPts * 0.78 && currIdx < totalPts * 0.22 && kart.maxCheckpointIdx > totalPts * 0.65) {
+          kart.lap++;
+          kart.maxCheckpointIdx = currIdx;
+          if (kart.lap > this.totalLaps && !kart.finished) {
+            kart.finished = true;
+            kart.finishTime = this.raceTime;
+            if (kart.isPlayer) this.finishPlayerRace();
+          } else if (kart.isPlayer) {
+            sfx.playLap();
+            this.showToast(kart.lap === this.totalLaps ? '🔥 最後一圈 (FINAL LAP)！衝向皇家終點！' : `🏁 進入第 ${kart.lap} 圈！`);
+          }
+        }
+        kart.trackIdx = currIdx;
+        const normLapProgress = (kart.lap === 1 && kart.maxCheckpointIdx < totalPts * 0.2 && currIdx > totalPts * 0.8)
+          ? (currIdx - totalPts) / totalPts
+          : (currIdx / totalPts);
+        kart.totalProgress = (kart.lap - 1) + normLapProgress;
+
+        for (const pad of this.track.boostPads) {
+          if (Math.hypot(kart.x - pad.x, kart.z - pad.z) < 38) {
+            if (kart.boostTimer < 0.3) kart.applyBoost(0.75, 190, true, 2);
+          }
+        }
+
+        for (const core of this.track.starCores) {
+          if (core.active && Math.hypot(kart.x - core.x, kart.z - core.z) < 30) {
+            core.active = false;
+            core.respawnTimer = 8.0;
+            if (kart.cores < 10) {
+              kart.cores++;
+              if (kart.isPlayer) {
+                sfx.playCorePickup();
+                if (kart.cores === 10) this.showToast('🪙 皇家金幣已滿！下一個道具將觸發【超載強化】！');
+              }
+            }
+            this.spawnBurst(core.x, 14, core.z, 0xfde047, 8);
+          }
+        }
+
+        for (const box of this.track.itemBoxes) {
+          if (box.active && Math.hypot(kart.x - box.x, kart.z - box.z) < 34) {
+            box.active = false;
+            box.respawnTimer = 4.5;
+            this.spawnBurst(box.x, 18, box.z, box.isDouble ? 0xfacc15 : 0x3b82f6, 14);
+            if (box.isDouble && kart.cores < 10) kart.cores = Math.min(10, kart.cores + 2);
+            if (!kart.item && kart.rouletteTimer <= 0) {
+              kart.rouletteTimer = 1.25;
+              kart.rouletteDisplayKey = ITEM_KEYS[0];
+            }
+          }
+        }
+
+        kart.syncMesh(dt);
+      }
+
+      computeAIControl(kart, dt) {
+        kart.aiOffsetTimer -= dt;
+        if (kart.aiOffsetTimer <= 0) {
+          kart.aiTargetOffset = (Math.random() - 0.5) * 145;
+          kart.aiOffsetTimer = 1.8 + Math.random() * 2.5;
+        }
+        const len = this.track.points.length;
+        const lookAheadIdx = (kart.trackIdx + 10) % len;
+        const pt = this.track.points[lookAheadIdx];
+        const norm = this.track.normals[lookAheadIdx];
+        const tx = pt.x + norm.x * kart.aiTargetOffset;
+        const tz = pt.z + norm.z * kart.aiTargetOffset;
+
+        const desiredAngle = Math.atan2(tz - kart.z, tx - kart.x);
+        let diff = desiredAngle - kart.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+
+        const steer = diff > 0.08 ? 1 : (diff < -0.08 ? -1 : 0);
+        const wantDrift = Math.abs(diff) > 0.42 && kart.speed > 260;
+
+        if (kart.item && !kart.finished) {
+          kart.aiItemCooldown -= dt;
+          if (kart.aiItemCooldown <= 0) {
+            this.useItem(kart);
+            kart.aiItemCooldown = 1.5 + Math.random() * 2.2;
+          }
+        }
+
+        // AI 主角也會施放各自的專屬技能
+        if (!kart.finished && kart.skillCooldownTimer <= 0) {
+          kart.aiSkillCooldown -= dt;
+          if (kart.aiSkillCooldown <= 0) {
+            this.useCharacterSkill(kart);
+            kart.aiSkillCooldown = 3 + Math.random() * 5;
+          }
+        }
+        return { accel: 1, steer, wantDrift };
+      }
+
+      resolveKartCollisions() {
+        for (let i = 0; i < this.karts.length; i++) {
+          for (let j = i + 1; j < this.karts.length; j++) {
+            const a = this.karts[i], b = this.karts[j];
+            const dx = b.x - a.x, dz = b.z - a.z;
+            const dist = Math.hypot(dx, dz);
+            const minDist = a.radius + b.radius;
+            if (dist > 0 && dist < minDist) {
+              const overlap = (minDist - dist) * 0.5;
+              const nx = dx / dist, nz = dz / dist;
+              a.x -= nx * overlap; a.z -= nz * overlap;
+              b.x += nx * overlap; b.z += nz * overlap;
+            }
+          }
+        }
+      }
+
+      updateProjectiles(dt) {
+        const nextList = [];
+        for (const p of this.projectiles) {
+          p.life -= dt;
+          let alive = p.life > 0;
+
+          if (alive) {
+            if (p.type === 'plasma') {
+              p.x += p.vx * dt;
+              p.z += p.vz * dt;
+              const info = this.track.getNearestInfo(p.x, p.z);
+              if (Math.abs(info.signedDist) > this.track.wallHalfWidth - 10) {
+                if (p.bounces > 0) {
+                  p.bounces--;
+                  const dot = p.vx * info.normal.x + p.vz * info.normal.z;
+                  p.vx -= 2 * dot * info.normal.x;
+                  p.vz -= 2 * dot * info.normal.z;
+                  this.spawnBurst(p.x, p.y, p.z, p.color, 6);
+                } else {
+                  alive = false;
+                }
+              }
+            } else if (p.type === 'homing' || p.type === 'emp') {
+              if (p.target) {
+                const desired = Math.atan2(p.target.z - p.z, p.target.x - p.x);
+                let diff = desired - p.angle;
+                while (diff > Math.PI) diff -= Math.PI * 2;
+                while (diff < -Math.PI) diff += Math.PI * 2;
+                const turnRate = p.type === 'emp' ? 9.5 : (p.overcharged ? 7.5 : 5.2);
+                p.angle += Math.max(-turnRate * dt, Math.min(turnRate * dt, diff));
+              }
+              p.x += Math.cos(p.angle) * p.speed * dt;
+              p.z += Math.sin(p.angle) * p.speed * dt;
+              if (p.type === 'emp' && p.mesh) p.mesh.rotation.y += dt * 7;
+            }
+
+            if (p.mesh) p.mesh.position.set(p.x, p.y, p.z);
+
+            for (const kart of this.karts) {
+              if (kart === p.owner && p.life > 5.0) continue;
+              if (Math.hypot(kart.x - p.x, kart.z - p.z) < kart.radius + p.radius) {
+                if (p.type === 'emp') {
+                  this.spawnBurst(p.x, 18, p.z, 0xe879f9, 32);
+                  this.karts.forEach(k => {
+                    if (Math.hypot(k.x - p.x, k.z - p.z) <= p.blastRadius) k.hit(this, '皇家飛龍彈');
+                  });
+                } else {
+                  kart.hit(this, p.type === 'homing' ? '紅蓮追蹤彈' : '彈跳魔石');
+                }
+                alive = false;
+                break;
+              }
+            }
+          }
+
+          if (alive) nextList.push(p);
+          else if (p.mesh) this.scene.remove(p.mesh);
+        }
+        this.projectiles = nextList;
+      }
+
+      updateHazards(dt) {
+        const next = [];
+        for (const h of this.hazards) {
+          h.life -= dt;
+          if (h.safeTimer > 0) h.safeTimer -= dt;
+          let keep = h.life > 0;
+
+          if (keep) {
+            for (const kart of this.karts) {
+              if (kart === h.owner && h.safeTimer > 0) continue;
+              // 威威「疾風幻影步」無視黏液陷阱
+              if (kart.windStepTimer > 0) continue;
+              if (Math.hypot(kart.x - h.x, kart.z - h.z) < kart.radius + h.radius - 4) {
+                kart.hit(this, '巫師黏液桶');
+                keep = false;
+                break;
+              }
+            }
+          }
+          if (keep) next.push(h);
+          else if (h.mesh) this.scene.remove(h.mesh);
+        }
+        this.hazards = next;
+      }
+
+      updateParticles(dt) {
+        for (let i = this.particles.length - 1; i >= 0; i--) {
+          const p = this.particles[i];
+          p.life -= dt;
+          if (p.life <= 0) {
+            this.scene.remove(p.mesh);
+            this.particles.splice(i, 1);
+          } else {
+            p.vy -= 360 * dt;
+            p.mesh.position.x += p.vx * dt;
+            p.mesh.position.y = Math.max(2, p.mesh.position.y + p.vy * dt);
+            p.mesh.position.z += p.vz * dt;
+            const s = Math.max(0.1, p.life / p.maxLife);
+            p.mesh.scale.set(s, s, s);
+          }
+        }
+      }
+
+      // 3D 後上方追尾攝影機平滑跟隨與 FOV 動態速度感
+      updateChaseCamera(dt) {
+        const p = this.player;
+        const boostExtraDist = p.boostTimer > 0 ? 22 : 0;
+        const distBehind = 118 + boostExtraDist;
+        const camHeight = 52 + this.camPitchOffset;
+
+        const camAngle = p.angle + this.camYawOffset;
+        const desiredPos = new THREE.Vector3(
+          p.x - Math.cos(camAngle) * distBehind,
+          camHeight,
+          p.z - Math.sin(camAngle) * distBehind
+        );
+        const desiredLook = new THREE.Vector3(
+          p.x + Math.cos(p.angle) * 115,
+          16,
+          p.z + Math.sin(p.angle) * 115
+        );
+
+        const smooth = Math.min(1, dt * 8.5);
+        this.camPos.lerp(desiredPos, smooth);
+        this.camLook.lerp(desiredLook, Math.min(1, dt * 11));
+
+        // 震動特效
+        let sx = 0, sy = 0;
+        if (this.cameraShake > 0) {
+          sx = (Math.random() - 0.5) * this.cameraShake;
+          sy = (Math.random() - 0.5) * this.cameraShake;
+          this.cameraShake = Math.max(0, this.cameraShake - dt * 28);
+        }
+
+        this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z);
+        this.camera.lookAt(this.camLook);
+
+        // 加速時動態拉寬 FOV 增加速度感
+        const targetFov = 62 + Math.max(0, p.speed / 45) + (p.boostTimer > 0 ? 11 : 0);
+        this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 6);
+        this.camera.updateProjectionMatrix();
+      }
+
+      finishPlayerRace() {
+        this.state = 'FINISHED';
+        sfx.playLap();
+        const rank = this.player.rank;
+        const suffix = ['st', 'nd', 'rd', 'th'][rank - 1] || 'th';
+        const st = STAGES[this.selectedStageIdx];
+        this.ui.finishTrophy.textContent = rank === 1 ? '🏆' : (rank === 2 ? '🥈' : (rank === 3 ? '🥉' : '🏁'));
+        this.ui.finishTitle.textContent = rank === 1
+          ? `${st.icon} ${st.shortName}冠軍！${this.player.name} 第 1 名`
+          : `完賽！${this.player.name} 第 ${rank} 名 (${rank}${suffix})`;
+        this.ui.finishTime.textContent = `賽道：${st.shortName} • 完賽時間：${this.formatTime(this.player.finishTime)}`;
+
+        const sorted = [...this.karts].sort((a, b) => a.rank - b.rank);
+        this.ui.finishStandings.innerHTML = sorted.map(k => {
+          const portrait = characterPortraits[k.charCfg.id];
+          const avatar = portrait
+            ? `<img src="${portrait}" alt="${k.name}" class="w-8 h-8 rounded-full object-cover border border-amber-400" />`
+            : `<span class="w-8 h-8 rounded-full flex items-center justify-center bg-stone-800 border border-amber-500/40">${k.charCfg.skillIcon}</span>`;
+          const timeText = k.finished ? this.formatTime(k.finishTime) : '競速中...';
+          return `
+            <div class="flex items-center justify-between px-3 py-2 rounded-xl ${k.isPlayer ? 'bg-amber-500/20 border border-amber-400/70' : 'bg-stone-800/75 border border-stone-700'}">
+              <div class="flex items-center gap-2.5">
+                <span class="font-black text-amber-300 w-5">#${k.rank}</span>
+                ${avatar}
+                <div>
+                  <div class="font-black text-amber-100 leading-tight">${k.name} ${k.isPlayer ? '★' : ''}</div>
+                  <div class="text-[11px] text-amber-200/75">${k.charCfg.title}</div>
+                </div>
+              </div>
+              <span class="font-mono text-xs font-bold text-yellow-200">${timeText}</span>
+            </div>
+          `;
+        }).join('');
+
+        this.ui.finishOverlay.classList.remove('hidden');
+      }
+
+      formatTime(sec) {
+        const mins = Math.floor(sec / 60);
+        const rem = sec % 60;
+        const whole = Math.floor(rem);
+        const cs = Math.floor((rem - whole) * 100);
+        return `${String(mins).padStart(2, '0')}:${String(whole).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+      }
+
+      updateHUD() {
+        const p = this.player;
+        if (!p) return;
+
+        // 道具輪盤與超載顯示
+        if (p.rouletteTimer > 0 && p.rouletteDisplayKey) {
+          const itemObj = ITEMS[p.rouletteDisplayKey];
+          this.ui.itemIcon.textContent = itemObj.icon;
+          this.ui.itemName.textContent = '抽獎中...';
+        } else if (p.item) {
+          const itemObj = ITEMS[p.item];
+          this.ui.itemIcon.textContent = itemObj.icon;
+          this.ui.itemName.textContent = itemObj.name;
+        } else {
+          this.ui.itemIcon.textContent = '❔';
+          this.ui.itemName.textContent = '無道具';
+        }
+
+        const isOvercharged = p.cores >= 10;
+        if (isOvercharged) {
+          this.ui.itemSlot.classList.add('overcharge-active');
+          this.ui.overchargeBadge.classList.remove('hidden');
+        } else {
+          this.ui.itemSlot.classList.remove('overcharge-active');
+          this.ui.overchargeBadge.classList.add('hidden');
+        }
+
+        // 主角專屬技能冷卻顯示
+        if (p.skillCooldownTimer > 0) {
+          this.ui.skillCd.classList.remove('hidden');
+          this.ui.skillCd.textContent = `${Math.ceil(p.skillCooldownTimer)}s`;
+          this.ui.skillBtn.classList.remove('overcharge-active');
+        } else {
+          this.ui.skillCd.classList.add('hidden');
+          if (this.state === 'RACING') this.ui.skillBtn.classList.add('overcharge-active');
+          else this.ui.skillBtn.classList.remove('overcharge-active');
+        }
+
+        // 金幣、時速與甩尾集氣提示
+        this.ui.cores.textContent = `${p.cores} / 10`;
+        this.ui.coresBar.style.width = `${(p.cores / 10) * 100}%`;
+        this.ui.speed.textContent = `${Math.max(0, Math.round(p.speed * 0.48 * (this.gameSpeed || 1)))} KM/H`;
+
+        if (p.isDrifting && p.driftTier > 0) {
+          this.ui.driftBadge.classList.remove('hidden');
+          const tierLabels = ['', '🔥 藍火集氣 Lv.1', '🔥 橘火集氣 Lv.2', '⚡ 紫火極限 Lv.3'];
+          this.ui.driftBadge.textContent = tierLabels[p.driftTier];
+        } else {
+          this.ui.driftBadge.classList.add('hidden');
+        }
+
+        // 圈數與即時名次
+        const displayLap = Math.min(this.totalLaps, p.lap);
+        this.ui.lap.textContent = `${displayLap} / ${this.totalLaps}`;
+        const suffix = ['st', 'nd', 'rd', 'th'][p.rank - 1] || 'th';
+        this.ui.rank.textContent = `${p.rank}${suffix}`;
+      }
+
+      render() {
+        this.renderer.render(this.scene, this.camera);
+
+        // 繪製 2D 疊加層（加速速度線 + 右下角自適應小地圖）
+        const ctx = this.oCtx;
+        ctx.clearRect(0, 0, this.width, this.height);
+
+        if (this.player && this.player.boostTimer > 0 && this.state === 'RACING') {
+          ctx.save();
+          const cx = this.width * 0.5;
+          const cy = this.height * 0.5;
+          ctx.strokeStyle = this.player.windStepTimer > 0
+            ? 'rgba(52, 211, 153, 0.38)'
+            : 'rgba(253, 224, 71, 0.35)';
+          ctx.lineWidth = 2.5;
+          for (let i = 0; i < 16; i++) {
+            const ang = (i / 16) * Math.PI * 2 + (performance.now() * 0.002);
+            const r1 = Math.min(this.width, this.height) * 0.34;
+            const r2 = Math.max(this.width, this.height) * 0.65;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
+            ctx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        this.renderMinimap(ctx);
+      }
+
+      renderMinimap(ctx) {
+        const mapW = this.width < 600 ? 105 : 150;
+        const mapH = this.width < 600 ? 80 : 112;
+        const pad = 12;
+        const x0 = this.width - mapW - pad;
+        const y0 = this.height - mapH - pad;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(20, 14, 12, 0.78)';
+        ctx.strokeStyle = 'rgba(217, 119, 6, 0.55)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(x0, y0, mapW, mapH, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        // 依當前關卡賽道範圍自動置中與縮放小地圖
+        const b = this.track.bounds;
+        const spanX = Math.max(1, b.maxX - b.minX);
+        const spanZ = Math.max(1, b.maxZ - b.minZ);
+        const innerPad = 14;
+        const scale = Math.min((mapW - innerPad * 2) / spanX, (mapH - innerPad * 2) / spanZ);
+        const cx = (b.minX + b.maxX) * 0.5;
+        const cz = (b.minZ + b.maxZ) * 0.5;
+        const ox = x0 + mapW * 0.5;
+        const oy = y0 + mapH * 0.5;
+
+        ctx.beginPath();
+        const pts = this.track.points;
+        for (let i = 0; i < pts.length; i += 3) {
+          const mx = ox + (pts[i].x - cx) * scale;
+          const my = oy + (pts[i].z - cz) * scale;
+          if (i === 0) ctx.moveTo(mx, my);
+          else ctx.lineTo(mx, my);
+        }
+        ctx.closePath();
+        ctx.strokeStyle = 'rgba(214, 211, 209, 0.65)';
+        ctx.lineWidth = 4;
+        ctx.stroke();
+
+        for (const k of this.karts) {
+          const mx = ox + (k.x - cx) * scale;
+          const my = oy + (k.z - cz) * scale;
+          ctx.fillStyle = k.isPlayer ? '#facc15' : k.charCfg.badgeColor;
+          ctx.beginPath();
+          ctx.arc(mx, my, k.isPlayer ? 4.8 : 3.4, 0, Math.PI * 2);
+          ctx.fill();
+          if (k.isPlayer) {
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      loop(timestamp) {
+        const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0.016);
+        this.lastTime = timestamp;
+        this.update(dt);
+        this.render();
+        requestAnimationFrame((ts) => this.loop(ts));
+      }
+    }
+
+    // 確保於頁面載入完成後啟動 3D 遊戲主迴圈（避免動態預覽錯失 onload 事件）
+    let gameBooted = false;
+    function bootGame3D() {
+      if (gameBooted) return;
+      gameBooted = true;
+      try {
+        const game = new Game3D();
+        game.lastTime = performance.now();
+        requestAnimationFrame((ts) => game.loop(ts));
+      } catch (err) {
+        console.error('Game3D 初始化錯誤:', err);
+      }
+    }
+
+    window.onload = function () {
+      bootGame3D();
+    };
+    if (document.readyState === 'complete') {
+      bootGame3D();
+    }
+  </script>
+</body>
+</html>

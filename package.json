@@ -1,0 +1,11 @@
+{
+  "name": "super-kart-3d",
+  "private": true,
+  "scripts": {
+    "build": "python3 build/build.py"
+  },
+  "devDependencies": {
+    "tailwindcss": "^3.4.0",
+    "three": "0.128.0"
+  }
+}
