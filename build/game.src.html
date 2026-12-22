@@ -789,7 +789,7 @@
       }
     ];
 
-    // 儲存 BananaNL (gemini-3.1-flash-image) 生成的主角立繪 DataURL
+    // 儲存本機繪製的主角頭像 DataURL
     const characterPortraits = {};
     const portraitLoadingState = {};
 
@@ -5640,6 +5640,13 @@
 
         this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z);
         this.camera.lookAt(this.camLook);
+
+        // 對手貼近鏡頭時淡出頭頂徽章，避免放大後蓋住整個畫面
+        for (const k of this.karts) {
+          if (k.isPlayer) continue;
+          const d = Math.hypot(k.x - this.camera.position.x, k.z - this.camera.position.z);
+          k.portraitSprite.material.opacity = Math.max(0, Math.min(1, (d - 75) / 55));
+        }
 
         // 加速時動態拉寬 FOV 增加速度感
         const targetFov = 62 + Math.max(0, p.speed / 45) + (p.boostTimer > 0 ? 11 : 0);
