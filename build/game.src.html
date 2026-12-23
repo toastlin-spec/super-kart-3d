@@ -238,6 +238,19 @@
     }
 
     /* 開賽按鈕固定在選單底部；螢幕太矮（手機橫向）時改為隨內容捲動，避免遮住選項 */
+    /* 車庫開啟時收起比賽資訊 */
+    .garage-open #hud-left, .garage-open #hud-right { display: none; }
+    /* 手機橫向：工具列縮成一行，把高度留給遊戲畫面 */
+    @media (max-height: 480px) and (orientation: landscape) {
+      #top-title { display: none; }
+      #top-bar { flex-wrap: nowrap; }
+      #top-buttons { flex-wrap: nowrap; overflow-x: auto; width: 100%; scrollbar-width: none; }
+      #top-buttons::-webkit-scrollbar { display: none; }
+      #top-buttons > button { flex: 0 0 auto; padding-top: 0.25rem; padding-bottom: 0.25rem; font-size: 0.72rem; white-space: nowrap; }
+      #keyboard-hints-bar { display: none !important; }
+      #garage-overlay { align-items: stretch; }
+      #garage-overlay > div { width: 62%; max-height: 100%; }
+    }
     @media (min-height: 560px) {
       .start-sticky { position: sticky; bottom: 4px; z-index: 10; }
     }
@@ -249,8 +262,8 @@
   <!-- 遊戲主外殼 -->
   <div id="game-shell">
     <!-- 頂部狀態與控制列 (位於畫布外上方) -->
-    <div class="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-1">
-      <div class="flex items-center gap-2">
+    <div id="top-bar" class="w-full flex flex-wrap items-center justify-between gap-1.5 sm:gap-2 px-1">
+      <div id="top-title" class="flex items-center gap-2">
         <span class="text-base sm:text-xl lg:text-2xl font-black tracking-wider bg-gradient-to-r from-amber-300 via-yellow-100 to-orange-400 bg-clip-text text-transparent">
           🏁 超能卡丁車 3D
         </span>
@@ -259,7 +272,7 @@
         </span>
       </div>
 
-      <div class="flex flex-wrap items-center gap-1 sm:gap-1.5">
+      <div id="top-buttons" class="flex flex-wrap items-center gap-1 sm:gap-1.5">
         <button id="btn-install-app" class="install-btn-glow px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-black text-white flex items-center gap-1">
           <span>📲</span><span>下載 App</span>
         </button>
@@ -370,18 +383,24 @@
         </div>
       </div>
 
-      <!-- 開始畫面與 關卡選擇 + BananaNL 4大主角選擇 Overlay -->
+      <!-- 開始畫面與 關卡選擇 + BananaNL 8 大主角選擇 Overlay -->
       <div id="start-overlay" class="absolute inset-0 bg-stone-950/78 backdrop-blur-md flex items-start sm:items-center justify-center p-2.5 sm:p-4 z-40 overflow-y-auto">
         <div class="max-w-5xl w-full bg-stone-900/92 border-2 border-amber-500/50 rounded-3xl p-3.5 sm:p-5 text-center shadow-2xl my-auto">
           <div class="flex flex-wrap items-center justify-center gap-2 mb-1">
             <span class="px-3 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold">
-              🏁 八大主題 3D 賽道 • 12 種道具 • 隱藏通道
+              🏁 8 賽道 • 8 主角 • 12 道具
             </span>
+            <button id="btn-open-save" class="game-btn-secondary px-2.5 py-0.5 rounded-full text-[11px] font-black text-sky-200">
+              💾 <span id="start-save-name">玩家 1</span>
+            </button>
+            <button id="btn-open-garage" class="game-btn px-2.5 py-0.5 rounded-full text-[11px] font-black text-white">
+              🔧 車庫升級 • 🪙 <span id="start-wallet">0</span>
+            </button>
             <button id="btn-regen-portraits" class="game-btn-secondary px-2.5 py-0.5 rounded-full text-[11px] font-bold text-yellow-200">
-              🎨 重新繪製主角頭像
+              🎨 換頭像
             </button>
             <button id="btn-start-install" class="install-btn-glow px-2.5 py-0.5 rounded-full text-[11px] font-black text-white">
-              📲 安裝到桌面 / 平板主畫面
+              📲 安裝到桌面
             </button>
           </div>
           <h1 class="text-xl sm:text-3xl font-black tracking-wide bg-gradient-to-r from-yellow-200 via-amber-400 to-orange-400 bg-clip-text text-transparent mb-2">
@@ -397,12 +416,13 @@
             <div id="stage-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-left"></div>
           </div>
 
-          <!-- 第二步：四位主角卡片網格：1.維維 2.嘉嘉 3.碩碩 4.威威 -->
+          <!-- 第二步：八位主角頭像列，下方顯示選中主角的技能與能力 -->
           <div class="text-left mb-3">
             <div class="flex items-center justify-between mb-1.5 px-1">
               <span class="text-xs sm:text-sm font-black text-amber-300">👑 步驟 2：選擇出戰主角（按 E 施放專屬技能）</span>
             </div>
-            <div id="char-grid" class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5 text-left"></div>
+            <div id="char-grid" class="grid grid-cols-4 sm:grid-cols-8 gap-1.5 sm:gap-2"></div>
+            <div id="char-detail" class="mt-2"></div>
           </div>
 
           <!-- 第三步：遊戲速度三段調整 -->
@@ -450,7 +470,7 @@
             <button id="btn-close-help" class="game-btn-secondary px-3 py-1 rounded-xl text-sm font-bold">✕ 關閉</button>
           </div>
           <div class="mb-4">
-            <h3 class="text-sm font-black text-yellow-200 mb-2">👑 四位古堡英雄（按 E / L 或點技能鈕施放）</h3>
+            <h3 class="text-sm font-black text-yellow-200 mb-2">👑 八位主角（按 E / L 或點技能鈕施放）</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-amber-50">
               <div class="p-2.5 rounded-xl bg-stone-800/80 border border-blue-500/40">
                 <strong class="text-sky-300">1. 維維（聖光騎士）</strong>：均衡穩健。技能【🛡️ 聖盾衝鋒】展開聖盾並向前衝刺加速！
@@ -464,9 +484,21 @@
               <div class="p-2.5 rounded-xl bg-stone-800/80 border border-emerald-500/40">
                 <strong class="text-emerald-300">4. 威威（幻影游俠）</strong>：甩尾神速。技能【🌪️ 疾風幻影步】高速穿梭且無視石地減速與油漬陷阱！
               </div>
+              <div class="p-2.5 rounded-xl bg-stone-800/80 border border-cyan-500/40">
+                <strong class="text-cyan-300">5. 安安（冰晶術士）</strong>：全能均衡。技能【🧊 冰霜足跡】加速並在身後鋪冰，後車壓到會被凍住！
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-800/80 border border-pink-500/40">
+                <strong class="text-pink-300">6. 樂樂（歡樂吟遊詩人）</strong>：起步飛快。技能【🎵 催眠舞曲】附近對手方向相反又變慢！
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-800/80 border border-orange-500/40">
+                <strong class="text-orange-300">7. 晴晴（烈陽龍騎士）</strong>：極速猛攻。技能【🐲 龍焰吐息】向前噴火，前方對手全被擊飛！
+              </div>
+              <div class="p-2.5 rounded-xl bg-stone-800/80 border border-slate-500/40">
+                <strong class="text-slate-300">8. 宇宇（機關工匠）</strong>：越野最強。技能【⚙️ 齒輪守護】三顆齒輪擋飛彈、撞對手、吸金幣！
+              </div>
             </div>
           </div>
-          <h3 class="text-sm font-black text-yellow-200 mb-2">📦 古堡秘寶道具（集滿 10 枚金幣自動超載強化）</h3>
+          <h3 class="text-sm font-black text-yellow-200 mb-2">📦 道具泡泡：撞到裡面有「?!」的圓球就能抽道具（集滿 10 枚金幣自動超載強化）</h3>
           <div class="space-y-1.5 text-xs sm:text-sm text-amber-50/90">
             <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-amber-300">⚡ 龍焰藥水</strong>：瞬間爆發加速，無視場外石磚減速。<span class="text-yellow-300">[超載：更持久更高速]</span></div>
             <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-emerald-300">🟢 彈跳魔石</strong>：向前發射反彈魔球，擊中對手使其打滑。<span class="text-yellow-300">[超載：巨大化、反彈5次]</span></div>
@@ -491,19 +523,57 @@
 
       <!-- 完賽結算 Overlay -->
       <div id="finish-overlay" class="hidden absolute inset-0 bg-stone-950/88 backdrop-blur-md flex items-center justify-center p-4 z-40">
-        <div class="max-w-md w-full bg-stone-900 border-2 border-amber-400/60 rounded-3xl p-6 text-center shadow-2xl">
-          <div class="text-5xl mb-2" id="finish-trophy">🏆</div>
-          <h2 id="finish-title" class="text-3xl font-black italic text-amber-300 mb-1">古堡冠軍誕生！第 1 名</h2>
-          <p id="finish-time" class="text-sm text-yellow-200 font-bold mb-4">總時間：00:00.00</p>
-          <div id="finish-standings" class="space-y-2 mb-5 text-left text-sm"></div>
-          <div class="flex gap-2">
-            <button id="btn-finish-char" class="game-btn-secondary flex-1 py-3 rounded-2xl text-sm font-black text-amber-200">
+        <div class="max-w-2xl w-full max-h-full overflow-y-auto bg-stone-900 border-2 border-amber-400/60 rounded-3xl p-4 sm:p-5 text-center shadow-2xl">
+          <div class="text-4xl mb-1" id="finish-trophy">🏆</div>
+          <h2 id="finish-title" class="text-2xl sm:text-3xl font-black italic text-amber-300 mb-1">古堡冠軍誕生！第 1 名</h2>
+          <p id="finish-time" class="text-sm text-yellow-200 font-bold mb-3">總時間：00:00.00</p>
+          <div id="finish-reward" class="mb-3 rounded-2xl bg-amber-500/15 border border-amber-400/50 p-3 text-sm"></div>
+          <div id="finish-standings" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 mb-4 text-left text-sm"></div>
+          <div class="flex flex-wrap gap-2">
+            <button id="btn-finish-garage" class="game-btn-secondary flex-1 py-3 rounded-2xl text-sm font-black text-yellow-200 whitespace-nowrap">
+              🔧 升級車輛
+            </button>
+            <button id="btn-finish-char" class="game-btn-secondary flex-1 py-3 rounded-2xl text-sm font-black text-amber-200 whitespace-nowrap">
               🗺️ 換關卡/主角
             </button>
-            <button id="btn-play-again" class="game-btn flex-[2] py-3 rounded-2xl text-base font-black text-white">
+            <button id="btn-play-again" class="game-btn flex-[2] py-3 rounded-2xl text-base font-black text-white whitespace-nowrap">
               🏁 再戰一場
             </button>
           </div>
+        </div>
+      </div>
+
+      <!-- 車庫：升級車輛（左側保留畫面看車） -->
+      <div id="garage-overlay" class="hidden absolute inset-0 z-50 pointer-events-none flex items-end md:items-stretch justify-end p-2 sm:p-3">
+        <div class="pointer-events-auto w-full md:w-[56%] max-w-2xl max-h-[66%] md:max-h-full overflow-y-auto bg-stone-900/95 border-2 border-amber-500/50 rounded-3xl p-3 sm:p-4 shadow-2xl text-left">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h2 class="text-lg sm:text-xl font-black text-amber-300">🔧 車庫</h2>
+            <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-yellow-200 text-sm font-black">🪙 <span id="garage-wallet">0</span></span>
+            <button id="btn-close-garage" class="game-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold text-amber-100">✕ 完成</button>
+          </div>
+          <div id="garage-chars" class="grid grid-cols-8 gap-1 mb-2.5"></div>
+          <div id="garage-title" class="text-sm font-black text-amber-100 mb-2"></div>
+          <div id="garage-parts" class="space-y-2"></div>
+          <p class="text-[11px] text-amber-200/75 mt-2.5 leading-relaxed">每位主角的車分開升級。跑完比賽就能領金幣：名次越前面越多，途中撿到的金幣每枚再換 2 枚。升級越多，電腦對手也會稍微變強。</p>
+        </div>
+      </div>
+
+      <!-- 存檔管理 -->
+      <div id="save-overlay" class="hidden absolute inset-0 bg-stone-950/90 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 z-50">
+        <div class="max-w-2xl w-full max-h-full overflow-y-auto bg-stone-900 border-2 border-sky-400/50 rounded-3xl p-4 sm:p-5 shadow-2xl text-left">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h2 class="text-lg sm:text-xl font-black text-sky-300">💾 存檔</h2>
+            <button id="btn-close-save" class="game-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold text-amber-100">✕ 關閉</button>
+          </div>
+          <p id="save-status" class="text-xs text-amber-200/85 mb-3 leading-relaxed"></p>
+          <div id="save-slots" class="space-y-2 mb-3"></div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-save-export" class="game-btn-secondary py-2.5 rounded-2xl text-sm font-black text-sky-200">⬇️ 匯出目前存檔</button>
+            <button id="btn-save-import" class="game-btn-secondary py-2.5 rounded-2xl text-sm font-black text-emerald-200">⬆️ 匯入存檔</button>
+          </div>
+          <input id="save-file" type="file" accept=".json,application/json" class="hidden" />
+          <div id="save-import-confirm" class="hidden mt-2 rounded-2xl bg-amber-500/15 border border-amber-400/50 p-3 text-sm text-amber-100"></div>
+          <p class="text-[11px] text-amber-200/75 mt-3 leading-relaxed">匯入會放進「使用中」的欄位。換裝置、換瀏覽器或清除瀏覽資料前，記得先匯出。</p>
         </div>
       </div>
 
@@ -625,7 +695,7 @@
     /**
      * ============================================================================
      * 《皇家古堡大賽車 3D》
-     * 中古世紀城堡內部 3D 追尾賽道 + 4大主角本機繪製頭像與專屬技能（離線獨立版，無需網路與 API）
+     * 中古世紀城堡內部 3D 追尾賽道 + 8 大主角本機繪製頭像與專屬技能（離線獨立版，無需網路與 API）
      * 主角陣容：1. 維維  2. 嘉嘉  3. 碩碩  4. 威威
      * ============================================================================
      */
@@ -704,7 +774,7 @@
     const sfx = new SoundEngine();
 
     // ============================================================================
-    // 2. 四大主角定義（維維、嘉嘉、碩碩、威威）與 BananaNL 立繪生成器
+    // 2. 八大主角定義與本機頭像繪製
     // ============================================================================
     const CHARACTERS = [
       {
@@ -786,6 +856,42 @@
         skillIcon: '🌪️',
         skillCooldown: 14,
         skillDesc: '化作翡翠疾風高速奔馳 2.6 秒，無視陷阱與減速！'
+      },
+      {
+        id: 'anan', num: 5, name: '安安', title: '冰晶術士',
+        colorHex: 0x0891b2, accentHex: 0xe0f2fe, badgeColor: '#22d3ee',
+        traitText: '全能均衡 • 冰霜封路',
+        stats: { speed: 4, accel: 4, drift: 4 },
+        maxSpeedMult: 1.0, accelMult: 1.08, driftChargeMult: 1.1, offroadMult: 0.64,
+        skillId: 'frostTrail', skillName: '冰霜足跡', skillIcon: '🧊', skillCooldown: 16,
+        skillDesc: '加速 2.8 秒並在身後鋪出冰霜，後車壓到會被凍住！'
+      },
+      {
+        id: 'lele', num: 6, name: '樂樂', title: '歡樂吟遊詩人',
+        colorHex: 0xec4899, accentHex: 0xfde047, badgeColor: '#f472b6',
+        traitText: '起步飛快 • 干擾高手',
+        stats: { speed: 3, accel: 5, drift: 4 },
+        maxSpeedMult: 0.985, accelMult: 1.16, driftChargeMult: 1.12, offroadMult: 0.62,
+        skillId: 'danceSong', skillName: '催眠舞曲', skillIcon: '🎵', skillCooldown: 18,
+        skillDesc: '附近對手跟著跳舞，方向相反又變慢，自己+2金幣！'
+      },
+      {
+        id: 'qingqing', num: 7, name: '晴晴', title: '烈陽龍騎士',
+        colorHex: 0xea580c, accentHex: 0xfef08a, badgeColor: '#fb923c',
+        traitText: '極速猛攻 • 正面突破',
+        stats: { speed: 5, accel: 3, drift: 4 },
+        maxSpeedMult: 1.05, accelMult: 0.98, driftChargeMult: 1.02, offroadMult: 0.66,
+        skillId: 'dragonFlame', skillName: '龍焰吐息', skillIcon: '🐲', skillCooldown: 17,
+        skillDesc: '向前噴火 1.8 秒並加速，前方扇形內的對手全被擊飛！'
+      },
+      {
+        id: 'yuyu', num: 8, name: '宇宇', title: '機關工匠',
+        colorHex: 0x475569, accentHex: 0xf59e0b, badgeColor: '#94a3b8',
+        traitText: '越野最強 • 攻守兼備',
+        stats: { speed: 4, accel: 4, drift: 3 },
+        maxSpeedMult: 1.02, accelMult: 1.0, driftChargeMult: 1.0, offroadMult: 0.86,
+        skillId: 'gearGuard', skillName: '齒輪守護', skillIcon: '⚙️', skillCooldown: 18,
+        skillDesc: '三顆齒輪環繞 6 秒：打掉飛彈、撞飛對手、順便吸金幣！'
       }
     ];
 
@@ -794,7 +900,7 @@
     const portraitLoadingState = {};
 
     /**
-     * 離線版：以 Canvas 在本機即時繪製 4 位主角 Q 版頭像（不需網路、不需任何 API 金鑰）
+     * 離線版：以 Canvas 在本機即時繪製主角 Q 版頭像（不需網路、不需任何 API 金鑰）
      * variant 不同時會換背景圖紋與表情，讓「重新繪製」按鈕仍然有趣
      */
     function drawLocalPortrait(charCfg, variant = 0) {
@@ -864,7 +970,7 @@
       g.fill();
 
       // 瀏海
-      const hairColor = { shieldCharge: '#5b3a1e', arcaneTwin: '#f472b6', titanQuake: '#2b1d18', windStep: '#a16207' }[charCfg.skillId] || '#3f2a1a';
+      const hairColor = { shieldCharge: '#5b3a1e', arcaneTwin: '#f472b6', titanQuake: '#2b1d18', windStep: '#a16207', frostTrail: '#bae6fd', danceSong: '#7c2d12', dragonFlame: '#b45309', gearGuard: '#334155' }[charCfg.skillId] || '#3f2a1a';
       g.fillStyle = hairColor;
       g.beginPath();
       g.arc(cx, cy - 8, r + 2, Math.PI * 1.05, Math.PI * 1.95);
@@ -977,6 +1083,82 @@
         g.beginPath(); g.ellipse(cx, cy + r + 6, r - 4, 14, 0, 0, Math.PI * 2); g.fill();
       }
 
+      else if (charCfg.skillId === 'frostTrail') {
+        // 冰晶頭冠
+        g.fillStyle = '#7dd3fc';
+        [[-44, 34], [-22, 56], [0, 76], [22, 56], [44, 34]].forEach(([dx, h]) => {
+          const by = cy - 40 + Math.abs(dx) * 0.35;
+          g.beginPath();
+          g.moveTo(cx + dx - 12, by); g.lineTo(cx + dx, by - h); g.lineTo(cx + dx + 12, by);
+          g.closePath(); g.fill();
+        });
+        g.fillStyle = '#f0f9ff';
+        [[-22, 34], [0, 52], [22, 34]].forEach(([dx, h]) => {
+          const by = cy - 40 + Math.abs(dx) * 0.35;
+          g.beginPath();
+          g.moveTo(cx + dx - 5, by); g.lineTo(cx + dx, by - h); g.lineTo(cx + dx + 2, by);
+          g.closePath(); g.fill();
+        });
+        g.strokeStyle = '#e0f2fe'; g.lineWidth = 11; g.lineCap = 'round';
+        g.beginPath(); g.arc(cx, cy, r + 1, Math.PI * 1.17, Math.PI * 1.83); g.stroke();
+      } else if (charCfg.skillId === 'danceSong') {
+        // 羽毛貝雷帽
+        g.fillStyle = main;
+        g.beginPath(); g.ellipse(cx - 8, cy - 52, r + 14, 32, -0.16, 0, Math.PI * 2); g.fill();
+        g.fillStyle = accent;
+        g.beginPath(); g.ellipse(cx, cy - 32, r + 4, 10, -0.05, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#4ade80';
+        g.beginPath();
+        g.moveTo(cx + 34, cy - 44);
+        g.quadraticCurveTo(cx + 44, cy - 112, cx + 92, cy - 118);
+        g.quadraticCurveTo(cx + 82, cy - 62, cx + 44, cy - 40);
+        g.closePath(); g.fill();
+        g.fillStyle = '#ffffff';
+        g.font = '900 40px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText('♪', 40, 104); g.fillText('♫', S - 30, 142);
+      } else if (charCfg.skillId === 'dragonFlame') {
+        // 龍頭盔：雙角、龍眼與尖牙
+        g.fillStyle = '#fef3c7';
+        [-1, 1].forEach(side => {
+          g.beginPath();
+          g.moveTo(cx + side * 26, cy - 58);
+          g.quadraticCurveTo(cx + side * 38, cy - 108, cx + side * 80, cy - 122);
+          g.quadraticCurveTo(cx + side * 62, cy - 84, cx + side * 54, cy - 42);
+          g.closePath(); g.fill();
+        });
+        g.fillStyle = main;
+        g.beginPath(); g.arc(cx, cy - 10, r + 10, Math.PI, 0); g.closePath(); g.fill();
+        g.fillStyle = '#c2410c';
+        for (let k = -2; k <= 2; k++) {
+          g.beginPath(); g.moveTo(cx + k * 15 - 8, cy - 74 + Math.abs(k) * 6); g.lineTo(cx + k * 15, cy - 98 + Math.abs(k) * 8); g.lineTo(cx + k * 15 + 8, cy - 74 + Math.abs(k) * 6); g.fill();
+        }
+        [-1, 1].forEach(side => {
+          g.fillStyle = '#fef08a';
+          g.beginPath(); g.ellipse(cx + side * 28, cy - 44, 12, 8, side * 0.35, 0, Math.PI * 2); g.fill();
+          g.fillStyle = '#1c1917';
+          g.fillRect(cx + side * 28 - 2, cy - 51, 4, 14);
+        });
+        g.fillStyle = '#ffffff';
+        for (let k = -3; k <= 3; k++) {
+          g.beginPath(); g.moveTo(cx + k * 18 - 7, cy - 12); g.lineTo(cx + k * 18, cy + 1); g.lineTo(cx + k * 18 + 7, cy - 12); g.fill();
+        }
+      } else if (charCfg.skillId === 'gearGuard') {
+        // 工匠安全帽與大齒輪、單片護目鏡
+        g.fillStyle = accent;
+        g.beginPath(); g.arc(cx, cy - 14, r + 6, Math.PI, 0); g.closePath(); g.fill();
+        g.beginPath(); g.roundRect(cx - r - 16, cy - 22, (r + 16) * 2, 12, 6); g.fill();
+        g.save();
+        g.translate(cx, cy - 58);
+        g.fillStyle = '#334155';
+        for (let k = 0; k < 8; k++) { g.rotate(Math.PI / 4); g.fillRect(-6, -30, 12, 14); }
+        g.beginPath(); g.arc(0, 0, 21, 0, Math.PI * 2); g.fill();
+        g.fillStyle = '#e2e8f0';
+        g.beginPath(); g.arc(0, 0, 9, 0, Math.PI * 2); g.fill();
+        g.restore();
+        g.strokeStyle = '#92400e'; g.lineWidth = 5;
+        g.beginPath(); g.arc(cx + 22, cy + 6, 17, 0, Math.PI * 2); g.stroke();
+      }
+
       // 編號徽章
       g.fillStyle = 'rgba(0,0,0,0.55)';
       g.beginPath(); g.arc(30, 30, 20, 0, Math.PI * 2); g.fill();
@@ -1002,6 +1184,101 @@
         return null;
       }
     }
+
+    // ============================================================================
+    // 2.2 車輛升級與存檔
+    // ============================================================================
+    const MAX_UPGRADE = 5;
+    const UPGRADE_COSTS = [40, 80, 130, 190, 260];
+    const UPGRADES = [
+      { id: 'engine', name: '引擎', icon: '🔥', desc: '提高最高速度', effect: lv => `極速 +${(lv * 1.5).toFixed(1)}%` },
+      { id: 'turbo',  name: '渦輪', icon: '⚡', desc: '起步與加速更快', effect: lv => `加速 +${lv * 6}%` },
+      { id: 'tire',   name: '輪胎', icon: '🛞', desc: '轉向更靈活、甩尾集氣更快、越野減速更少', effect: lv => `操控 +${lv * 7}%` },
+      { id: 'armor',  name: '裝甲', icon: '🛡️', desc: '被擊中時打轉時間更短、掉的金幣更少', effect: lv => `打轉時間 -${lv * 9}%` }
+    ];
+    const RANK_REWARDS = [100, 75, 60, 45, 35, 28, 22, 18];
+    const FIRST_CLEAR_BONUS = 80;
+    const COIN_VALUE = 2;
+
+    const upgradeTotal = (lv) => UPGRADES.reduce((sum, u) => sum + (lv ? lv[u.id] : 0), 0);
+    const makeTune = (lv) => ({
+      speed: 1 + lv.engine * 0.015,
+      accel: 1 + lv.turbo * 0.06,
+      turn: 1 + lv.tire * 0.02,
+      drift: 1 + lv.tire * 0.07,
+      offroad: 1 + lv.tire * 0.03,
+      spin: 1 - lv.armor * 0.09,
+      coinLoss: 3 - Math.floor(lv.armor / 2)
+    });
+    const NO_UPGRADES = { engine: 0, turbo: 0, tire: 0, armor: 0 };
+
+    // 存檔：三個欄位自動存在瀏覽器，也能匯出成檔案搬到別台裝置
+    class SaveStore {
+      constructor() {
+        this.key = 'kart3d_save_v1';
+        this.available = true;
+        let raw = null;
+        try { raw = JSON.parse(localStorage.getItem(this.key)); } catch (e) {}
+        const src = raw && Array.isArray(raw.slots) ? raw : { active: 0, slots: [] };
+        this.slots = [0, 1, 2].map(i => SaveStore.clean(src.slots[i], i));
+        this.active = [0, 1, 2].includes(src.active) ? src.active : 0;
+        if (!raw) {
+          // 沿用舊版已發現的隱藏通道與速度設定
+          try {
+            this.slots[0].secrets = SaveStore.cleanSecrets(JSON.parse(localStorage.getItem('kart3d_secrets') || '[]'));
+            const sp = parseInt(localStorage.getItem('kart3d_game_speed'), 10);
+            if (sp >= 0 && sp <= 2) this.slots[0].speed = sp;
+          } catch (e) {}
+        }
+        this.save();
+      }
+
+      get data() { return this.slots[this.active]; }
+
+      save() {
+        try {
+          localStorage.setItem(this.key, JSON.stringify({ active: this.active, slots: this.slots }));
+          this.available = true;
+        } catch (e) { this.available = false; }
+      }
+
+      static cleanSecrets(list) {
+        if (!Array.isArray(list)) return [];
+        const valid = new Set();
+        for (const id in STAGE_SHORTCUTS) STAGE_SHORTCUTS[id].forEach((_, k) => valid.add(`${id}:${k}`));
+        return [...new Set(list)].filter(k => valid.has(k));
+      }
+
+      // 補齊缺漏欄位並限制數值範圍，壞掉或被改過的檔案也不會讓遊戲出錯
+      static clean(d, i = 0) {
+        const src = d && typeof d === 'object' ? d : {};
+        const int = (v, lo, hi, def) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, Math.floor(v))) : def);
+        const out = {
+          name: (typeof src.name === 'string' && src.name.trim()) ? src.name.trim().slice(0, 10) : `玩家 ${i + 1}`,
+          coins: int(src.coins, 0, 9999999, 0),
+          races: int(src.races, 0, 999999, 0),
+          wins: int(src.wins, 0, 999999, 0),
+          charId: CHARACTERS.some(c => c.id === src.charId) ? src.charId : CHARACTERS[0].id,
+          stageId: STAGES.some(st => st.id === src.stageId) ? src.stageId : STAGES[0].id,
+          speed: int(src.speed, 0, 2, 1),
+          upgrades: {},
+          records: {},
+          secrets: SaveStore.cleanSecrets(src.secrets)
+        };
+        CHARACTERS.forEach(c => {
+          const u = (src.upgrades && src.upgrades[c.id]) || {};
+          out.upgrades[c.id] = {};
+          UPGRADES.forEach(up => { out.upgrades[c.id][up.id] = int(u[up.id], 0, MAX_UPGRADE, 0); });
+        });
+        STAGES.forEach(st => {
+          const r = src.records && src.records[st.id];
+          if (r && r.time > 0 && Number.isFinite(r.time)) out.records[st.id] = { time: r.time, rank: int(r.rank, 1, 8, 8) };
+        });
+        return out;
+      }
+    }
+
+    const escapeHtml = (t) => String(t).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 
     // 遊戲速度三段設定（倍率套用於所有賽車、道具與 AI 的模擬時間）
     const GAME_SPEEDS = [
@@ -1645,10 +1922,13 @@
     }
 
     // ============================================================================
-    // 4. 3D 賽車與四位主角實體類別 (Kart)
+    // 4. 3D 賽車與主角實體類別 (Kart)
     // ============================================================================
     class Kart {
-      constructor(id, charCfg, isPlayer, startOffsetIdx) {
+      constructor(id, charCfg, isPlayer, startOffsetIdx, levels = NO_UPGRADES, aiBonus = 0) {
+        this.levels = levels;
+        this.tune = makeTune(levels);
+        this.tune.speed += aiBonus;
         this.id = id;
         this.charCfg = charCfg;
         this.name = charCfg.name;
@@ -1697,6 +1977,13 @@
         this.iceTimer = 0;
         this.waterTimer = 0;
         this.velAngle = this.angle;
+        this.frostTrailTimer = 0;
+        this.frostDrop = 0;
+        this.frostSafe = 0;
+        this.danceTimer = 0;
+        this.flameTimer = 0;
+        this.gearTimer = 0;
+        this.collected = 0;        // 本場撿到的金幣總數（完賽換成金庫金幣）
 
         this.cores = 0;
         this.item = null;
@@ -1848,6 +2135,33 @@
         this.magnetRing.position.y = 9;
         this.magnetRing.visible = false;
         this.mesh.add(this.iceMesh, this.magnetRing);
+        // 晴晴的龍焰與宇宇的守護齒輪
+        const flameConeGeo = new THREE.ConeGeometry(78, 210, 14, 1, true);
+        flameConeGeo.rotateZ(Math.PI / 2);
+        flameConeGeo.translate(128, 14, 0);
+        this.breathMesh = new THREE.Mesh(flameConeGeo, new THREE.MeshBasicMaterial({
+          color: 0xff7a1a, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false
+        }));
+        this.breathMesh.scale.y = 0.5;
+        this.breathMesh.visible = false;
+        this.gearGroup = new THREE.Group();
+        const gearMat = new THREE.MeshStandardMaterial({ color: 0xf59e0b, metalness: 0.6, roughness: 0.3, emissive: 0xb45309, emissiveIntensity: 0.5 });
+        for (let k = 0; k < 3; k++) {
+          const gear = new THREE.Group();
+          const a = k / 3 * Math.PI * 2;
+          gear.position.set(Math.cos(a) * 46, 13, Math.sin(a) * 46);
+          gear.add(new THREE.Mesh(new THREE.CylinderGeometry(9, 9, 5, 14), gearMat));
+          for (let t = 0; t < 4; t++) {
+            const tooth = new THREE.Mesh(new THREE.BoxGeometry(26, 5, 5), gearMat);
+            tooth.rotation.y = t * Math.PI / 4;
+            gear.add(tooth);
+          }
+          this.gearGroup.add(gear);
+        }
+        this.gearGroup.visible = false;
+        this.mesh.add(this.breathMesh, this.gearGroup);
+        this.applyUpgradeLook(bodyMat, accentMat, darkMat);
+
         this.ghostMats = [bodyMat, accentMat, darkMat];
         this.ghostApplied = false;
 
@@ -1868,6 +2182,71 @@
         this.portraitSprite.position.set(0, 42, 0);
         this.portraitSprite.scale.set(24, 24, 1);
         this.mesh.add(this.portraitSprite);
+      }
+
+      // 依升級等級改變車輛外觀，升級看得見
+      applyUpgradeLook(bodyMat, accentMat, darkMat) {
+        const lv = this.levels, total = upgradeTotal(lv);
+        if (!total) return;
+        const add = (geo, mat, x, y, z) => {
+          const m = new THREE.Mesh(geo, mat);
+          m.position.set(x, y, z);
+          this.mesh.add(m);
+          return m;
+        };
+        const metal = new THREE.MeshStandardMaterial({ color: 0xe5e7eb, metalness: 0.8, roughness: 0.25 });
+        const gold = new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.75, roughness: 0.22, emissive: 0xb45309, emissiveIntensity: 0.4 });
+        if (lv.engine > 0) {
+          // 引擎：車尾渦輪噴口隨等級變大
+          const r = 2.6 + lv.engine * 0.55;
+          [-7.5, 7.5].forEach(z => {
+            const geo = new THREE.CylinderGeometry(r, r * 0.75, 11, 12);
+            geo.rotateZ(Math.PI / 2);
+            add(geo, lv.engine >= 4 ? gold : metal, -14, 13.5, z);
+          });
+        }
+        if (lv.turbo > 0) add(new THREE.BoxGeometry(9, 2.5 + lv.turbo * 0.8, 7), lv.turbo >= 4 ? gold : metal, 9, 12, 0); // 渦輪進氣口
+        if (lv.tire > 0) {
+          const rim = lv.tire >= 4 ? gold : metal;
+          this.wheels.forEach(w => { w.scale.set(1 + lv.tire * 0.03, 1 + lv.tire * 0.03, 1 + lv.tire * 0.12); w.children[1].material = rim; });
+        }
+        if (lv.armor > 0) {
+          [-1, 1].forEach(side => add(new THREE.BoxGeometry(10 + lv.armor * 2, 3 + lv.armor * 0.8, 2.4), lv.armor >= 4 ? gold : metal, 0, 9, side * 11.2));
+        }
+        if (total >= 10) {
+          // 改裝 10 級以上：車底霓虹燈
+          const gc = document.createElement('canvas');
+          gc.width = gc.height = 64;
+          const gg = gc.getContext('2d');
+          const grad = gg.createRadialGradient(32, 32, 6, 32, 32, 32);
+          grad.addColorStop(0, 'rgba(255,255,255,1)');
+          grad.addColorStop(1, 'rgba(255,255,255,0)');
+          gg.fillStyle = grad;
+          gg.fillRect(0, 0, 64, 64);
+          const glow = add(new THREE.PlaneGeometry(92, 66), new THREE.MeshBasicMaterial({
+            color: this.colorHex, map: new THREE.CanvasTexture(gc), transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending
+          }), 0, 1.6, 0);
+          glow.rotation.x = -Math.PI / 2;
+        }
+        if (total >= UPGRADES.length * MAX_UPGRADE) {
+          // 全滿：黃金皇冠
+          add(new THREE.CylinderGeometry(6, 5, 3, 10), gold, -1, 26, 0);
+          for (let k = 0; k < 5; k++) {
+            const a = k / 5 * Math.PI * 2;
+            add(new THREE.ConeGeometry(1.6, 5, 5), gold, -1 + Math.cos(a) * 5, 29.5, Math.sin(a) * 5);
+          }
+        }
+      }
+
+      // 釋放顯示卡資源（重建車隊時使用）
+      dispose() {
+        this.mesh.traverse(o => {
+          if (o.geometry && !o.isSprite) o.geometry.dispose();
+          if (o.material) {
+            if (o.material.map) o.material.map.dispose();
+            o.material.dispose();
+          }
+        });
       }
 
       // 繪製車頂浮空徽章紋理（支援 BananaNL 角色圖片或預設圖示）
@@ -1944,7 +2323,7 @@
         const len = track.points.length;
         const row = Math.floor(this.startOffsetIdx / 2);
         const col = this.startOffsetIdx % 2;
-        const gridIdx = (len - 5 - row * 4 + len) % len;
+        const gridIdx = (len - 5 - row * 3 + len) % len;
 
         const pt = track.points[gridIdx];
         const nm = track.normals[gridIdx];
@@ -1991,6 +2370,13 @@
         this.iceTimer = 0;
         this.waterTimer = 0;
         this.velAngle = this.angle;
+        this.frostTrailTimer = 0;
+        this.frostDrop = 0;
+        this.frostSafe = 0;
+        this.danceTimer = 0;
+        this.flameTimer = 0;
+        this.gearTimer = 0;
+        this.collected = 0;        // 本場撿到的金幣總數（完賽換成金庫金幣）
 
         this.cores = 0;
         this.item = null;
@@ -2009,6 +2395,20 @@
         this.mesh.position.set(this.x, hop, this.z);
         this.iceMesh.visible = this.frozenTimer > 0;
         this.magnetRing.visible = this.magnetTimer > 0;
+        this.breathMesh.visible = this.flameTimer > 0;
+        if (this.flameTimer > 0) {
+          this.breathMesh.scale.x = 0.82 + Math.random() * 0.24;
+          this.breathMesh.material.color.setHex(Math.random() < 0.5 ? 0xff7a1a : 0xffb52e);
+        }
+        this.gearGroup.visible = this.gearTimer > 0;
+        if (this.gearTimer > 0) {
+          this.gearGroup.rotation.y += dt * 6;
+          this.gearGroup.children.forEach(gr => { gr.rotation.y -= dt * 9; });
+        }
+        if (this.danceTimer > 0) {
+          this.mesh.position.y += Math.abs(Math.sin(this.danceTimer * 11)) * 9;
+          this.mesh.rotation.y += Math.sin(this.danceTimer * 9) * 0.35;
+        }
         if (this.magnetTimer > 0) this.magnetRing.rotation.z -= dt * 5;
         const ghostNow = this.ghostTimer > 0;
         if (ghostNow !== this.ghostApplied) {
@@ -2024,7 +2424,7 @@
         if (this.invincibleTimer > 0) {
           this.mesh.visible = Math.floor(this.invincibleTimer * 16) % 2 === 0;
         } else {
-          this.mesh.visible = true;
+          this.mesh.visible = !this.hiddenInGarage;
         }
 
         if (this.wheels) {
@@ -2063,13 +2463,14 @@
           return false;
         }
 
-        this.spinTimer = 1.15;
+        this.spinTimer = 1.15 * this.tune.spin;
+        this.spinRate = Math.PI * 2 * Math.max(1, Math.round(11 * this.spinTimer / (Math.PI * 2))) / this.spinTimer; // 轉整數圈，結束時車頭回正
         this.invincibleTimer = 2.5;
         this.speed *= 0.25;
         this.isDrifting = false;
         this.driftCharge = 0;
         this.driftTier = 0;
-        this.cores = Math.max(0, this.cores - 3);
+        this.cores = Math.max(0, this.cores - this.tune.coinLoss);
 
         game.spawnBurst(this.x, 14, this.z, 0xfb7185, 24);
         if (this.isPlayer) {
@@ -2125,7 +2526,10 @@
         this.overlayCanvas = document.getElementById('overlayCanvas');
         this.oCtx = this.overlayCanvas.getContext('2d');
 
-        this.selectedStageIdx = 0; // 預設 1. 繁華大都市，可隨時切換至原始森林、未來城市或皇家古堡
+        this.store = new SaveStore();
+        this.garageOpen = false;
+        this.pendingImport = null;
+        this.selectedStageIdx = STAGES.findIndex(st => st.id === this.store.data.stageId);
         this.track = new Track(STAGES[this.selectedStageIdx]);
         this.karts = [];
         this.projectiles = [];
@@ -2134,16 +2538,11 @@
         this.torchFlames = []; // 古堡火把與火焰動畫陣列
         this.floatingProps = []; // 未來城市光環 / 森林螢火蟲 / 都市霓虹動畫陣列
 
-        this.selectedCharIdx = 0; // 預設選擇 1. 維維
-        this.foundSecrets = new Set(); // 玩家已發現的隱藏通道
+        this.selectedCharIdx = CHARACTERS.findIndex(c => c.id === this.store.data.charId);
+        this.foundSecrets = new Set(this.store.data.secrets); // 玩家已發現的隱藏通道
         this.secretWalls = [];
         this.secretRings = [];
-        try { this.foundSecrets = new Set(JSON.parse(localStorage.getItem('kart3d_secrets') || '[]')); } catch (e) {}
-        this.gameSpeedIdx = 1;
-        try {
-          const saved = parseInt(localStorage.getItem('kart3d_game_speed'), 10);
-          if (saved >= 0 && saved < GAME_SPEEDS.length) this.gameSpeedIdx = saved;
-        } catch (e) {}
+        this.gameSpeedIdx = this.store.data.speed;
         this.state = 'MENU';
         this.countdownVal = 3;
         this.countdownTimer = 0;
@@ -2206,6 +2605,10 @@
           finishTitle: document.getElementById('finish-title'),
           finishTime: document.getElementById('finish-time'),
           finishStandings: document.getElementById('finish-standings'),
+          finishReward: document.getElementById('finish-reward'),
+          charDetail: document.getElementById('char-detail'),
+          garageOverlay: document.getElementById('garage-overlay'),
+          saveOverlay: document.getElementById('save-overlay'),
           installOverlay: document.getElementById('install-overlay'),
           installDeviceStatus: document.getElementById('install-device-status'),
           installPreviewIcon: document.getElementById('install-app-preview-icon'),
@@ -2232,11 +2635,12 @@
         this.initKarts();
         this.initPWA();
         this.setGameSpeed(this.gameSpeedIdx, true);
+        this.refreshWallet();
         this.updateControlModeUI();
         this.bindEvents();
         this.resize();
 
-        // 啟動 BananaNL 並行建構 4 位主角立繪
+        // 啟動 BananaNL 繪製主角頭像
         this.generateAllPortraits();
       }
 
@@ -2401,6 +2805,10 @@
           if (finishOv) finishOv.classList.add('hidden');
           const helpOv = clone.querySelector('#help-overlay');
           if (helpOv) helpOv.classList.add('hidden');
+          ['#garage-overlay', '#save-overlay'].forEach(sel => {
+            const el = clone.querySelector(sel);
+            if (el) el.classList.add('hidden');
+          });
 
           const htmlContent = '<!DOCTYPE html>\n' + clone.outerHTML;
           const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
@@ -2423,7 +2831,8 @@
         this.gameSpeedIdx = Math.max(0, Math.min(GAME_SPEEDS.length - 1, idx));
         const sp = GAME_SPEEDS[this.gameSpeedIdx];
         this.gameSpeed = sp.mult;
-        try { localStorage.setItem('kart3d_game_speed', String(this.gameSpeedIdx)); } catch (e) {}
+        this.store.data.speed = this.gameSpeedIdx;
+        this.store.save();
         const btn = document.getElementById('btn-game-speed');
         if (btn) btn.textContent = `${sp.icon} 速度: ${sp.label}`;
         const startLbl = document.getElementById('start-selected-speed');
@@ -2477,6 +2886,7 @@
         if (!this.ui.stageGrid) return;
         this.ui.stageGrid.innerHTML = STAGES.map((st, idx) => {
           const isSel = idx === this.selectedStageIdx;
+          const rec = this.store.data.records[st.id];
           const total = STAGE_SHORTCUTS[st.id].length;
           const found = STAGE_SHORTCUTS[st.id].filter((_, k) => this.foundSecrets.has(`${st.id}:${k}`)).length;
           return `
@@ -2490,7 +2900,9 @@
               </div>
               <div class="text-[10px] text-amber-200/80 leading-snug truncate">${st.subtitle}</div>
               <div class="flex items-center justify-between gap-1 text-[10px] font-bold">
-                <span class="text-amber-200/75">${st.difficulty}</span>
+                <span class="text-amber-200/75 truncate">${rec
+                  ? `<span class="text-yellow-300">${['🥇', '🥈', '🥉'][rec.rank - 1] || `第 ${rec.rank} 名`} ${this.formatTime(rec.time)}</span>`
+                  : st.difficulty}</span>
                 <span class="${found === total ? 'text-emerald-300' : 'text-yellow-300'}">🗝️ ${found}/${total}</span>
               </div>
             </div>
@@ -2516,6 +2928,8 @@
       selectStage(stageIdx) {
         if (stageIdx < 0 || stageIdx >= STAGES.length) return;
         this.selectedStageIdx = stageIdx;
+        this.store.data.stageId = STAGES[stageIdx].id;
+        this.store.save();
         sfx.playCorePickup();
         this.track = new Track(STAGES[this.selectedStageIdx]);
         this.build3DEnvironment();
@@ -2525,7 +2939,7 @@
         this.showToast(`${st.icon} 已切換賽道：【${st.label}】`);
       }
 
-      // 建構 4 位主角選擇卡片介面
+      // 建構主角選擇介面
       renderCharacterSelectionUI() {
         if (!this.ui.charGrid) return;
         const makeBars = (val) => '★'.repeat(val) + '☆'.repeat(5 - val);
@@ -2554,47 +2968,319 @@
           }
 
           return `
-            <div data-char-idx="${idx}" class="char-card ${isSel ? 'selected' : ''} rounded-2xl p-2 sm:p-2.5 flex flex-col gap-1.5">
-              <div class="flex items-center gap-2">
-                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl overflow-hidden border-2 shrink-0 bg-stone-950" style="border-color:${c.badgeColor}">
-                  ${avatarHtml}
-                </div>
-                <div class="min-w-0 flex-1">
-                  <div class="flex items-center justify-between gap-1">
-                    <span class="text-sm sm:text-base font-black text-amber-100 truncate">${c.num}. ${c.name}</span>
-                    ${isSel ? '<span class="px-1.5 py-0.5 rounded bg-yellow-400 text-stone-950 text-[9px] font-black shrink-0">出戰</span>' : ''}
-                  </div>
-                  <div class="text-[11px] font-bold truncate" style="color:${c.badgeColor}">${c.title}</div>
-                  <div class="text-[10px] text-amber-200/75 truncate">${c.traitText}</div>
-                </div>
+            <div data-char-idx="${idx}" class="char-card ${isSel ? 'selected' : ''} rounded-2xl p-1.5 flex flex-col items-center gap-0.5 text-center">
+              <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-xl overflow-hidden border-2 shrink-0 bg-stone-950" style="border-color:${c.badgeColor}">
+                ${avatarHtml}
               </div>
-              <div class="text-[10px] bg-stone-950/75 rounded-xl px-2 py-1 border border-amber-900/40 text-amber-100/90 leading-snug">
-                <span class="font-black text-yellow-300">${c.skillIcon} ${c.skillName}：</span>${c.skillDesc}
-              </div>
-              <div class="grid grid-cols-3 gap-1 text-[9px] text-amber-200/80 font-bold">
-                <div>極速 <span class="text-yellow-300">${makeBars(c.stats.speed)}</span></div>
-                <div>加速 <span class="text-emerald-300">${makeBars(c.stats.accel)}</span></div>
-                <div>甩尾 <span class="text-sky-300">${makeBars(c.stats.drift)}</span></div>
-              </div>
+              <span class="text-sm font-black text-amber-100 leading-tight">${c.name}</span>
+              <span class="text-[10px] font-bold leading-tight truncate max-w-full" style="color:${c.badgeColor}">${c.title}</span>
             </div>
           `;
         }).join('');
 
+        const sel = CHARACTERS[this.selectedCharIdx];
+        const selLv = this.store.data.upgrades[sel.id];
+        this.ui.charDetail.innerHTML = `
+          <div class="rounded-2xl bg-stone-950/75 border border-amber-900/50 px-3 py-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-amber-100/90">
+            <span class="font-black text-yellow-300 text-sm">${sel.skillIcon} ${sel.skillName}</span>
+            <span class="flex-1 min-w-[220px]">${sel.skillDesc}</span>
+            <span class="flex flex-wrap gap-x-3 font-bold text-[11px]">
+              <span>極速 <span class="text-yellow-300">${makeBars(sel.stats.speed)}</span></span>
+              <span>加速 <span class="text-emerald-300">${makeBars(sel.stats.accel)}</span></span>
+              <span>甩尾 <span class="text-sky-300">${makeBars(sel.stats.drift)}</span></span>
+              <span class="text-orange-300">🔧 改裝 ${upgradeTotal(selLv)}/${UPGRADES.length * MAX_UPGRADE}</span>
+            </span>
+          </div>
+        `;
+
         if (this.ui.startSelectedName) {
-          this.ui.startSelectedName.textContent = CHARACTERS[this.selectedCharIdx].name;
+          this.ui.startSelectedName.textContent = sel.name;
         }
 
         this.ui.charGrid.querySelectorAll('.char-card').forEach(card => {
           card.addEventListener('click', () => {
             sfx.init();
-            this.selectedCharIdx = parseInt(card.getAttribute('data-char-idx'), 10);
             sfx.playCorePickup();
-            this.renderCharacterSelectionUI();
-            if (this.state === 'MENU') {
-              this.initKarts();
-            }
+            this.selectCharacter(parseInt(card.getAttribute('data-char-idx'), 10));
           });
         });
+      }
+
+      selectCharacter(idx) {
+        this.selectedCharIdx = idx;
+        this.store.data.charId = CHARACTERS[idx].id;
+        this.store.save();
+        this.renderCharacterSelectionUI();
+        if (this.state === 'MENU') this.initKarts();
+        if (this.garageOpen) this.renderGarage();
+      }
+
+      refreshWallet() {
+        const d = this.store.data;
+        document.getElementById('start-wallet').textContent = d.coins.toLocaleString();
+        document.getElementById('garage-wallet').textContent = d.coins.toLocaleString();
+        document.getElementById('start-save-name').textContent = d.name;
+      }
+
+      // ------------------------------------------------------------------------
+      // 車庫
+      // ------------------------------------------------------------------------
+      openGarage() {
+        sfx.init();
+        this.openCharSelect();
+        this.ui.startOverlay.classList.add('hidden');
+        this.ui.garageOverlay.classList.remove('hidden');
+        this.garageOpen = true;
+        this.initKarts();
+        this.renderGarage();
+        this.updateGarageView();
+        document.getElementById('canvas-wrapper').classList.add('garage-open');
+      }
+
+      closeGarage() {
+        this.garageOpen = false;
+        document.getElementById('canvas-wrapper').classList.remove('garage-open');
+        this.ui.garageOverlay.classList.add('hidden');
+        this.camera.clearViewOffset();
+        this.openCharSelect();
+        this.initKarts();
+      }
+
+      // 讓車子出現在面板沒有遮住的區域
+      updateGarageView() {
+        const wide = window.innerWidth >= 768 || (window.innerHeight <= 480 && window.innerWidth > window.innerHeight); // 面板在右側
+        const w = this.width || 1, h = this.height || 1;
+        this.camera.setViewOffset(w, h, wide ? w * 0.27 : 0, wide ? 0 : h * 0.31, w, h);
+      }
+
+      renderGarage() {
+        this.refreshWallet();
+        const d = this.store.data;
+        const c = CHARACTERS[this.selectedCharIdx];
+        const lv = d.upgrades[c.id];
+
+        const charsEl = document.getElementById('garage-chars');
+        charsEl.innerHTML = CHARACTERS.map((ch, idx) => `
+          <button data-garage-char="${idx}" class="rounded-xl p-0.5 border-2 bg-stone-950/75 ${idx === this.selectedCharIdx ? 'border-yellow-400' : 'border-stone-700'}">
+            <img src="${characterPortraits[ch.id] || ''}" alt="${ch.name}" class="w-full aspect-square rounded-lg object-cover" />
+            <span class="block text-[10px] font-black text-amber-100 leading-tight mt-0.5">${ch.name}</span>
+            <span class="block text-[9px] font-bold text-orange-300 leading-tight">${upgradeTotal(d.upgrades[ch.id])}/${UPGRADES.length * MAX_UPGRADE}</span>
+          </button>
+        `).join('');
+        charsEl.querySelectorAll('[data-garage-char]').forEach(btn => btn.addEventListener('click', () => {
+          sfx.playCorePickup();
+          this.selectCharacter(parseInt(btn.dataset.garageChar, 10));
+        }));
+
+        document.getElementById('garage-title').textContent = `${c.name}的賽車 • 改裝 ${upgradeTotal(lv)} / ${UPGRADES.length * MAX_UPGRADE} 級`;
+
+        const partsEl = document.getElementById('garage-parts');
+        partsEl.innerHTML = UPGRADES.map(u => {
+          const cur = lv[u.id], maxed = cur >= MAX_UPGRADE, cost = UPGRADE_COSTS[cur];
+          const pips = Array.from({ length: MAX_UPGRADE }, (_, k) =>
+            `<span class="h-2 flex-1 rounded-full ${k < cur ? 'bg-yellow-400' : 'bg-stone-700'}"></span>`).join('');
+          const label = maxed ? '已滿級' : (d.coins >= cost ? `🪙 ${cost}` : `還差 ${cost - d.coins}`);
+          return `
+            <div class="flex items-center gap-2.5 rounded-2xl bg-stone-800/75 border border-stone-700 p-2.5">
+              <span class="text-2xl leading-none">${u.icon}</span>
+              <div class="flex-1 min-w-0">
+                <div class="flex flex-wrap items-baseline gap-x-2">
+                  <span class="font-black text-amber-100">${u.name}</span>
+                  <span class="text-[11px] text-amber-200/75">${u.desc}</span>
+                </div>
+                <div class="flex gap-1 my-1">${pips}</div>
+                <div class="text-[11px] font-bold text-emerald-300">${u.effect(cur)}${maxed ? '' : ` <span class="text-yellow-300">→ ${u.effect(cur + 1)}</span>`}</div>
+              </div>
+              <button data-upgrade="${u.id}" ${maxed || d.coins < cost ? 'disabled' : ''} class="game-btn shrink-0 w-24 py-2.5 rounded-xl text-sm font-black text-white disabled:opacity-45 disabled:cursor-not-allowed">${label}</button>
+            </div>
+          `;
+        }).join('');
+        partsEl.querySelectorAll('[data-upgrade]').forEach(btn => btn.addEventListener('click', () => this.buyUpgrade(btn.dataset.upgrade)));
+      }
+
+      buyUpgrade(partId) {
+        const d = this.store.data;
+        const c = CHARACTERS[this.selectedCharIdx];
+        const lv = d.upgrades[c.id];
+        const cost = UPGRADE_COSTS[lv[partId]];
+        if (lv[partId] >= MAX_UPGRADE || d.coins < cost) return false;
+        d.coins -= cost;
+        lv[partId]++;
+        this.store.save();
+        this.initKarts();
+        this.renderGarage();
+        sfx.playItemReady();
+        this.spawnBurst(this.player.x, 18, this.player.z, 0xfacc15, 26);
+        return true;
+      }
+
+      // 完賽獎勵：名次獎金 + 途中撿到的金幣 + 首次過關獎金（第一次在該賽道拿到前三名）
+      grantRaceReward() {
+        const d = this.store.data;
+        const p = this.player;
+        const stageId = STAGES[this.selectedStageIdx].id;
+        const prev = d.records[stageId];
+        const firstClear = p.rank <= 3 && !(prev && prev.rank <= 3);
+        const newBest = !prev || p.finishTime < prev.time;
+        const lines = [
+          [`第 ${p.rank} 名獎金`, RANK_REWARDS[p.rank - 1] || RANK_REWARDS[RANK_REWARDS.length - 1]],
+          [`撿到 ${p.collected} 枚金幣`, p.collected * COIN_VALUE]
+        ];
+        if (firstClear) lines.push(['🎉 首次過關（前三名）', FIRST_CLEAR_BONUS]);
+        const total = lines.reduce((sum, l) => sum + l[1], 0);
+
+        d.coins += total;
+        d.races++;
+        if (p.rank === 1) d.wins++;
+        d.records[stageId] = {
+          time: newBest ? p.finishTime : prev.time,
+          rank: prev ? Math.min(prev.rank, p.rank) : p.rank
+        };
+        this.store.save();
+        this.refreshWallet();
+
+        this.ui.finishReward.innerHTML = `
+          <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-amber-100">
+            ${lines.map(l => `<span>${l[0]} <strong class="text-yellow-300">+${l[1]}</strong></span>`).join('')}
+          </div>
+          <div class="mt-1 font-black text-yellow-200 text-base">🪙 獲得 ${total} 枚金幣，目前共 ${d.coins.toLocaleString()} 枚</div>
+          ${newBest && prev ? '<div class="text-xs font-bold text-emerald-300">⏱️ 刷新個人最佳時間！</div>' : ''}
+        `;
+        return total;
+      }
+
+      // ------------------------------------------------------------------------
+      // 存檔管理
+      // ------------------------------------------------------------------------
+      openSaves() {
+        sfx.init();
+        this.pendingImport = null;
+        this.ui.saveOverlay.classList.remove('hidden');
+        this.renderSaves();
+      }
+
+      closeSaves() {
+        this.ui.saveOverlay.classList.add('hidden');
+        this.refreshWallet();
+      }
+
+      renderSaves() {
+        const totalSecrets = Object.values(STAGE_SHORTCUTS).reduce((n, l) => n + l.length, 0);
+        document.getElementById('save-status').textContent = this.store.available
+          ? '✅ 自動存檔中：每次完賽、升級或發現隱藏通道都會立刻存好。'
+          : '⚠️ 這個瀏覽器不允許存檔（可能是無痕模式），關掉就會消失，請用「匯出」保存。';
+
+        const el = document.getElementById('save-slots');
+        el.innerHTML = this.store.slots.map((d, i) => {
+          const active = i === this.store.active;
+          const parts = CHARACTERS.reduce((n, c) => n + upgradeTotal(d.upgrades[c.id]), 0);
+          return `
+            <div class="rounded-2xl p-3 border-2 ${active ? 'border-sky-400/70 bg-sky-500/10' : 'border-stone-700 bg-stone-800/70'}">
+              <div class="flex items-center gap-2">
+                <input data-slot-name="${i}" maxlength="10" value="${escapeHtml(d.name)}" aria-label="存檔名稱" class="flex-1 min-w-0 bg-stone-950/70 border border-stone-700 rounded-lg px-2 py-1.5 text-sm font-black text-amber-100" style="user-select:text;-webkit-user-select:text" />
+                ${active
+                  ? '<span class="px-3 py-1.5 rounded-xl bg-sky-500/30 text-sky-100 text-xs font-black shrink-0">使用中</span>'
+                  : `<button data-slot-use="${i}" class="game-btn px-3 py-1.5 rounded-xl text-xs font-black text-white shrink-0">使用</button>`}
+                <button data-slot-clear="${i}" class="game-btn-secondary px-2.5 py-1.5 rounded-xl text-xs font-bold text-rose-200 shrink-0">清除</button>
+              </div>
+              <div class="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-amber-200/85 font-bold">
+                <span>🪙 ${d.coins.toLocaleString()}</span><span>🏁 ${d.races} 場</span><span>🏆 ${d.wins} 勝</span><span>🔧 改裝 ${parts} 級</span><span>🗝️ ${d.secrets.length}/${totalSecrets}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        el.querySelectorAll('[data-slot-name]').forEach(inp => inp.addEventListener('change', () => {
+          const i = parseInt(inp.dataset.slotName, 10);
+          this.store.slots[i].name = inp.value.trim().slice(0, 10) || `玩家 ${i + 1}`;
+          inp.value = this.store.slots[i].name;
+          this.store.save();
+          this.refreshWallet();
+        }));
+        el.querySelectorAll('[data-slot-use]').forEach(btn => btn.addEventListener('click', () => {
+          this.store.active = parseInt(btn.dataset.slotUse, 10);
+          this.store.save();
+          this.applySave();
+          this.renderSaves();
+          this.showToast(`💾 切換到【${this.store.data.name}】的存檔`);
+        }));
+        el.querySelectorAll('[data-slot-clear]').forEach(btn => btn.addEventListener('click', () => {
+          // 需要按兩次才會真的清除
+          if (!btn.dataset.armed) {
+            btn.dataset.armed = '1';
+            btn.textContent = '確定清除？';
+            setTimeout(() => { delete btn.dataset.armed; btn.textContent = '清除'; }, 3500);
+            return;
+          }
+          const i = parseInt(btn.dataset.slotClear, 10);
+          this.store.slots[i] = SaveStore.clean(null, i);
+          this.store.save();
+          if (i === this.store.active) this.applySave();
+          this.renderSaves();
+        }));
+
+        const box = document.getElementById('save-import-confirm');
+        box.classList.toggle('hidden', !this.pendingImport);
+        if (this.pendingImport) {
+          const n = this.pendingImport;
+          box.innerHTML = `
+            <div class="mb-2">要用匯入的【${escapeHtml(n.name)}】（🪙 ${n.coins.toLocaleString()}、${n.races} 場）覆蓋目前的【${escapeHtml(this.store.data.name)}】嗎？</div>
+            <div class="flex gap-2">
+              <button id="btn-import-yes" class="game-btn flex-1 py-2 rounded-xl font-black text-white">覆蓋並使用</button>
+              <button id="btn-import-no" class="game-btn-secondary flex-1 py-2 rounded-xl font-bold text-amber-100">取消</button>
+            </div>`;
+          document.getElementById('btn-import-yes').addEventListener('click', () => {
+            this.store.slots[this.store.active] = n;
+            this.store.save();
+            this.pendingImport = null;
+            this.applySave();
+            this.renderSaves();
+            this.showToast('💾 存檔匯入完成！');
+          });
+          document.getElementById('btn-import-no').addEventListener('click', () => {
+            this.pendingImport = null;
+            this.renderSaves();
+          });
+        }
+      }
+
+      // 將目前存檔套用到選單、賽道與車隊
+      applySave() {
+        const d = this.store.data;
+        this.foundSecrets = new Set(d.secrets);
+        this.selectedCharIdx = CHARACTERS.findIndex(c => c.id === d.charId);
+        this.setGameSpeed(d.speed, true);
+        const stageIdx = STAGES.findIndex(st => st.id === d.stageId);
+        if (stageIdx !== this.selectedStageIdx) this.selectStage(stageIdx);
+        this.renderStageSelectionUI();
+        this.renderCharacterSelectionUI();
+        this.initKarts();
+        this.refreshWallet();
+      }
+
+      exportSave() {
+        const d = this.store.data;
+        const blob = new Blob([JSON.stringify({ game: 'super-kart-3d', version: 1, save: d }, null, 1)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `超能卡丁車存檔_${d.name.replace(/[\\/:*?"<>|]/g, '_')}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        this.showToast('⬇️ 存檔已匯出');
+      }
+
+      async importSaveFile(file) {
+        try {
+          const json = JSON.parse(await file.text());
+          if (!json || json.game !== 'super-kart-3d' || !json.save) throw new Error('格式不符');
+          this.pendingImport = SaveStore.clean(json.save, this.store.active);
+          this.renderSaves();
+        } catch (e) {
+          this.showToast('⚠️ 這不是超能卡丁車的存檔檔案');
+        }
       }
 
       // 同步左上角 HUD 的主角名稱、頭像與專屬技能資訊
@@ -2613,7 +3299,7 @@
         }
       }
 
-      // 並行呼叫 BananaNL 生成四位主角立繪並同步至 UI 與 3D 頭頂徽章
+      // 並行呼叫 BananaNL 生成主角頭像並同步至 UI 與 3D 頭頂徽章
       generateAllPortraits(forceRegen = false) {
         CHARACTERS.forEach(charCfg => {
           if (!forceRegen && characterPortraits[charCfg.id]) return;
@@ -2659,6 +3345,10 @@
         // 所有主題關卡 3D 物件皆放置於此群組，切換關卡時可乾淨清空重建
         this.envGroup = new THREE.Group();
         this.scene.add(this.envGroup);
+
+        // 冰霜足跡共用的幾何體與材質
+        this.frostGeo = new THREE.CylinderGeometry(26, 28, 2, 7);
+        this.frostMat = new THREE.MeshBasicMaterial({ color: 0xbdf0ff, transparent: true, opacity: 0.6 });
       }
 
       // 依關卡主題程式化生成專屬路面紋理
@@ -3055,6 +3745,26 @@
         return tex;
       }
 
+      // 道具泡泡裡的「?!」圖案
+      createItemMarkTexture(isGold) {
+        const c = document.createElement('canvas');
+        c.width = 128;
+        c.height = 128;
+        const g = c.getContext('2d');
+        g.font = '900 104px "Arial Black", Arial, sans-serif';
+        g.textAlign = 'center';
+        g.textBaseline = 'middle';
+        g.lineJoin = 'round';
+        g.lineWidth = 16;
+        g.strokeStyle = isGold ? '#7c2d12' : '#172554';
+        [['?', 45, '#ffffff'], ['!', 94, isGold ? '#fff7b0' : '#fde047']].forEach(([ch, x, color]) => {
+          g.strokeText(ch, x, 68);
+          g.fillStyle = color;
+          g.fillText(ch, x, 68);
+        });
+        return new THREE.CanvasTexture(c);
+      }
+
       createCheckerTexture() {
         const c = document.createElement('canvas');
         c.width = 256;
@@ -3248,20 +3958,23 @@
           core.mesh = m;
         }
 
-        // 10. 道具箱 3D 物件
-        const boxGeo = new THREE.BoxGeometry(24, 24, 24);
-        const boxMatBlue = new THREE.MeshStandardMaterial({
-          color: 0x3b82f6, emissive: 0x1d4ed8, emissiveIntensity: 0.6, transparent: true, opacity: 0.85
+        // 10. 道具泡泡：透明圓球裡面有問號和驚嘆號（金色為雙倍泡泡）
+        const ballGeo = new THREE.SphereGeometry(17, 20, 14);
+        const ringGeo = new THREE.TorusGeometry(17.6, 1.3, 6, 28);
+        const makeBubble = (color, emissive) => ({
+          ball: new THREE.MeshStandardMaterial({ color, emissive, emissiveIntensity: 0.55, transparent: true, opacity: color === 0xfacc15 ? 0.68 : 0.42, roughness: 0.1, depthWrite: false }),
+          ring: new THREE.MeshBasicMaterial({ color: 0xfef3c7 }),
+          mark: new THREE.SpriteMaterial({ map: this.createItemMarkTexture(color === 0xfacc15), transparent: true })
         });
-        const boxMatGold = new THREE.MeshStandardMaterial({
-          color: 0xfacc15, emissive: 0xb45309, emissiveIntensity: 0.75, transparent: true, opacity: 0.9
-        });
-        const wireGeo = new THREE.EdgesGeometry(boxGeo);
-        const wireMat = new THREE.LineBasicMaterial({ color: 0xfef3c7 });
+        const blueBubble = makeBubble(0x3b82f6, 0x1d4ed8);
+        const goldBubble = makeBubble(0xfacc15, 0xd97706);
         for (const box of this.track.itemBoxes) {
-          const m = new THREE.Mesh(boxGeo, box.isDouble ? boxMatGold : boxMatBlue);
-          m.add(new THREE.LineSegments(wireGeo, wireMat));
-          m.position.set(box.x, 20, box.z);
+          const kit = box.isDouble ? goldBubble : blueBubble;
+          const m = new THREE.Mesh(ballGeo, kit.ball);
+          const mark = new THREE.Sprite(kit.mark);
+          mark.scale.set(27, 27, 1);
+          m.add(new THREE.Mesh(ringGeo, kit.ring), mark);
+          m.position.set(box.x, 22, box.z);
           this.envGroup.add(m);
           box.mesh = m;
         }
@@ -4181,10 +4894,12 @@
 
       // 依玩家選擇的主角初始化 4 台 3D 戰車（維維、嘉嘉、碩碩、威威）
       initKarts() {
-        this.karts.forEach(k => this.scene.remove(k.mesh));
+        this.karts.forEach(k => { this.scene.remove(k.mesh); k.dispose(); });
         this.karts = [];
+        const levels = this.store.data.upgrades[CHARACTERS[this.selectedCharIdx].id];
+        const aiBonus = upgradeTotal(levels) / (UPGRADES.length * MAX_UPGRADE) * 0.035; // 玩家改裝越多，對手稍微變強
 
-        // 玩家排在第一位起跑，其餘 3 位主角成為 AI 對手
+        // 玩家排在第一位起跑，其餘 7 位主角成為 AI 對手
         const orderedIndices = [this.selectedCharIdx];
         for (let i = 0; i < CHARACTERS.length; i++) {
           if (i !== this.selectedCharIdx) orderedIndices.push(i);
@@ -4192,9 +4907,10 @@
 
         orderedIndices.forEach((charIdx, gridPos) => {
           const isPlayer = gridPos === 0;
-          const kart = new Kart(gridPos, CHARACTERS[charIdx], isPlayer, gridPos);
+          const kart = new Kart(gridPos, CHARACTERS[charIdx], isPlayer, gridPos, isPlayer ? { ...levels } : NO_UPGRADES, isPlayer ? 0 : aiBonus);
           this.karts.push(kart);
           this.scene.add(kart.mesh);
+          if (this.garageOpen && !isPlayer) kart.hiddenInGarage = true;
         });
 
         this.player = this.karts[0];
@@ -4234,6 +4950,8 @@
 
       startRace() {
         sfx.init();
+        if (this.garageOpen) this.closeGarage();
+        this.ui.saveOverlay.classList.add('hidden');
         this.ui.startOverlay.classList.add('hidden');
         this.ui.finishOverlay.classList.add('hidden');
         this.initKarts();
@@ -4252,6 +4970,7 @@
         this.ui.startOverlay.classList.remove('hidden');
         this.renderStageSelectionUI();
         this.renderCharacterSelectionUI();
+        this.refreshWallet();
       }
 
       showCountdownText(txt) {
@@ -4280,6 +4999,7 @@
         this.camera.aspect = this.width / Math.max(1, this.height);
         this.camera.updateProjectionMatrix();
         this.renderer.setSize(this.width, this.height);
+        if (this.garageOpen) this.updateGarageView();
 
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
         this.overlayCanvas.width = Math.floor(this.width * dpr);
@@ -4293,6 +5013,7 @@
 
         // 鍵盤事件 (新增 E / L 鍵施放主角專屬必殺技)
         window.addEventListener('keydown', (e) => {
+          if (e.target && e.target.tagName === 'INPUT') return; // 正在輸入存檔名稱
           const code = e.code;
           if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
             e.preventDefault();
@@ -4430,12 +5151,21 @@
         });
 
         document.getElementById('btn-choose-char').addEventListener('click', () => this.openCharSelect());
+        document.getElementById('btn-open-garage').addEventListener('click', () => this.openGarage());
+        document.getElementById('btn-finish-garage').addEventListener('click', () => this.openGarage());
+        document.getElementById('btn-close-garage').addEventListener('click', () => this.closeGarage());
+        document.getElementById('btn-open-save').addEventListener('click', () => this.openSaves());
+        document.getElementById('btn-close-save').addEventListener('click', () => this.closeSaves());
+        document.getElementById('btn-save-export').addEventListener('click', () => this.exportSave());
+        const saveFile = document.getElementById('save-file');
+        document.getElementById('btn-save-import').addEventListener('click', () => { saveFile.value = ''; saveFile.click(); });
+        saveFile.addEventListener('change', () => { if (saveFile.files[0]) this.importSaveFile(saveFile.files[0]); });
         document.getElementById('btn-finish-char').addEventListener('click', () => this.openCharSelect());
         document.getElementById('btn-regen-portraits').addEventListener('click', () => {
           sfx.init();
           portraitVariant++;
           this.generateAllPortraits(true);
-          this.showToast('🎨 已重新繪製四位主角頭像！');
+          this.showToast('🎨 已重新繪製主角頭像！');
         });
 
         document.getElementById('btn-game-speed').addEventListener('click', () => {
@@ -4449,6 +5179,7 @@
           });
         });
         window.addEventListener('keydown', (e) => {
+          if (e.target && e.target.tagName === 'INPUT') return;
           if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
           const map = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 };
           if (e.code in map) this.setGameSpeed(map[e.code]);
@@ -4605,7 +5336,7 @@
         bindTap('touch-skill', () => { if (this.state === 'RACING') this.useCharacterSkill(this.player); });
       }
 
-      // 施放四位主角專屬主動技能
+      // 施放主角專屬主動技能
       useCharacterSkill(kart) {
         if (kart.finished || kart.skillCooldownTimer > 0) return;
         const c = kart.charCfg;
@@ -4686,6 +5417,99 @@
             this.spawnBurst(kart.x, 14, kart.z, 0x34d399, 26);
             break;
           }
+          case 'frostTrail': {
+            // 5. 安安：冰霜足跡 (加速並在身後鋪冰，後車壓到會被凍住)
+            kart.frostTrailTimer = 2.8;
+            kart.frostDrop = 0;
+            kart.applyBoost(1.6, 165, false, 2);
+            this.spawnBurst(kart.x, 14, kart.z, 0xbae6fd, 24);
+            break;
+          }
+          case 'danceSong': {
+            // 6. 樂樂：催眠舞曲 (附近對手方向相反並減速)
+            kart.cores = Math.min(10, kart.cores + 2);
+            kart.applyBoost(1.0, 130, false, 1);
+            this.spawnBurst(kart.x, 22, kart.z, 0xf472b6, 30);
+            let dancers = 0;
+            this.karts.forEach(other => {
+              if (other !== kart && !other.finished && Math.hypot(other.x - kart.x, other.z - kart.z) < 480) {
+                if (this.makeDance(other, 2.0)) dancers++;
+              }
+            });
+            if (kart.isPlayer) this.showToast(dancers ? `🎵 ${dancers} 位對手跟著跳起舞來！` : '🎵 附近沒有觀眾…自己加速跑！');
+            break;
+          }
+          case 'dragonFlame': {
+            // 7. 晴晴：龍焰吐息 (前方扇形持續噴火)
+            kart.flameTimer = 1.8;
+            kart.applyBoost(1.8, 175, false, 3);
+            break;
+          }
+          case 'gearGuard': {
+            // 8. 宇宇：齒輪守護 (環繞齒輪擋飛彈、撞對手、吸金幣)
+            kart.gearTimer = 6;
+            kart.applyBoost(0.9, 140, false, 1);
+            this.spawnBurst(kart.x, 14, kart.z, 0xf59e0b, 22);
+            break;
+          }
+        }
+      }
+
+      // 讓賽車跳舞：方向相反並減速，護盾、無敵與幽靈狀態可免疫
+      makeDance(kart, duration) {
+        if (kart.invincibleTimer > 0 || kart.ghostTimer > 0) return false;
+        if (kart.shieldTimer > 0) {
+          kart.shieldTimer = 0;
+          kart.invincibleTimer = 1.0;
+          if (kart.isPlayer) this.showToast('🛡️ 聖光結界擋下了催眠舞曲！');
+          return false;
+        }
+        kart.danceTimer = duration;
+        kart.isDrifting = false;
+        this.spawnBurst(kart.x, 24, kart.z, 0xf9a8d4, 10);
+        if (kart.isPlayer) {
+          sfx.playSkill();
+          this.showToast('🎵 被催眠舞曲影響，方向相反了！');
+        }
+        return true;
+      }
+
+      // 持續型專屬技能：冰霜足跡、龍焰吐息、齒輪守護
+      updateActiveSkills(kart, dt) {
+        if (kart.frostTrailTimer > 0) {
+          kart.frostDrop -= dt;
+          if (kart.frostDrop <= 0) {
+            kart.frostDrop = 0.13;
+            const mesh = new THREE.Mesh(this.frostGeo, this.frostMat);
+            const hx = kart.x - Math.cos(kart.angle) * 34, hz = kart.z - Math.sin(kart.angle) * 34;
+            mesh.position.set(hx, 1.6, hz);
+            this.scene.add(mesh);
+            this.hazards.push({ type: 'frost', owner: kart, x: hx, z: hz, radius: 26, life: 5, safeTimer: 5, mesh });
+          }
+        }
+        if (kart.flameTimer > 0) {
+          if (Math.random() < 0.6) {
+            const d = 50 + Math.random() * 160, a = kart.angle + (Math.random() - 0.5) * 0.6;
+            this.spawnBurst(kart.x + Math.cos(a) * d, 14, kart.z + Math.sin(a) * d, Math.random() < 0.5 ? 0xff7a1a : 0xfacc15, 1);
+          }
+          for (const other of this.karts) {
+            if (other === kart) continue;
+            const dx = other.x - kart.x, dz = other.z - kart.z, d = Math.hypot(dx, dz);
+            if (d > 245 || d < 1) continue;
+            const facing = (dx * Math.cos(kart.angle) + dz * Math.sin(kart.angle)) / d;
+            if (facing > 0.92) other.hit(this, `${kart.name}的龍焰吐息`);
+          }
+        }
+        if (kart.gearTimer > 0) {
+          for (const other of this.karts) {
+            if (other !== kart && Math.hypot(other.x - kart.x, other.z - kart.z) < 66) other.hit(this, `${kart.name}的守護齒輪`);
+          }
+          this.projectiles = this.projectiles.filter(pr => {
+            if (pr.owner === kart || Math.hypot(pr.x - kart.x, pr.z - kart.z) > 78) return true;
+            this.spawnBurst(pr.x, 14, pr.z, 0xf59e0b, 10);
+            if (pr.mesh) this.scene.remove(pr.mesh);
+            return false;
+          });
         }
       }
 
@@ -5058,7 +5882,7 @@
             box.mesh.visible = box.active;
             box.mesh.rotation.y = box.phase;
             box.mesh.rotation.x = box.phase * 0.6;
-            box.mesh.position.y = 20 + Math.sin(box.phase * 1.4) * 3.5;
+            box.mesh.position.y = 22 + Math.sin(box.phase * 1.4) * 3.5;
           }
         }
         for (const core of this.track.starCores) {
@@ -5077,11 +5901,13 @@
         if (this.state === 'MENU') {
           // 選單時繞著起跑線 3D 展示運鏡
           const t = performance.now() * 0.0004;
+          const dist = this.garageOpen ? 92 : 190;
           this.camera.position.set(
-            this.player.x + Math.cos(t) * 190,
-            78,
-            this.player.z + Math.sin(t) * 190
+            this.player.x + Math.cos(t) * dist,
+            this.garageOpen ? 40 : 78,
+            this.player.z + Math.sin(t) * dist
           );
+          if (this.garageOpen) this.updateParticles(dt);
           this.camera.lookAt(this.player.x, 14, this.player.z);
           return;
         }
@@ -5137,9 +5963,11 @@
           kart.windStepTimer -= dt;
           if (Math.random() < 0.45) this.spawnBurst(kart.x, 10, kart.z, 0x34d399, 1);
         }
-        for (const key of ['magnetTimer', 'ghostTimer', 'frozenTimer', 'airTimer', 'iceTimer', 'waterTimer']) {
+        for (const key of ['magnetTimer', 'ghostTimer', 'frozenTimer', 'airTimer', 'iceTimer', 'waterTimer',
+          'frostTrailTimer', 'frostSafe', 'danceTimer', 'flameTimer', 'gearTimer']) {
           if (kart[key] > 0) kart[key] = Math.max(0, kart[key] - dt);
         }
+        this.updateActiveSkills(kart, dt);
         if (kart.skillCooldownTimer > 0) kart.skillCooldownTimer = Math.max(0, kart.skillCooldownTimer - dt);
         if (kart.boostTimer > 0) {
           kart.boostTimer -= dt;
@@ -5180,8 +6008,8 @@
         kart.currentSteer = steer;
 
         if (kart.spinTimer > 0) {
+          kart.angle += Math.min(dt, kart.spinTimer) * (kart.spinRate || 11);
           kart.spinTimer -= dt;
-          kart.angle += dt * 11;
           kart.speed *= Math.pow(0.2, dt);
           accel = 0; steer = 0; wantDrift = false;
         }
@@ -5195,17 +6023,23 @@
         }
         if (kart.airTimer > 0) onRoad = true;
         if (kart.frozenTimer > 0) { steer *= 0.45; wantDrift = false; }
+        if (kart.danceTimer > 0) {
+          // 玩家是左右相反；電腦的自動修正若反向會整台掉頭，所以改成左右搖擺
+          steer = kart.isPlayer && !kart.finished ? -steer : Math.max(-1, Math.min(1, steer * 0.5 + Math.sin(kart.danceTimer * 11) * 0.8));
+          wantDrift = false;
+        }
 
-        // 套用四位主角個別數值特色
-        const baseMaxSpeed = 420 * kart.charCfg.maxSpeedMult * kart.aiSkill * (1 + kart.cores * 0.01);
+        // 套用主角個別數值特色
+        const baseMaxSpeed = 420 * kart.charCfg.maxSpeedMult * kart.tune.speed * kart.aiSkill * (1 + kart.cores * 0.01);
         let maxSpeed = baseMaxSpeed + kart.boostPower;
         if (!onRoad && kart.boostTimer <= 0 && kart.windStepTimer <= 0) {
-          maxSpeed *= kart.charCfg.offroadMult;
+          maxSpeed *= Math.min(1, kart.charCfg.offroadMult * kart.tune.offroad);
         }
         if (kart.waterTimer > 0 && kart.boostTimer <= 0 && kart.windStepTimer <= 0) maxSpeed *= 0.68;
         if (kart.frozenTimer > 0) maxSpeed *= 0.35;
+        if (kart.danceTimer > 0) maxSpeed *= 0.7;
 
-        const accelRate = (kart.invincibleTimer > 1.0 ? 440 : 350) * kart.charCfg.accelMult;
+        const accelRate = (kart.invincibleTimer > 1.0 ? 440 : 350) * kart.charCfg.accelMult * kart.tune.accel;
         if (accel > 0) kart.speed += accelRate * dt;
         else if (accel < 0) kart.speed -= 420 * dt;
         else kart.speed *= Math.pow(0.32, dt);
@@ -5226,7 +6060,7 @@
           } else {
             const driftTurn = (kart.driftDir * 1.15 + steer * 0.65) * 2.15;
             kart.angle += driftTurn * dt;
-            kart.driftCharge += dt * kart.charCfg.driftChargeMult * (steer === kart.driftDir ? 1.25 : 0.8);
+            kart.driftCharge += dt * kart.charCfg.driftChargeMult * kart.tune.drift * (steer === kart.driftDir ? 1.25 : 0.8);
 
             if (kart.driftCharge >= 2.2) kart.driftTier = 3;
             else if (kart.driftCharge >= 1.25) kart.driftTier = 2;
@@ -5257,7 +6091,7 @@
 
           if (kart.spinTimer <= 0) {
             const dirSign = kart.speed >= 0 ? 1 : -1;
-            kart.angle += steer * 2.85 * speedRatio * dirSign * dt;
+            kart.angle += steer * 2.85 * kart.tune.turn * speedRatio * dirSign * dt;
           }
         }
 
@@ -5306,11 +6140,12 @@
           }
         }
 
-        const coinReach = kart.magnetTimer > 0 ? kart.magnetRange : 30;
+        const coinReach = kart.magnetTimer > 0 ? kart.magnetRange : (kart.gearTimer > 0 ? 95 : 30);
         for (const core of this.track.starCores) {
           if (core.active && Math.hypot(kart.x - core.x, kart.z - core.z) < coinReach) {
             core.active = false;
             core.respawnTimer = 8.0;
+            kart.collected++;
             if (kart.cores < 10) {
               kart.cores++;
               if (kart.isPlayer) {
@@ -5386,7 +6221,8 @@
         const key = `${this.track.stageCfg.id}:${sc.index}`;
         if (!this.foundSecrets.has(key)) {
           this.foundSecrets.add(key);
-          try { localStorage.setItem('kart3d_secrets', JSON.stringify([...this.foundSecrets])); } catch (e) {}
+          this.store.data.secrets = [...this.foundSecrets];
+          this.store.save();
           kart.cores = Math.min(10, kart.cores + 5);
           sfx.playSecret();
           this.showToast(`🗝️ 發現隱藏通道【${sc.name}】！金幣 +5`);
@@ -5435,7 +6271,7 @@
           const key = `${kart.lap}:${sc.index}`;
           if (!kart.sc && kart.aiScKey !== key && kart.trackIdx >= sc.idxA - 12 && kart.trackIdx < sc.idxA) {
             kart.aiScKey = key;
-            kart.aiSc = Math.random() < [0.08, 0.16, 0.3, 0.42][Math.min(3, kart.rank - 1)] ? sc : null;
+            kart.aiSc = Math.random() < (0.08 + 0.34 * (kart.rank - 1) / Math.max(1, this.karts.length - 1)) ? sc : null;
           }
         }
         if (kart.aiSc && !kart.sc && kart.trackIdx > kart.aiSc.idxA + 18) kart.aiSc = null; // 錯過入口就放棄
@@ -5454,6 +6290,14 @@
         let diff = desiredAngle - kart.angle;
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
+
+        // 車速太慢時方向盤沒有作用，電腦車卡住就原地把車頭轉回賽道方向
+        if ((!kart.isPlayer || kart.finished) && this.state === 'RACING' && Math.abs(kart.speed) < 90 && kart.spinTimer <= 0 && kart.frozenTimer <= 0) {
+          const turn = Math.max(-dt * 3.2, Math.min(dt * 3.2, diff));
+          kart.angle += turn;
+          kart.velAngle = kart.angle;
+          diff -= turn;
+        }
 
         const steer = diff > 0.08 ? 1 : (diff < -0.08 ? -1 : 0);
         const wantDrift = Math.abs(diff) > 0.42 && kart.speed > 260;
@@ -5577,6 +6421,13 @@
               // 威威「疾風幻影步」無視黏液陷阱
               if (kart.windStepTimer > 0 || kart.ghostTimer > 0 || kart.airTimer > 0) continue;
               if (Math.hypot(kart.x - h.x, kart.z - h.z) < kart.radius + h.radius - 4) {
+                if (h.type === 'frost') {
+                  // 冰霜足跡不會消失，但同一台車 3 秒內只會被凍一次
+                  if (kart === h.owner || kart.frostSafe > 0) continue;
+                  kart.frostSafe = 3;
+                  kart.freeze(this, 1.2);
+                  continue;
+                }
                 kart.hit(this, '巫師黏液桶');
                 keep = false;
                 break;
@@ -5674,7 +6525,7 @@
             : `<span class="w-8 h-8 rounded-full flex items-center justify-center bg-stone-800 border border-amber-500/40">${k.charCfg.skillIcon}</span>`;
           const timeText = k.finished ? this.formatTime(k.finishTime) : '競速中...';
           return `
-            <div class="flex items-center justify-between px-3 py-2 rounded-xl ${k.isPlayer ? 'bg-amber-500/20 border border-amber-400/70' : 'bg-stone-800/75 border border-stone-700'}">
+            <div class="flex items-center justify-between px-2.5 py-1.5 rounded-xl ${k.isPlayer ? 'bg-amber-500/20 border border-amber-400/70' : 'bg-stone-800/75 border border-stone-700'}">
               <div class="flex items-center gap-2.5">
                 <span class="font-black text-amber-300 w-5">#${k.rank}</span>
                 ${avatar}
@@ -5688,6 +6539,7 @@
           `;
         }).join('');
 
+        this.grantRaceReward();
         this.ui.finishOverlay.classList.remove('hidden');
       }
 
@@ -5751,7 +6603,8 @@
         }
 
         // 進行中的道具效果倒數
-        const effects = [['🧲', p.magnetTimer], ['👻', p.ghostTimer], ['🛡️', p.shieldTimer], ['❄️', p.frozenTimer]]
+        const effects = [['🧲', p.magnetTimer], ['👻', p.ghostTimer], ['🛡️', p.shieldTimer], ['❄️', p.frozenTimer],
+          ['🎵', p.danceTimer], ['⚙️', p.gearTimer], ['🐲', p.flameTimer], ['🧊', p.frostTrailTimer]]
           .filter(e => e[1] > 0).map(e => `${e[0]} ${Math.ceil(e[1])}s`).join('  ');
         this.ui.status.classList.toggle('hidden', !effects);
         this.ui.status.textContent = effects;
