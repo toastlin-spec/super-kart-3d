@@ -154,6 +154,13 @@
       box-shadow: 0 0 20px rgba(250, 204, 21, 0.35), inset 0 0 12px rgba(250, 204, 21, 0.15);
     }
 
+    .stage-map { flex: none; width: 76px; height: 48px; overflow: visible; }
+    @media (max-width: 1000px) { .stage-map { width: 60px; height: 38px; } }
+    @media (max-width: 639px) { .stage-map { width: 52px; height: 33px; } }
+    .stage-map path { fill: none; stroke: rgba(255, 251, 235, 0.92); stroke-width: 5.4; stroke-linejoin: round; }
+    .stage-map path + path { stroke-width: 2.8; }
+    .stage-map circle { fill: #fff; stroke: #1c1917; stroke-width: 1.2; }
+
     /* 超載與技能就緒發光動畫 */
     @keyframes overchargePulse {
       0%, 100% { box-shadow: 0 0 12px rgba(250, 204, 21, 0.55); border-color: #facc15; }
@@ -2702,7 +2709,11 @@
         if (stageIds.includes(src.stageId)) out.stageId = src.stageId;
         stageIds.forEach(id => {
           const r = src.records && src.records[id];
-          if (r && r.time > 0 && Number.isFinite(r.time)) out.records[id] = { time: r.time, rank: int(r.rank, 1, 8, 8) };
+          if (!r || !Number.isFinite(r.time) || r.time < 0) return;
+          const built = STAGES.some(st => st.id === id), old = built && r.map !== ROUTE_VERSION; // 路線改過，舊的時間不能比
+          if (!old && !built && !r.time) return;
+          out.records[id] = { time: old ? 0 : r.time, rank: int(r.rank, 1, 8, 8) };
+          if (built) out.records[id].map = ROUTE_VERSION;
         });
         return out;
       }
@@ -2872,6 +2883,8 @@
     // ============================================================================
     // 2.5 八大主題 3D 賽道關卡設定與隱藏通道
     // ============================================================================
+    // route 是轉角的 [x, z, 轉彎半徑]，轉角之間走直線：半徑小就是急彎，兩個近的轉角就是髮夾彎。
+    // 前後兩個轉角方向相反就成了 S 彎；四條順時針、四條逆時針，左右彎都有
     const STAGES = [
       {
         id: 'metropolis',
@@ -2880,8 +2893,8 @@
         shortName: '繁華大都市',
         icon: '🏙️',
         badgeBg: '#0284c7',
-        subtitle: '霓虹高樓 • 都會立交大道',
-        difficulty: '★★☆ 都會高速',
+        subtitle: '霓虹街區 • 一個接一個的直角彎',
+        difficulty: '★★☆ 直角街道',
         skyHex: 0x0f172a,
         fogHex: 0x111c33,
         fogDensity: 0.00024,
@@ -2895,18 +2908,10 @@
         floorColor: 0x111827,
         offroadColor: 0x334155,
         wallHeight: 38,
-        ctrl: [
-          { x: 0,     z: 0 },
-          { x: 1100,  z: 0 },
-          { x: 1950,  z: 220 },
-          { x: 2150,  z: 920 },
-          { x: 1650,  z: 1580 },
-          { x: 650,   z: 1680 },
-          { x: -180,  z: 1220 },
-          { x: -1050, z: 1480 },
-          { x: -1750, z: 980 },
-          { x: -1650, z: 180 },
-          { x: -920,  z: -160 }
+        route: [
+          [1600, 0, 290], [1600, -900, 290], [2600, -900, 290], [2600, -2350, 330], [1750, -2350, 330], [1750, -1650, 290],
+          [700, -1650, 290], [700, -2650, 290], [-500, -2650, 290], [-500, -1600, 290], [-1300, -1600, 290], [-1300, -800, 290],
+          [-2150, -800, 290], [-2150, 0, 330]
         ]
       },
       {
@@ -2916,8 +2921,8 @@
         shortName: '原始森林',
         icon: '🌲',
         badgeBg: '#15803d',
-        subtitle: '參天巨木 • 秘境林間古道',
-        difficulty: '★★☆ 蜿蜒多彎',
+        subtitle: '巨木之間 • 左右左右的蛇行彎',
+        difficulty: '★★☆ 連續 S 彎',
         skyHex: 0x1e3a2f,
         fogHex: 0x224436,
         fogDensity: 0.00028,
@@ -2931,18 +2936,10 @@
         floorColor: 0x143321,
         offroadColor: 0x1f4d2e,
         wallHeight: 32,
-        ctrl: [
-          { x: 0,     z: 0 },
-          { x: 950,   z: -140 },
-          { x: 1820,  z: 180 },
-          { x: 2100,  z: 960 },
-          { x: 1380,  z: 1450 },
-          { x: 820,   z: 2050 },
-          { x: -120,  z: 2120 },
-          { x: -860,  z: 1580 },
-          { x: -1580, z: 1260 },
-          { x: -1820, z: 420 },
-          { x: -1080, z: -180 }
+        route: [
+          [1450, -100, 360], [1950, 700, 330], [2850, 650, 340], [2950, 1700, 340], [1750, 1500, 320], [1500, 2550, 340],
+          [600, 2550, 330], [350, 1300, 320], [-600, 1250, 320], [-850, 2450, 340], [-1750, 2350, 340], [-1550, 1150, 340],
+          [-2500, 700, 340], [-1900, -150, 360]
         ]
       },
       {
@@ -2952,8 +2949,8 @@
         shortName: '未來城市',
         icon: '🚀',
         badgeBg: '#7c3aed',
-        subtitle: '磁浮光軌 • 賽博星際天際線',
-        difficulty: '★★★ 極速技術',
+        subtitle: '閃電光軌 • 又尖又急的銳角彎',
+        difficulty: '★★★ 閃電急彎',
         skyHex: 0x050816,
         fogHex: 0x090d24,
         fogDensity: 0.00022,
@@ -2967,18 +2964,9 @@
         floorColor: 0x070a19,
         offroadColor: 0x17153b,
         wallHeight: 46,
-        ctrl: [
-          { x: 0,     z: 0 },
-          { x: 1180,  z: 0 },
-          { x: 2080,  z: 360 },
-          { x: 2220,  z: 1180 },
-          { x: 1450,  z: 1780 },
-          { x: 460,   z: 1420 },
-          { x: -240,  z: 1850 },
-          { x: -1250, z: 1750 },
-          { x: -1880, z: 1050 },
-          { x: -1620, z: 180 },
-          { x: -880,  z: -240 }
+        route: [
+          [1650, 0, 340], [2550, -900, 320], [950, -1100, 300], [2200, -2450, 320], [700, -2850, 330], [-150, -1250, 320],
+          [-950, -2650, 320], [-2300, -2350, 330], [-1200, -1150, 310], [-2550, -700, 300], [-2000, 100, 330]
         ]
       },
       {
@@ -2988,8 +2976,8 @@
         shortName: '皇家古堡',
         icon: '🏰',
         badgeBg: '#b45309',
-        subtitle: '經典關卡 • 中古世紀火把迴廊',
-        difficulty: '★★☆ 經典平衡',
+        subtitle: '沿著城垛跑 • 方波形的城牆',
+        difficulty: '★★☆ 城垛折返',
         skyHex: 0x16100e,
         fogHex: 0x16100e,
         fogDensity: 0.00032,
@@ -3003,18 +2991,10 @@
         floorColor: 0x1c1917,
         offroadColor: 0x2c2620,
         wallHeight: 74,
-        ctrl: [
-          { x: 0,     z: 0 },
-          { x: 900,   z: 0 },
-          { x: 1650,  z: 120 },
-          { x: 1950,  z: 680 },
-          { x: 1450,  z: 1250 },
-          { x: 820,   z: 950 },
-          { x: 320,   z: 1380 },
-          { x: -450,  z: 1520 },
-          { x: -1200, z: 1120 },
-          { x: -1350, z: 420 },
-          { x: -850,  z: -120 }
+        route: [
+          [1500, 0, 300], [2300, 650, 300], [2300, 1700, 300], [1500, 1700, 300], [1500, 850, 290], [700, 850, 290],
+          [700, 2100, 300], [-150, 2100, 300], [-150, 1050, 290], [-950, 1050, 290], [-950, 2100, 300], [-1800, 2100, 300],
+          [-1800, 1350, 290], [-2600, 1350, 290], [-2600, 550, 300], [-1800, 0, 330]
         ]
       },
       {
@@ -3024,8 +3004,8 @@
         shortName: '熱帶海灘',
         icon: '🏖️',
         badgeBg: '#0891b2',
-        subtitle: '椰林海岸 • 小心淺水灘減速',
-        difficulty: '★★☆ 髮夾連彎',
+        subtitle: '椰林海岸 • 髮夾彎加淺水灘',
+        difficulty: '★★☆ 髮夾彎',
         skyHex: 0x7dd3fc, fogHex: 0xa5e3fb, fogDensity: 0.00016,
         hemiTop: 0xffffff, hemiBottom: 0xd6b98a, hemiInt: 0.62,
         mainLightColor: 0xfff3d6, mainLightInt: 0.5,
@@ -3033,27 +3013,10 @@
         floorColor: 0x0e93b8, offroadColor: 0xe3c68f, wallHeight: 26,
         islandColor: 0xecd5a3, padColor: 0xfb7185, secretColor: 0x22d3ee,
         zone: { type: 'water', color: 0x4cc9e8, r: 56, lats: [-92, 92] },
-        ctrl: [
-          { x: 0, z: 0 },
-          { x: 1200, z: -60 },
-          { x: 2250, z: 60 },
-          { x: 2900, z: 620 },
-          { x: 2750, z: 1350 },
-          { x: 2000, z: 1500 },
-          { x: 1750, z: 2100 },
-          { x: 2250, z: 2750 },
-          { x: 1750, z: 3350 },
-          { x: 850, z: 3250 },
-          { x: 480, z: 2550 },
-          { x: 750, z: 1750 },
-          { x: 150, z: 1250 },
-          { x: -650, z: 1550 },
-          { x: -900, z: 2350 },
-          { x: -1650, z: 2650 },
-          { x: -2250, z: 2050 },
-          { x: -2150, z: 1150 },
-          { x: -1700, z: 350 },
-          { x: -900, z: -60 }
+        route: [
+          [1900, 0, 320], [2300, -700, 330], [1700, -1150, 300], [-250, -900, 300], [-250, -1650, 310], [2000, -1900, 310],
+          [2150, -2900, 340], [1250, -3500, 330], [350, -2400, 310], [-650, -2450, 310], [-1400, -3550, 340], [-2650, -2900, 340],
+          [-1300, -1750, 320], [-2750, -1000, 330], [-1700, 50, 340]
         ]
       },
       {
@@ -3063,8 +3026,8 @@
         shortName: '冰雪王國',
         icon: '❄️',
         badgeBg: '#2563eb',
-        subtitle: '極光雪原 • 結冰路面會打滑',
-        difficulty: '★★★ 冰面打滑',
+        subtitle: '雪花三叉路 • 結冰路面會打滑',
+        difficulty: '★★★ 冰上三叉',
         skyHex: 0x2b4a78, fogHex: 0x6d8fbf, fogDensity: 0.0002,
         hemiTop: 0xe0f2fe, hemiBottom: 0x7c93b8, hemiInt: 0.55,
         mainLightColor: 0xf0f9ff, mainLightInt: 0.38,
@@ -3072,27 +3035,10 @@
         floorColor: 0xc3d6ec, offroadColor: 0xdbe8f6, wallHeight: 34,
         padColor: 0xf472b6, secretColor: 0x818cf8,
         zone: { type: 'ice', color: 0x9be7ff, r: 66, lats: [-55, 55, 0] },
-        ctrl: [
-          { x: 0, z: 0 },
-          { x: 1100, z: 0 },
-          { x: 2050, z: -250 },
-          { x: 2850, z: 150 },
-          { x: 2950, z: 1000 },
-          { x: 2300, z: 1450 },
-          { x: 1450, z: 1200 },
-          { x: 850, z: 1650 },
-          { x: 1150, z: 2400 },
-          { x: 1950, z: 2650 },
-          { x: 2150, z: 3350 },
-          { x: 1450, z: 3800 },
-          { x: 450, z: 3650 },
-          { x: -100, z: 3000 },
-          { x: -150, z: 2150 },
-          { x: -800, z: 1650 },
-          { x: -1650, z: 1850 },
-          { x: -2250, z: 1300 },
-          { x: -2050, z: 450 },
-          { x: -1100, z: 50 }
+        route: [
+          [1500, 50, 360], [2500, -800, 340], [3350, 0, 340], [2650, 1050, 340], [1350, 750, 320], [850, 1650, 320],
+          [1700, 2750, 340], [850, 3550, 340], [-200, 2900, 340], [100, 1650, 320], [-750, 950, 320], [-1750, 1700, 340],
+          [-2650, 1000, 340], [-2050, 100, 360]
         ]
       },
       {
@@ -3102,8 +3048,8 @@
         shortName: '熔岩火山',
         icon: '🌋',
         badgeBg: '#b91c1c',
-        subtitle: '黑曜石峽谷 • 避開路邊熔岩坑',
-        difficulty: '★★★ 熔岩危機',
+        subtitle: '捲進火山漩渦，再鑽出來',
+        difficulty: '★★★ 熔岩漩渦',
         skyHex: 0x240b0b, fogHex: 0x3b120c, fogDensity: 0.0002,
         hemiTop: 0xffb27a, hemiBottom: 0x5b1a0c, hemiInt: 0.95,
         mainLightColor: 0xffd0a3, mainLightInt: 0.75,
@@ -3111,31 +3057,10 @@
         floorColor: 0xc2370a, floorGlow: true, offroadColor: 0x3a2622, wallHeight: 40,
         islandColor: 0x2a1917, padColor: 0xfacc15, secretColor: 0xffa52e,
         zone: { type: 'lava', color: 0xff5a14, r: 31, lats: [-104, 104] },
-        ctrl: [
-          { x: 0, z: 0 },
-          { x: 1200, z: 0 },
-          { x: 2200, z: 150 },
-          { x: 3000, z: -200 },
-          { x: 3750, z: 250 },
-          { x: 3700, z: 1100 },
-          { x: 2950, z: 1500 },
-          { x: 2100, z: 1250 },
-          { x: 1500, z: 1700 },
-          { x: 1850, z: 2450 },
-          { x: 2700, z: 2650 },
-          { x: 2850, z: 3350 },
-          { x: 2150, z: 3800 },
-          { x: 1200, z: 3550 },
-          { x: 700, z: 2850 },
-          { x: 550, z: 1950 },
-          { x: -150, z: 1350 },
-          { x: -950, z: 1650 },
-          { x: -1300, z: 2450 },
-          { x: -2050, z: 2550 },
-          { x: -2450, z: 1850 },
-          { x: -2100, z: 1000 },
-          { x: -1500, z: 250 },
-          { x: -800, z: -20 }
+        route: [
+          [2600, -150, 360], [3100, 750, 340], [3950, 1000, 340], [3850, 2150, 340], [3050, 2450, 320], [2700, 3350, 350],
+          [1550, 3100, 330], [700, 3800, 340], [-450, 3250, 360], [-150, 1500, 330], [850, 1500, 310], [850, 2450, 320],
+          [2350, 2300, 320], [2250, 1200, 320], [1450, 1250, 310], [1300, 600, 310], [-900, 800, 340], [-1050, 0, 330]
         ]
       },
       {
@@ -3145,8 +3070,8 @@
         shortName: '糖果樂園',
         icon: '🍭',
         badgeBg: '#db2777',
-        subtitle: '甜點王國 • 踩果凍彈跳加速',
-        difficulty: '★★☆ 彈跳驚喜',
+        subtitle: '棒棒糖海岸 • 踩果凍彈跳加速',
+        difficulty: '★★★ 波浪大彎',
         skyHex: 0xfbcfe8, fogHex: 0xfbd5ea, fogDensity: 0.00017,
         hemiTop: 0xffffff, hemiBottom: 0xf9a8d4, hemiInt: 0.6,
         mainLightColor: 0xfff7ed, mainLightInt: 0.42,
@@ -3154,65 +3079,59 @@
         floorColor: 0xa7e8c5, offroadColor: 0xf9a8cf, wallHeight: 30,
         padColor: 0x22c55e, secretColor: 0xa855f7,
         zone: { type: 'jelly', color: 0x34d399, r: 36, lats: [-60, 60, 0] },
-        ctrl: [
-          { x: 0, z: 0 },
-          { x: 1150, z: 60 },
-          { x: 2000, z: -300 },
-          { x: 2850, z: -150 },
-          { x: 3150, z: 650 },
-          { x: 2600, z: 1250 },
-          { x: 1750, z: 1150 },
-          { x: 1250, z: 1700 },
-          { x: 1600, z: 2400 },
-          { x: 1350, z: 3150 },
-          { x: 550, z: 3400 },
-          { x: -100, z: 2900 },
-          { x: 100, z: 2150 },
-          { x: -250, z: 1450 },
-          { x: -1050, z: 1350 },
-          { x: -1500, z: 2000 },
-          { x: -1350, z: 2750 },
-          { x: -2050, z: 3150 },
-          { x: -2700, z: 2600 },
-          { x: -2700, z: 1700 },
-          { x: -2250, z: 850 },
-          { x: -1550, z: 200 },
-          { x: -800, z: -40 }
+        route: [
+          [1300, 0, 350], [1850, -850, 330], [2850, -450, 330], [3500, -1300, 340], [2700, -2200, 340], [1600, -1750, 320],
+          [1100, -2850, 340], [150, -2500, 330], [500, -1250, 320], [-400, -850, 320], [-950, -1800, 330], [-350, -2850, 340],
+          [-1300, -3400, 340], [-2200, -2650, 340], [-1800, -1500, 330], [-2500, -650, 340], [-1700, 100, 350]
         ]
       }
     ];
 
     // 每條賽道的隱藏通道：from / to 為賽道進度比例，w 為出入口貼合賽道方向的程度
+    // 賽道外形小圖：白點是起點
+    const outlines = new Map();
+    function trackOutline(st) {
+      if (!outlines.has(st.id)) {
+        const all = CourseMaker.fromRoute(st.route), p = all.filter((_, i) => i % 5 === 0);
+        const xs = p.map(q => q.x), zs = p.map(q => q.z), x0 = Math.min(...xs), z0 = Math.min(...zs), w = Math.max(...xs) - x0, h = Math.max(...zs) - z0;
+        const s = Math.min(54 / w, 32 / h), ox = (60 - w * s) / 2, oy = (38 - h * s) / 2, at = q => `${(ox + (q.x - x0) * s).toFixed(1)} ${(oy + (q.z - z0) * s).toFixed(1)}`;
+        const line = 'M' + p.map(at).join('L') + 'Z', [cx, cy] = at(all[0]).split(' ');
+        outlines.set(st.id, `<svg class="stage-map" viewBox="0 0 60 38" aria-hidden="true"><path d="${line}"/><path d="${line}" style="stroke:${st.badgeBg}"/><circle cx="${cx}" cy="${cy}" r="2.6"/></svg>`);
+      }
+      return outlines.get(st.id);
+    }
+
+    const ROUTE_VERSION = 2; // 內建賽道的路線有改就加 1，舊的最佳時間會歸零
     const STAGE_SHORTCUTS = {
-      metropolis: [{ from: 0.575, to: 0.834, name: '地下停車場密道' }],
-      forest:     [{ from: 0.107, to: 0.367, name: '樹洞獸徑' }],
-      future:     [{ from: 0.156, to: 0.416, name: '量子維修通道' }],
-      castle:     [{ from: 0.175, to: 0.435, name: '國王的逃生密道' }],
-      beach:      [{ from: 0.087, to: 0.246, name: '潮汐棧橋' }, { from: 0.516, to: 0.67, name: '海盜藏寶灣' }],
-      snow:       [{ from: 0.27, to: 0.418, name: '冰晶洞窟' }, { from: 0.773, to: 0.932, name: '雪怪小徑' }],
-      volcano:    [{ from: 0.281, to: 0.405, name: '熔岩石橋' }, { from: 0.607, to: 0.749, name: '火龍巢穴' }],
-      candy:      [{ from: 0.106, to: 0.244, name: '巧克力瀑布' }, { from: 0.539, to: 0.686, name: '薑餅屋後門' }]
+      metropolis: [{ from: 0.3288, to: 0.5646, name: '地下停車場密道' }],
+      forest:     [{ from: 0.7323, to: 0.9441, name: '樹洞獸徑' }],
+      future:     [{ from: 0.3663, to: 0.6245, name: '量子維修通道' }],
+      castle:     [{ from: 0.7057, to: 0.926, name: '國王的逃生密道' }],
+      beach:      [{ from: 0.5048, to: 0.6358, name: '潮汐棧橋' }, { from: 0.6839, to: 0.8796, name: '海盜藏寶灣' }],
+      snow:       [{ from: 0.2405, to: 0.4543, name: '冰晶洞窟' }, { from: 0.5584, to: 0.8056, name: '雪怪小徑' }],
+      volcano:    [{ from: 0.1476, to: 0.3169, name: '熔岩石橋' }, { from: 0.3728, to: 0.5565, name: '火龍巢穴' }],
+      candy:      [{ from: 0.3, to: 0.5145, name: '巧克力瀑布' }, { from: 0.7879, to: 0.9453, name: '薑餅屋後門' }]
     };
 
 
     // 每條賽道的「最後一圈大變化」：detour 是改道路線（起訖比例與途經點），其餘是災難主題
     const STAGE_FINALES = {
       metropolis: { icon: '🏗️', title: '高架橋崩塌！', text: '舊路斷了，改走新開的聯絡道', rock: '墜落的鋼樑', flood: 0x1a0f1f, glow: 0xfb7185, sky: 0x3a1a33, fog: 0x43203a, hemi: 0xfda4af, sun: 0xfb923c,
-        detour: { from: 0.37, to: 0.698, via: [[522, 2373], [-752, 2207]] } },
+        detour: { from: 0.3538, to: 0.6816, via: [[693, -3748], [-404, -3461]] } },
       forest: { icon: '⚡', title: '雷劈千年巨木！', text: '巨木擋住去路，鑽進密林小徑', rock: '滾落的巨石', flood: 0x3f2d18, glow: 0xfde047, sky: 0x1b2430, fog: 0x24323a, hemi: 0xc7d2fe, sun: 0xe0e7ff,
-        detour: { from: 0.474, to: 0.802, via: [[-687, 2580], [-1680, 1960]] } },
+        detour: { from: 0.3122, to: 0.6485, via: [[1551, 3437], [359, 3775]] } },
       future: { icon: '🛸', title: '重力核心失控！', text: '軌道崩解，切換到備用光軌', rock: '失控能量球', flood: 0x3b0764, glow: 0xf0abfc, sky: 0x2a0a3d, fog: 0x32104a, hemi: 0xf0abfc, sun: 0xe879f9,
-        detour: { from: 0.237, to: 0.565, via: [[1842, 2188], [758, 2597]] } },
+        detour: { from: 0.337, to: 0.6258, via: [[828, -2624], [-479, -3381]] } },
       castle: { icon: '🐉', title: '巨龍來襲！', text: '城牆被轟垮，繞道龍之谷', rock: '巨龍火球', flood: 0x7f1d0d, glow: 0xfb923c, sky: 0x35120f, fog: 0x43180f, hemi: 0xfdba74, sun: 0xff7a1a,
-        detour: { from: 0.273, to: 0.601, via: [[1659, 1766], [825, 2102]] } },
+        detour: { from: 0.3612, to: 0.674, via: [[870, 2808], [-35, 3268]] } },
       beach: { icon: '🌊', title: '海嘯來了！', text: '海水淹沒道路，快走高地', rock: '飛來的木桶', flood: 0x0891b2, glow: 0xffffff, sky: 0x5b8ba6, fog: 0x6d99b0, hemi: 0xdbeafe, sun: 0xe0f2fe,
-        detour: { from: 0.13, to: 0.432, via: [[3444, 1893], [2815, 3089]] } },
+        detour: { from: 0.4428, to: 0.6617, via: [[944, -2978], [-347, -3903]] } },
       snow: { icon: '🏔️', title: '大雪崩！', text: '積雪埋住山路，改走冰原', rock: '巨大雪球', flood: 0xdbeefc, glow: 0x7dd3fc, sky: 0x8ea6be, fog: 0xa3b8cc, hemi: 0xffffff, sun: 0xdbeafe,
-        detour: { from: 0.548, to: 0.839, via: [[-210, 4018], [-1674, 3080]] } },
+        detour: { from: 0.5074, to: 0.8216, via: [[-155, 3006], [-2085, 3010]] } },
       volcano: { icon: '🌋', title: '火山爆發！', text: '熔岩沖斷道路，衝過火山裂谷', rock: '火山彈', flood: 0xff5a14, glow: 0xffc04a, sky: 0x4a0f08, fog: 0x57160b, hemi: 0xfca5a5, sun: 0xff5a14,
-        detour: { from: 0.548, to: 0.793, via: [[-867, 4302]] } },
+        detour: { from: 0.1454, to: 0.3163, via: [[4571, 1050], [4586, 2059]] } },
       candy: { icon: '🍫', title: '巧克力洪水！', text: '道路被巧克力淹沒，改走餅乾橋', rock: '巨無霸軟糖', flood: 0x6b3410, glow: 0xfef3c7, sky: 0xe7a9c8, fog: 0xeab4ce, hemi: 0xfff1f2, sun: 0xffedd5,
-        detour: { from: 0.152, to: 0.424, via: [[3475, 1975], [2541, 3247]] } }
+        detour: { from: 0.2163, to: 0.4083, via: [[2699, -2039], [1893, -3251]] } }
     };
 
     // ============================================================================
@@ -3619,7 +3538,7 @@
       const base = STAGES.find(st => st.id === t.theme) || STAGES[0];
       return {
         ...base, id: t.id, theme: base.id, custom: true, num: '✏️', label: `✏️ ${t.name}`, shortName: t.name,
-        ctrl: t.pts.map(q => ({ x: q[0], z: q[1] })), seg: COURSE.seg, detour: t.detour
+        ctrl: t.pts.map(q => ({ x: q[0], z: q[1] })), seg: COURSE.seg, route: null, detour: t.detour
       };
     }
 
@@ -3627,7 +3546,7 @@
     // 2.95 兩台設備連線：先靠公開配對服務交換連線資料，接上後兩台直接傳（WebRTC，內容加密）
     // ============================================================================
     const NET = {
-      ver: 4,
+      ver: 5,
       broker: 'wss://0.peerjs.com/peerjs',
       ice: [{ urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }],
       room: 'skart3d-room-',
@@ -4077,6 +3996,31 @@
         });
       }
 
+      // 轉角 + 半徑 → 直線和圓弧接成的一圈，每隔 gap 放一個節點，第一個節點最靠近 (0, 0)
+      static fromRoute(route, gap = 34) {
+        const n = route.length, line = [];
+        const corner = route.map(([x, z, r], i) => {
+          const a = route[(i - 1 + n) % n], b = route[(i + 1) % n], d1 = Math.hypot(x - a[0], z - a[1]), d2 = Math.hypot(b[0] - x, b[1] - z);
+          const ux = (x - a[0]) / d1, uz = (z - a[1]) / d1, vx = (b[0] - x) / d2, vz = (b[1] - z) / d2;
+          const turn = Math.atan2(ux * vz - uz * vx, ux * vx + uz * vz), cut = r * Math.tan(Math.abs(turn) / 2), side = Math.sign(turn);
+          const px = x - ux * cut, pz = z - uz * cut; // 開始轉彎的位置
+          return { px, pz, cx: px - uz * r * side, cz: pz + ux * r * side, r, turn };
+        });
+        for (const q of corner) {
+          const m = Math.max(2, Math.ceil(Math.abs(q.turn) * q.r / 12)), from = Math.atan2(q.pz - q.cz, q.px - q.cx);
+          for (let k = 0; k <= m; k++) line.push({ x: q.cx + Math.cos(from + q.turn * k / m) * q.r, z: q.cz + Math.sin(from + q.turn * k / m) * q.r });
+        }
+        let first = 0, near = Infinity;
+        const fine = CourseMaker.resample(line, Math.round(CourseMaker.loopLength(line) / 8));
+        fine.forEach((q, i) => { const d = q.x * q.x + q.z * q.z; if (d < near) { near = d; first = i; } });
+        const turned = fine.slice(first).concat(fine.slice(0, first));
+        let p = CourseMaker.resample(turned, Math.round(CourseMaker.loopLength(turned) / gap));
+        const N = p.length;
+        // 直線接圓弧的地方稍微修順，方向盤才不會突然一頓
+        for (let k = 0; k < 3; k++) p = p.map((q, i) => { const a = p[(i - 1 + N) % N], b = p[(i + 1) % N]; return { x: (a.x + 2 * q.x + b.x) / 4, z: (a.z + 2 * q.z + b.z) / 4 }; });
+        return p.map(q => ({ x: Math.round(q.x * 100) / 100, z: Math.round(q.z * 100) / 100 }));
+      }
+
       // 改道曲線：頭尾順著原本的賽道方向接上，中間通過 via 指定的點
       static detourPath(track, A, B, via) {
         const pa = track.points[A], pb = track.points[B], ta = track.tangents[A], tb = track.tangents[B];
@@ -4237,6 +4181,7 @@
 
         // 在 lo～hi 之間找一段水路和一段航線：盡量直、彼此離遠一點
         const pair = (lo, hi, longest, keep = []) => {
+          let spare = null; // 太彎的地方船和飛機不好轉：先試短一點的，真的沒有直的才用
           for (let len = longest; len >= 520; len *= 0.88) {
             const list = [];
             for (let a = lo; a < hi; a += 2) { const b = reach(a, len); if (b <= hi && this.cumDist[b] - this.cumDist[a] >= len && free(a, b, keep)) list.push({ a, b, turn: turn[b] - turn[a] }); }
@@ -4247,8 +4192,12 @@
               const cost = w.turn * 0.8 + s.turn * 1.1 - Math.min(1, apart / (n * 0.3)) * 1.5;
               if (!best || cost < best.cost) best = { w, s, cost };
             }
-            if (best) { add('water', best.w.a, best.w.b); add('sky', best.s.a, best.s.b); return; }
+            if (best) best.bend = Math.max(best.w.turn, best.s.turn);
+            if (best && (!spare || best.bend < spare.bend)) spare = best;
+            if (spare && spare.bend < 1.25) break;
+            if (spare && len < 1050) break;
           }
+          if (spare) { add('water', spare.w.a, spare.w.b); add('sky', spare.s.a, spare.s.b); }
         };
 
         if (this.plan) {
@@ -4332,9 +4281,10 @@
       }
 
       buildTrack() {
-        const ctrl = this.stageCfg.ctrl;
+        const ctrl = this.stageCfg.route ? [] : this.stageCfg.ctrl; // 內建的賽道用 route，自己畫的用控制點
         const segmentsPerSpan = this.stageCfg.seg || 28;
         const n = ctrl.length;
+        if (this.stageCfg.route) this.points = CourseMaker.fromRoute(this.stageCfg.route);
         for (let i = 0; i < n; i++) {
           const p0 = ctrl[(i - 1 + n) % n];
           const p1 = ctrl[i];
@@ -4693,7 +4643,7 @@
     // 借用主題賽道的天空、燈光、牆面和音樂
     function arenaStage(a) {
       const base = STAGES.find(st => st.id === a.theme);
-      return { ...base, id: `arena-${a.id}`, theme: base.id, arena: a, label: a.name, shortName: a.name, icon: a.icon, wallHeight: 30 };
+      return { ...base, id: `arena-${a.id}`, theme: base.id, route: null, arena: a, label: a.name, shortName: a.name, icon: a.icon, wallHeight: 30 };
     }
 
     // 中心線是半徑一半的圓，牆寬也是一半，所以「離中心線的距離」剛好涵蓋整個圓形場地，
@@ -6207,16 +6157,19 @@
           return `
             <div data-stage-idx="${idx}" class="stage-card ${isSel ? 'selected' : ''} rounded-2xl px-2.5 py-2 flex flex-col gap-0.5">
               <div class="flex items-center justify-between gap-1">
-                <span class="flex items-center gap-1.5 min-w-0">
-                  <span class="px-1.5 py-0.5 rounded-lg text-[11px] font-black text-white shadow shrink-0" style="background:${st.badgeBg}">${st.icon} ${st.num}</span>
+                <div class="min-w-0 flex flex-col gap-0.5">
+                  <span class="flex items-center gap-1.5 min-w-0">
+                    <span class="px-1.5 py-0.5 rounded-lg text-[11px] font-black text-white shadow shrink-0" style="background:${st.badgeBg}">${st.icon} ${st.num}</span>
+                    ${isSel ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-yellow-400 text-stone-950 shrink-0">已選擇</span>' : ''}
+                  </span>
                   <span class="text-sm sm:text-base font-black text-amber-100 leading-tight truncate">${st.shortName}</span>
-                </span>
-                ${isSel ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-yellow-400 text-stone-950 shrink-0">已選擇</span>' : ''}
+                </div>
+                ${trackOutline(st)}
               </div>
               <div class="text-[10px] text-amber-200/80 leading-snug truncate">${st.subtitle}</div>
               <div class="flex items-center justify-between gap-1 text-[10px] font-bold">
                 <span class="text-amber-200/75 truncate">${rec
-                  ? `<span class="text-yellow-300">${['🥇', '🥈', '🥉'][rec.rank - 1] || `第 ${rec.rank} 名`} ${this.formatTime(rec.time)}</span>`
+                  ? `<span class="text-yellow-300">${['🥇', '🥈', '🥉'][rec.rank - 1] || `第 ${rec.rank} 名`} ${rec.time ? this.formatTime(rec.time) : '新路線'}</span>`
                   : st.difficulty}</span>
                 <span class="shrink-0"><span class="${treasureDone(this.store.data.treasures, st.id) ? 'text-emerald-300' : 'text-sky-200'}">💎${treasureCount(this.store.data.treasures, st.id)}/${TREASURES.length}</span> <span class="${found === total ? 'text-emerald-300' : 'text-yellow-300'}">🗝️${found}/${total}</span></span>
               </div>
@@ -6790,7 +6743,7 @@
         const stage = this.stageList[this.selectedStageIdx], stageId = stage.id;
         const prev = d.records[stageId];
         const firstClear = !stage.custom && p.rank <= 3 && !(prev && prev.rank <= 3);
-        const newBest = !prev || p.finishTime < prev.time;
+        const newBest = !prev || !prev.time || p.finishTime < prev.time;
         const lines = [
           [`第 ${p.rank} 名獎金`, RANK_REWARDS[p.rank - 1] || RANK_REWARDS[RANK_REWARDS.length - 1]],
           [`撿到 ${p.collected} 枚金幣`, p.collected * COIN_VALUE]
@@ -6807,6 +6760,7 @@
           time: newBest ? p.finishTime : prev.time,
           rank: prev ? Math.min(prev.rank, p.rank) : p.rank
         };
+        if (!stage.peer && !stage.custom) d.records[stageId].map = ROUTE_VERSION;
         this.store.save();
         const xpLine = this.petReward(p.rank <= 3 ? 25 : 15);
         this.refreshWallet();
@@ -12519,12 +12473,7 @@
           wBack.position.z = -182; wBack.rotation.y = Math.PI;
           keepGroup.add(wFront, wBack);
         }
-        if (this.track.clearDist(220, 640) > this.track.wallHalfWidth + 300) {
-          keepGroup.position.set(220, 0, 640);
-          this.envGroup.add(keepGroup);
-        } else {
-          this.placeLandmark(keepGroup, 220, 640, 310);
-        }
+        this.placeLandmark(keepGroup, 220, 640, 300);
 
         const emberPos = [];
         for (let i = 0; i < 650; i++) {
