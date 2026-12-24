@@ -324,6 +324,41 @@
     .rage-btn:active { transform: scale(0.97); }
     @media (max-width: 480px), (max-height: 480px) { .pet-ult { width: 66px; height: 66px; left: 8px; bottom: 8px; } }
 
+    /* 尋寶與寵物進化 */
+    #hud-gem { position: absolute; left: 12px; bottom: 96px; z-index: 12; padding: 3px 11px; border-radius: 999px; background: rgba(12, 10, 9, 0.8); border: 1.5px solid rgba(125, 211, 252, 0.55); color: #e0f2fe; font-size: 13px; font-weight: 900; white-space: nowrap; }
+    #hud-gem.near { background: #0369a1; border-color: #fde047; color: #fff; animation: gemNear 0.42s ease-in-out infinite alternate; transform-origin: left center; }
+    @keyframes gemNear { from { transform: scale(1); box-shadow: 0 0 4px rgba(253, 224, 71, 0.4); } to { transform: scale(1.12); box-shadow: 0 0 18px rgba(253, 224, 71, 0.95); } }
+    @media (max-width: 480px), (max-height: 480px) { #hud-gem { left: 8px; bottom: 80px; font-size: 12px; } }
+    .hunt-art { position: relative; display: block; width: 100%; aspect-ratio: 1.45; border-radius: 0.75rem; overflow: hidden; }
+    .hunt-art b { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); font-size: clamp(36px, 5vw, 58px); line-height: 1; }
+    .hunt-art i { position: absolute; left: 0; right: 0; bottom: 0; height: 20%; opacity: 0.35; filter: grayscale(0.7); }
+    .hunt-art i.won { opacity: 1; filter: none; }
+    .hunt-row { display: block; font-size: 17px; line-height: 1.35; letter-spacing: 1px; white-space: nowrap; }
+    .hunt-row .miss { filter: grayscale(1) brightness(0.85); opacity: 0.36; }
+    .pet-card .hunt-flag { background: #0284c7; }
+    .pet-card .evo-flag { left: 2px; right: auto; background: #ca8a04; }
+    .pet-card .pet-flag:not(.evo-flag) + .evo-flag { top: 24px; }
+    #adv-side .evo-btn { position: sticky; bottom: 0; z-index: 2; }
+    .hunt-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    @media (orientation: portrait) and (max-width: 820px) { .hunt-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .evo-btn { background: linear-gradient(110deg, #db2777, #f59e0b, #22c55e, #0ea5e9, #8b5cf6, #db2777); background-size: 300% 100%; border: 2px solid #fef3c7; color: #fff !important; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); animation: evoFlow 2.4s linear infinite; }
+    @keyframes evoFlow { to { background-position: -300% 0; } }
+    #evo-stage { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; padding: 14px; background: radial-gradient(circle, #3b0764, #0c0a09 72%); overflow: hidden; text-align: center; }
+    #evo-stage.hidden { display: none; }
+    #evo-img { position: relative; width: min(46vmin, 380px); aspect-ratio: 1; object-fit: cover; border-radius: 2rem; border: 4px solid #fde68a; }
+    #evo-stage.glow #evo-img { animation: evoGlow 1.5s ease-in both; }
+    @keyframes evoGlow { 0% { transform: scale(0.9); filter: brightness(1); } 70% { transform: scale(1) rotate(2deg); filter: brightness(1.7); } 78% { transform: scale(1.03) rotate(-2deg); } 86% { transform: scale(1.03) rotate(2deg); } 100% { transform: scale(1.08); filter: brightness(4); } }
+    #evo-stage.flash #evo-img { filter: brightness(3.2) contrast(0.6); transform: scale(1.1); box-shadow: 0 0 90px 30px #fff; }
+    #evo-stage.done #evo-img { animation: evoPop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1) both; box-shadow: 0 0 70px 8px rgba(253, 224, 71, 0.8); }
+    @keyframes evoPop { from { transform: scale(1.5); filter: brightness(4); } to { transform: scale(1); filter: brightness(1); } }
+    .evo-rays { position: absolute; left: 50%; top: 50%; width: 220vmax; height: 220vmax; margin: -110vmax 0 0 -110vmax; opacity: 0; background: repeating-conic-gradient(rgba(253, 224, 71, 0.28) 0 9deg, transparent 9deg 20deg); transition: opacity 0.5s; }
+    #evo-stage.done .evo-rays { opacity: 1; animation: evoSpin 30s linear infinite; }
+    @keyframes evoSpin { to { transform: rotate(360deg); } }
+    #evo-text { position: relative; min-height: 150px; max-width: 640px; color: #fef3c7; font-weight: 700; font-size: 15px; line-height: 1.6; }
+    #evo-text h2 { font-size: clamp(20px, 4.2vmin, 32px); font-weight: 900; color: #fff; text-shadow: 0 2px 10px #000; margin-bottom: 4px; }
+    #evo-text button { margin-top: 10px; }
+    @media (max-height: 480px) and (orientation: landscape) { #evo-stage { flex-direction: row; } #evo-img { width: 62vh; } #evo-text { min-height: 0; max-width: 46vw; font-size: 14px; } }
+
     /* 魔王血條 */
     #boss-bar { left: 50%; top: 12px; transform: translateX(-50%); width: min(300px, 34vw); }
     #boss-bar.angry { border-color: #fb7185; box-shadow: 0 0 18px rgba(244, 63, 94, 0.7); }
@@ -332,7 +367,7 @@
     .boss-mode #toast-banner { top: 74px; }
     .boss-mode #finale-banner { animation-name: bossDock; }
     @keyframes bossDock { from { top: 22%; transform: none; } to { top: 112px; transform: scale(0.52); } }
-    .garage-open #boss-bar, .garage-open #hud-pet-btn { display: none; }
+    .garage-open #boss-bar, .garage-open #hud-pet-btn, .garage-open #hud-gem { display: none; }
     @media (max-width: 700px) {
       #boss-bar { top: 118px; width: 74vw; }
       .boss-mode #toast-banner { top: 172px; }
@@ -580,6 +615,9 @@
         <span id="hud-pet-tag"></span>
       </button>
 
+      <!-- 左下角：這條賽道找到幾個寶物；靠近時會提示 -->
+      <div id="hud-gem" class="hidden pointer-events-none"></div>
+
       <!-- 右上角：名次與圈數 -->
       <div id="hud-right" class="pointer-events-none absolute top-3 right-3 flex items-center gap-2 z-10">
         <div class="hud-glass rounded-2xl px-3 py-1.5 sm:px-4 sm:py-2 text-center">
@@ -656,6 +694,7 @@
               <button id="btn-open-net" class="net-entry rounded-xl px-3.5 py-1.5 text-sm font-black text-white whitespace-nowrap">👥 兩台連線</button>
               <button id="btn-open-adventure" class="adv-entry rounded-xl px-3.5 py-1.5 text-sm font-black text-white whitespace-nowrap">👹 冒險模式 <span id="adv-progress" class="text-yellow-200 text-xs"></span></button>
               <button id="btn-open-pets" class="game-btn-secondary rounded-xl px-3 py-1.5 text-xs font-black text-pink-200 whitespace-nowrap"><span id="pet-entry"></span></button>
+              <button id="btn-open-hunt" class="game-btn-secondary rounded-xl px-3 py-1.5 text-xs font-black text-sky-200 whitespace-nowrap"><span id="hunt-entry"></span></button>
             </div>
           </div>
 
@@ -770,12 +809,20 @@
           <div class="adv-head flex flex-wrap items-center gap-2">
             <button data-adv-tab="map" class="adv-tab">🗺️ 冒險地圖</button>
             <button data-adv-tab="pets" class="adv-tab">🐾 寵物夥伴</button>
+            <button data-adv-tab="hunt" class="adv-tab">💎 尋寶圖</button>
             <span class="ml-auto px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-yellow-200 text-sm font-black">🪙 <span id="adv-wallet">0</span></span>
             <button id="btn-close-adventure" class="game-btn-secondary px-3 py-1.5 rounded-xl text-xs font-bold text-amber-100">✕ 關閉</button>
           </div>
           <div id="adv-main" class="relative rounded-2xl border-2 border-amber-500/50 min-h-0 overflow-y-auto"></div>
           <div id="adv-side" class="min-h-0 overflow-y-auto text-left"></div>
         </div>
+      </div>
+
+      <!-- 寵物進化動畫 -->
+      <div id="evo-stage" class="hidden" role="dialog" aria-label="寵物進化">
+        <div class="evo-rays"></div>
+        <img id="evo-img" alt="" />
+        <div id="evo-text"></div>
       </div>
 
       <!-- 自己畫賽道 -->
@@ -883,12 +930,14 @@
             <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-orange-300">🔥 狂暴挑戰</strong>：打倒過的魔王可以挑戰更強的版本，每贏一隻得一顆 ⭐。集滿 1、3、6 顆會有新寵物加入。</div>
             <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-pink-300">🐾 寵物夥伴</strong>：打贏魔王就能收服牠的寶寶。帶一隻出戰會自動幫忙，比賽和吃點心都會長大，能力也會變強。</div>
             <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-fuchsia-300">💥 合體大招</strong>：撿金幣、甩尾、穿光環、打中對手都會累積能量。左下角的圓圈滿了，就點一下（或按 <strong>P</strong>）放出寵物的大招！</div>
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-yellow-300">✨ 寵物進化</strong>：寵物升到 Lv.5 就能進化，換上全新造型，能力和大招都變強。想看可愛的原本樣子，隨時可以換回來。</div>
           </div>
           <h3 class="text-sm font-black text-yellow-200 mt-4 mb-2">💥 最後一圈大變化、自己畫賽道、隱藏通道</h3>
           <div class="space-y-1.5 text-xs sm:text-sm text-amber-50/90">
             <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-orange-300">💥 最後一圈大變化</strong>：舊路會塌掉，跟著<strong>黃黑箭頭</strong>走新路，新路上還有水路和飛行段。看到地上的<strong>紅圈</strong>快閃開，有東西要掉下來！</div>
             <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-sky-300">✏️ 自己畫賽道</strong>：在選單按「畫新賽道」，用手指畫一圈就能開跑，每個存檔最多留 6 條。</div>
             <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-yellow-300">🗝️ 隱藏通道</strong>：八條賽道共 12 條捷徑。留意<strong>兩側有發光水晶、會微微閃爍的牆</strong>，直接開過去就能穿牆！第一次發現送 5 枚金幣，之後會標在小地圖上。</div>
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-sky-300">💎 尋寶任務</strong>：每條賽道藏著 5 個寶物，水上、空中和隱藏通道裡都有，還有一個會逃跑的寶箱！集滿就送限定塗裝。選單的「尋寶」有位置提示。</div>
             <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-cyan-300">🌊 淺水灘</strong>（海灘）減速、<strong class="text-sky-200">🧊 冰面</strong>（冰雪）打滑、<strong class="text-orange-400">🌋 熔岩坑</strong>（火山）會被擊飛、<strong class="text-emerald-300">🟩 果凍床</strong>（糖果）彈跳加速。</div>
           </div>
         </div>
@@ -1725,6 +1774,14 @@
         this.playTone(f * 2, 'sine', 0.24, 0.08, null, 0.06);
       }
 
+      playHint() {
+        [1175, 1568].forEach((f, i) => this.playTone(f, 'sine', 0.22, 0.1, null, i * 0.12));
+      }
+      // 進化：越來越高的顫音，約三秒後揭曉
+      playEvolve() {
+        for (let i = 0; i < 26; i++) this.playTone(262 * Math.pow(2, i / 13), i % 2 ? 'triangle' : 'square', 0.13, 0.035 + i * 0.0016, null, i * 0.115);
+        this.playTone(70, 'sawtooth', 3, 0.1, 260);
+      }
       playSecret() {
         [659, 784, 988, 1319].forEach((f, i) => setTimeout(() => this.playTone(f, 'triangle', 0.18, 0.15), i * 95));
       }
@@ -2243,7 +2300,16 @@
           { id: 'chrome',  name: '鏡面銀',   cost: 240, color: 0xe2e8f0, accent: 0xf8fafc, glow: 0.22, rough: 0.12, css: 'linear-gradient(135deg,#94a3b8,#ffffff 45%,#64748b)' },
           { id: 'galaxy',  name: '銀河星空', cost: 300, color: 0xffffff, accent: 0xc084fc, pattern: 'galaxy', css: 'radial-gradient(circle at 30% 35%,#e879f9,#4c1d95 45%,#0f172a)' },
           { id: 'gold',    name: '純金',     cost: 400, color: 0xb8620a, accent: 0xc9831a, glow: 0.12, rough: 0.15, css: 'linear-gradient(135deg,#b45309,#fde68a 45%,#d97706)' },
-          { id: 'rainbow', name: '彩虹流光', cost: 500, color: 0xff5555, accent: 0xffffff, rainbow: true, css: 'linear-gradient(90deg,#ef4444,#f59e0b,#22c55e,#3b82f6,#a855f7)' }
+          { id: 'rainbow', name: '彩虹流光', cost: 500, color: 0xff5555, accent: 0xffffff, rainbow: true, css: 'linear-gradient(90deg,#ef4444,#f59e0b,#22c55e,#3b82f6,#a855f7)' },
+          // 限定款：集滿該賽道的五個寶物才會得到
+          { id: 'neon', name: '霓虹夜城', cost: Infinity, limited: 'metropolis', color: 0xffffff, accent: 0x22d3ee, pattern: 'neon', shine: 0.5 },
+          { id: 'bark', name: '千年神木', cost: Infinity, limited: 'forest', color: 0xffffff, accent: 0x4ade80, pattern: 'bark', shine: 0.12 },
+          { id: 'circuit', name: '星際電路', cost: Infinity, limited: 'future', color: 0xffffff, accent: 0xe879f9, pattern: 'circuit', shine: 0.55 },
+          { id: 'royal', name: '皇家紋章', cost: Infinity, limited: 'castle', color: 0xffffff, accent: 0xfacc15, pattern: 'royal', shine: 0.18 },
+          { id: 'wave', name: '海洋之心', cost: Infinity, limited: 'beach', color: 0xffffff, accent: 0xffffff, pattern: 'wave', shine: 0.2 },
+          { id: 'aurora', name: '極光冰晶', cost: Infinity, limited: 'snow', color: 0xffffff, accent: 0xe0f2fe, pattern: 'aurora', shine: 0.32 },
+          { id: 'lava', name: '熔岩核心', cost: Infinity, limited: 'volcano', color: 0xffffff, accent: 0xfb923c, pattern: 'lava', shine: 0.6 },
+          { id: 'swirl', name: '夢幻糖果', cost: Infinity, limited: 'candy', color: 0xffffff, accent: 0xffffff, pattern: 'swirl', shine: 0.2 }
         ]
       },
       decal: {
@@ -2256,7 +2322,8 @@
           { id: 'paw',     name: '貓掌',     cost: 80 },
           { id: 'fire',    name: '火焰',     cost: 120 },
           { id: 'checker', name: '賽車方格', cost: 120 },
-          { id: 'crown',   name: '皇冠',     cost: 200 }
+          { id: 'crown',   name: '皇冠',     cost: 200 },
+          { id: 'gem',     name: '傳說寶石', cost: Infinity, limited: 'all' }
         ]
       },
       trail: {
@@ -2269,7 +2336,8 @@
           { id: 'sakura',  name: '櫻花',   cost: 150, flame: 0xf9a8d4, shape: 'petal' },
           { id: 'bubble',  name: '泡泡',     cost: 200, flame: 0x7dd3fc, shape: 'bubble' },
           { id: 'heart',   name: '愛心',     cost: 200, flame: 0xfb7185, shape: 'heart' },
-          { id: 'rainbow', name: '彩虹',     cost: 400, flame: 0xffffff, dots: ['#ef4444', '#f59e0b', '#fde047', '#22c55e', '#3b82f6', '#a855f7'], rainbow: true, css: 'linear-gradient(90deg,#ef4444,#f59e0b,#22c55e,#3b82f6,#a855f7)' }
+          { id: 'rainbow', name: '彩虹',     cost: 400, flame: 0xffffff, dots: ['#ef4444', '#f59e0b', '#fde047', '#22c55e', '#3b82f6', '#a855f7'], rainbow: true, css: 'linear-gradient(90deg,#ef4444,#f59e0b,#22c55e,#3b82f6,#a855f7)' },
+          { id: 'gem',     name: '寶石雨',   cost: Infinity, limited: 'all', flame: 0x67e8f9, shape: 'gem' }
         ]
       }
     };
@@ -2358,6 +2426,15 @@
         g.beginPath();
         g.arc(0, 0, 7, 0, Math.PI * 2);
         g.fill();
+      } else if (id === 'gem') {
+        poly([[-24, -34], [24, -34], [44, -10], [0, 42], [-44, -10]]);
+        paint('#38bdf8');
+        g.fillStyle = '#bae6fd';
+        poly([[-24, -34], [24, -34], [14, -10], [-14, -10]]);
+        g.fill();
+        g.fillStyle = '#0284c7';
+        poly([[14, -10], [44, -10], [0, 42]]);
+        g.fill();
       } else if (id === 'bubble') {
         g.beginPath();
         g.arc(0, 0, 40, 0, Math.PI * 2);
@@ -2391,35 +2468,103 @@
       return c;
     }
 
-    // 需要圖案的車色：迷彩與銀河
+    // 需要圖案的車色：迷彩、銀河和八款限定塗裝
     function paintPatternCanvas(kind) {
       const c = document.createElement('canvas');
       c.width = c.height = 128;
       const g = c.getContext('2d');
       let seed = 7;
       const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647); // 固定圖案，每次都一樣
-      g.fillStyle = kind === 'camo' ? '#4d7c0f' : '#1e1b4b';
-      g.fillRect(0, 0, 128, 128);
-      if (kind === 'camo') {
-        for (let k = 0; k < 34; k++) {
-          g.fillStyle = ['#a3a380', '#3b2f1e', '#365314'][k % 3];
-          g.beginPath();
-          g.ellipse(rnd() * 128, rnd() * 128, 9 + rnd() * 15, 6 + rnd() * 8, rnd() * 3, 0, Math.PI * 2);
-          g.fill();
-        }
-      } else {
-        [['#a21caf', 40, 46, 52], ['#4338ca', 96, 80, 50], ['#0e7490', 74, 20, 34]].forEach(([col, x, y, r]) => {
-          const grad = g.createRadialGradient(x, y, 2, x, y, r);
-          grad.addColorStop(0, col);
-          grad.addColorStop(1, 'rgba(0,0,0,0)');
-          g.fillStyle = grad;
-          g.fillRect(0, 0, 128, 128);
-        });
-        g.fillStyle = '#ffffff';
-        for (let k = 0; k < 60; k++) { const r = 0.6 + rnd() * 1.6; g.fillRect(rnd() * 128, rnd() * 128, r, r); }
+      const fill = (stops) => {
+        const grad = g.createLinearGradient(0, 0, 40, 128);
+        stops.forEach((col, k) => grad.addColorStop(k / Math.max(1, stops.length - 1), col));
+        g.fillStyle = stops.length > 1 ? grad : stops[0];
+        g.fillRect(0, 0, 128, 128);
+      };
+      const line = (pts, color, w) => { g.strokeStyle = color; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], k) => (k ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke(); };
+      const spots = (n, colors, draw) => { for (let k = 0; k < n; k++) { g.fillStyle = colors[k % colors.length]; g.beginPath(); draw(k); g.fill(); } };
+      switch (kind) {
+        case 'camo':
+          fill(['#4d7c0f']);
+          spots(34, ['#a3a380', '#3b2f1e', '#365314'], () => g.ellipse(rnd() * 128, rnd() * 128, 9 + rnd() * 15, 6 + rnd() * 8, rnd() * 3, 0, Math.PI * 2));
+          break;
+        case 'neon': // 夜裡亮著燈的大樓
+          fill(['#1e1b4b', '#0b1026']);
+          for (let x = 5; x < 124; x += 14) for (let y = 6; y < 120; y += 15) {
+            const v = rnd();
+            g.fillStyle = v < 0.34 ? '#1e293b' : ['#fde047', '#22d3ee', '#f472b6', '#fef3c7'][Math.floor(rnd() * 4)];
+            g.fillRect(x, y, 8, 9);
+          }
+          line([[0, 62], [128, 62]], '#e879f9', 5);
+          line([[0, 126], [128, 126]], '#22d3ee', 4);
+          break;
+        case 'bark': // 樹皮與新葉
+          fill(['#7c4a21', '#5b3414']);
+          for (let k = 0; k < 9; k++) line([0, 1, 2, 3, 4, 5, 6, 7, 8].map(q => [k * 15 + Math.sin(q * 1.3 + k) * 5, q * 16]), k % 2 ? '#3f2410' : '#a16207', 3.5);
+          spots(26, ['#22c55e', '#4ade80', '#15803d'], () => g.ellipse(rnd() * 128, rnd() * 128, 10, 4.5, rnd() * 3.1, 0, Math.PI * 2));
+          break;
+        case 'circuit':
+          fill(['#1e0f45', '#0a0f2c']);
+          for (let k = 0; k < 25; k++) {
+            const x = (k % 5) * 27 + rnd() * 10, y = Math.floor(k / 5) * 26 + rnd() * 8, a = 10 + rnd() * 12, col = k % 3 ? '#22d3ee' : '#f0abfc';
+            line([[x, y], [x + a, y], [x + a + 8, y + 8], [x + a + 8, y + 24]], col, 2.6);
+            g.fillStyle = '#ffffff';
+            g.fillRect(x - 3, y - 3, 6, 6);
+          }
+          break;
+        case 'royal': // 菱格與皇冠
+          fill(['#1d4ed8', '#1e2a78']);
+          for (let k = -128; k <= 256; k += 32) { line([[k, 0], [k + 128, 128]], '#d4a017', 2.5); line([[k, 128], [k + 128, 0]], '#d4a017', 2.5); }
+          for (const [x, y] of [[32, 32], [96, 32], [64, 64], [32, 96], [96, 96], [0, 64], [128, 64], [64, 0], [64, 128]]) { g.save(); g.translate(x, y); g.scale(0.2, 0.2); drawShape(g, 'crown'); g.restore(); }
+          break;
+        case 'wave': // 一層一層的海浪
+          fill(['#0ea5e9', '#075985']);
+          for (let row = 8; row >= 0; row--) for (let k = -1; k < 5; k++) for (const [rad, col] of [[19, '#f0f9ff'], [15, '#38bdf8'], [10, '#f0f9ff'], [6, '#0369a1']]) {
+            g.fillStyle = col;
+            g.beginPath();
+            g.arc(k * 32 + (row % 2 ? 16 : 0), 128 - row * 16 + 12, rad, Math.PI, 0);
+            g.fill();
+          }
+          break;
+        case 'aurora':
+          fill(['#67e8f9', '#34d399', '#818cf8', '#c084fc']);
+          for (let k = 0; k < 9; k++) {
+            const x = rnd() * 128, y = rnd() * 128, q = 9 + rnd() * 9;
+            for (let a = 0; a < 3; a++) { const dx = Math.cos(a * Math.PI / 3) * q, dy = Math.sin(a * Math.PI / 3) * q; line([[x - dx, y - dy], [x + dx, y + dy]], '#ffffff', 2.6); }
+          }
+          break;
+        case 'lava': // 冷卻的岩塊之間透出岩漿
+          fill(['#fde047', '#f97316', '#dc2626']);
+          for (let x = 0; x < 5; x++) for (let y = 0; y < 5; y++) {
+            g.fillStyle = (x + y) % 2 ? '#1c0a05' : '#2d120a';
+            g.beginPath();
+            for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + rnd() * 0.5, q = 10 + rnd() * 4.5; g.lineTo(x * 26 + 12 + (y % 2) * 12 + Math.cos(a) * q, y * 26 + 12 + Math.sin(a) * q); }
+            g.closePath();
+            g.fill();
+          }
+          break;
+        case 'swirl': // 糖果條紋加彩色糖粒
+          fill(['#f9a8d4']);
+          for (let k = -128; k < 256; k += 42) { line([[k, 128], [k + 128, 0]], '#ffffff', 11); line([[k + 21, 128], [k + 149, 0]], '#a5f3fc', 7); }
+          for (let k = 0; k < 26; k++) { const x = rnd() * 128, y = rnd() * 128, a = rnd() * 3; line([[x, y], [x + Math.cos(a) * 8, y + Math.sin(a) * 8]], ['#ef4444', '#facc15', '#22c55e', '#8b5cf6'][k % 4], 4); }
+          break;
+        default:
+          fill(['#1e1b4b']);
+          [['#a21caf', 40, 46, 52], ['#4338ca', 96, 80, 50], ['#0e7490', 74, 20, 34]].forEach(([col, x, y, q]) => {
+            const grad = g.createRadialGradient(x, y, 2, x, y, q);
+            grad.addColorStop(0, col);
+            grad.addColorStop(1, 'rgba(0,0,0,0)');
+            g.fillStyle = grad;
+            g.fillRect(0, 0, 128, 128);
+          });
+          g.fillStyle = '#ffffff';
+          for (let k = 0; k < 60; k++) { const q = 0.6 + rnd() * 1.6; g.fillRect(rnd() * 128, rnd() * 128, q, q); }
       }
       return c;
     }
+
+    // 色票的背景：有圖案的限定塗裝直接用圖案本身
+    const paintCss = (it) => it.css || (it.css = `url(${paintPatternCanvas(it.pattern).toDataURL()}) center / 128px`);
 
     // 存檔：三個欄位自動存在瀏覽器，也能匯出成檔案搬到別台裝置
     class SaveStore {
@@ -2483,6 +2628,8 @@
           rage: {},
           pet: 'cat',
           petXp: {},
+          evo: {},
+          treasures: TREASURES.flatMap(t => STAGES.map(st => treasureKey(st.id, t.id))).filter(k => Array.isArray(src.treasures) && src.treasures.includes(k)),
           secrets: SaveStore.cleanSecrets(src.secrets)
         };
         STAGES.forEach(st => {
@@ -2496,11 +2643,13 @@
         PETS.forEach(p => {
           const xp = int(src.petXp && src.petXp[p.id], 0, PET_XP[PET_XP.length - 1], 0);
           if (xp) out.petXp[p.id] = xp;
+          const e = src.evo && src.evo[p.id];
+          if ((e === 1 || e === 2) && petLevel(xp) === PET_XP.length) out.evo[p.id] = e; // 1 進化造型、2 換回原本造型
         });
         if (src.pet === 'none' || PETS.some(p => p.id === src.pet && petUnlocked(p, out))) out.pet = src.pet;
         COSMETIC_KINDS.forEach(kind => {
           const have = src.owned && Array.isArray(src.owned[kind]) ? src.owned[kind] : [];
-          out.owned[kind] = COSMETICS[kind].list.filter(it => it.cost > 0 && have.includes(it.id)).map(it => it.id);
+          out.owned[kind] = COSMETICS[kind].list.filter(it => (it.limited ? treasureDone(out.treasures, it.limited) : it.cost > 0 && have.includes(it.id))).map(it => it.id);
         });
         CHARACTERS.forEach(c => {
           const look = (src.looks && src.looks[c.id]) || {};
@@ -3049,25 +3198,25 @@
     const RAGE_HP = 3;
 
     // 寵物：stage 打贏該區魔王、stars 集滿狂暴挑戰的星星才會加入（小貓咪一開始就有）。
-    // v 是 1～5 級的數值，ult 是集滿能量後的合體大招
+    // v 是 1～5 級和進化後的數值，ult 是集滿能量後的合體大招
     const PETS = [
-      { id: 'cat', kind: 'cat', name: '喵喵', icon: '🐱', title: '小貓咪', ability: '撿金幣', v: [75, 90, 105, 125, 150], ult: { name: '金幣雨', say: '金幣從天而降，還會吸來附近的金幣' }, say: v => `自動撿起 ${Math.round(v / 10)} 公尺內的金幣` },
-      { id: 'robot', kind: 'robot', name: '波波', icon: '🤖', title: '小機器人', stage: 'metropolis', ability: '送道具', v: [15, 13.5, 12, 10.5, 9], ult: { name: '道具大放送', say: '連續送你 3 個超載道具' }, say: v => `手上沒道具時，每 ${v} 秒送來一個` },
-      { id: 'tree', kind: 'tree', name: '芽芽', icon: '🌱', title: '小樹精', stage: 'forest', ability: '擋攻擊', v: [24, 21, 18, 15, 12], ult: { name: '森林守護', say: '長時間護盾，再推你一把' }, say: v => `幫你擋下一次攻擊，休息 ${v} 秒後可以再擋` },
-      { id: 'ufo', kind: 'ufo', name: '嗶嗶', icon: '🛸', title: '小幽浮', stage: 'future', ability: '吸金幣', v: [10, 9, 8, 7, 6], ult: { name: '幽浮光束', say: '光束擊中前面 3 位對手' }, say: v => `每 ${v} 秒從對手那裡吸來 2 枚金幣` },
-      { id: 'dragon', kind: 'dragon', name: '焰焰', icon: '🐲', title: '小火龍', stage: 'castle', ability: '噴火加速', v: [14, 12.5, 11, 9.5, 8], ult: { name: '巨龍衝刺', say: '一邊噴火一邊往前衝' }, say: v => `每 ${v} 秒噴火推你往前衝` },
-      { id: 'crab', kind: 'crab', name: '夾夾', icon: '🦀', title: '小螃蟹', stage: 'beach', ability: '清障礙', v: [7, 6, 5, 4, 3], ult: { name: '橫掃千軍', say: '掃光陷阱和飛彈，撞飛身邊的對手' }, say: v => `夾掉前方的陷阱和路障，休息 ${v} 秒後可以再夾` },
-      { id: 'yeti', kind: 'yeti', name: '冰冰', icon: '⛄', title: '小雪怪', stage: 'snow', ability: '丟雪球', v: [14, 12.5, 11, 9.5, 8], ult: { name: '暴風雪', say: '把前面的對手全部凍住' }, say: v => `每 ${v} 秒丟雪球，讓前面的對手變慢` },
-      { id: 'golem', kind: 'golem', name: '滾滾', icon: '🪨', title: '小岩怪', stage: 'volcano', ability: '快快爬起來', v: [30, 38, 46, 54, 62], ult: { name: '變大變大', say: '變成巨人，撞到誰誰就打轉' }, say: v => `被打中時少轉 ${v}% 的時間，還會推你一把` },
-      { id: 'ginger', kind: 'ginger', name: '脆脆', icon: '🍪', title: '小薑餅人', stage: 'candy', ability: '獎金加成', v: [10, 15, 20, 25, 30], ult: { name: '薑餅飛彈', say: '發射 3 片會追人的薑餅' }, say: v => `比賽結束時，金幣多拿 ${v}%` },
-      { id: 'penguin', kind: 'penguin', name: '滑滑', icon: '🐧', title: '小企鵝', stars: 1, ability: '水上加速', v: [8, 11, 14, 17, 20], ult: { name: '冰雪滑道', say: '高速滑行，後面留下一條冰路' }, say: v => `變成快艇時，速度快 ${v}%` },
-      { id: 'eagle', kind: 'eagle', name: '飛飛', icon: '🦅', title: '小老鷹', stars: 3, ability: '空中加速', v: [8, 11, 14, 17, 20], ult: { name: '展翅高飛', say: '老鷹抓著你飛過所有人' }, say: v => `變成飛機時，速度快 ${v}%` },
-      { id: 'unicorn', kind: 'unicorn', name: '星星', icon: '🦄', title: '小獨角獸', stars: 6, ability: '大招集氣', v: [30, 45, 60, 80, 100], ult: { name: '彩虹無敵', say: '全身發光，撞不倒也打不到' }, say: v => `大招能量集得快 ${v}%` }
+      { id: 'cat', kind: 'cat', name: '喵喵', icon: '🐱', title: '小貓咪', ability: '撿金幣', v: [75, 90, 105, 125, 150, 180], ult: { name: '金幣雨', say: '金幣從天而降，還會吸來附近的金幣' }, say: v => `自動撿起 ${Math.round(v / 10)} 公尺內的金幣` },
+      { id: 'robot', kind: 'robot', name: '波波', icon: '🤖', title: '小機器人', stage: 'metropolis', ability: '送道具', v: [15, 13.5, 12, 10.5, 9, 7.5], ult: { name: '道具大放送', say: '連續送你 3 個超載道具' }, say: v => `手上沒道具時，每 ${v} 秒送來一個` },
+      { id: 'tree', kind: 'tree', name: '芽芽', icon: '🌱', title: '小樹精', stage: 'forest', ability: '擋攻擊', v: [24, 21, 18, 15, 12, 9], ult: { name: '森林守護', say: '長時間護盾，再推你一把' }, say: v => `幫你擋下一次攻擊，休息 ${v} 秒後可以再擋` },
+      { id: 'ufo', kind: 'ufo', name: '嗶嗶', icon: '🛸', title: '小幽浮', stage: 'future', ability: '吸金幣', v: [10, 9, 8, 7, 6, 5], ult: { name: '幽浮光束', say: '光束擊中前面 3 位對手' }, say: v => `每 ${v} 秒從對手那裡吸來 2 枚金幣` },
+      { id: 'dragon', kind: 'dragon', name: '焰焰', icon: '🐲', title: '小火龍', stage: 'castle', ability: '噴火加速', v: [14, 12.5, 11, 9.5, 8, 6.5], ult: { name: '巨龍衝刺', say: '一邊噴火一邊往前衝' }, say: v => `每 ${v} 秒噴火推你往前衝` },
+      { id: 'crab', kind: 'crab', name: '夾夾', icon: '🦀', title: '小螃蟹', stage: 'beach', ability: '清障礙', v: [7, 6, 5, 4, 3, 2], ult: { name: '橫掃千軍', say: '掃光陷阱和飛彈，撞飛身邊的對手' }, say: v => `夾掉前方的陷阱和路障，休息 ${v} 秒後可以再夾` },
+      { id: 'yeti', kind: 'yeti', name: '冰冰', icon: '⛄', title: '小雪怪', stage: 'snow', ability: '丟雪球', v: [14, 12.5, 11, 9.5, 8, 6.5], ult: { name: '暴風雪', say: '把前面的對手全部凍住' }, say: v => `每 ${v} 秒丟雪球，讓前面的對手變慢` },
+      { id: 'golem', kind: 'golem', name: '滾滾', icon: '🪨', title: '小岩怪', stage: 'volcano', ability: '快快爬起來', v: [30, 38, 46, 54, 62, 70], ult: { name: '變大變大', say: '變成巨人，撞到誰誰就打轉' }, say: v => `被打中時少轉 ${v}% 的時間，還會推你一把` },
+      { id: 'ginger', kind: 'ginger', name: '脆脆', icon: '🍪', title: '小薑餅人', stage: 'candy', ability: '獎金加成', v: [10, 15, 20, 25, 30, 40], ult: { name: '薑餅飛彈', say: '發射 3 片會追人的薑餅' }, say: v => `比賽結束時，金幣多拿 ${v}%` },
+      { id: 'penguin', kind: 'penguin', name: '滑滑', icon: '🐧', title: '小企鵝', stars: 1, ability: '水上加速', v: [8, 11, 14, 17, 20, 24], ult: { name: '冰雪滑道', say: '高速滑行，後面留下一條冰路' }, say: v => `變成快艇時，速度快 ${v}%` },
+      { id: 'eagle', kind: 'eagle', name: '飛飛', icon: '🦅', title: '小老鷹', stars: 3, ability: '空中加速', v: [8, 11, 14, 17, 20, 24], ult: { name: '展翅高飛', say: '老鷹抓著你飛過所有人' }, say: v => `變成飛機時，速度快 ${v}%` },
+      { id: 'unicorn', kind: 'unicorn', name: '星星', icon: '🦄', title: '小獨角獸', stars: 6, ability: '大招集氣', v: [30, 45, 60, 80, 100, 130], ult: { name: '彩虹無敵', say: '全身發光，撞不倒也打不到' }, say: v => `大招能量集得快 ${v}%` }
     ];
     const petOf = (id) => PETS.find(p => p.id === id);
     const petUnlocked = (p, save) => (p.stars ? Object.keys(save.rage).length >= p.stars : !p.stage || !!save.bosses[p.stage]);
     const PET_XP = [0, 40, 100, 180, 280];
-    const PET_SIZE = [0.2, 0.22, 0.26, 0.29, 0.34];
+    const PET_SIZE = [0.2, 0.22, 0.26, 0.29, 0.34, 0.35];
     const PET_STAGE = ['寶寶', '寶寶', '長大了', '長大了', '大夥伴'];
     const SNACK = { cost: 20, xp: 20 };
     const petLevel = (xp) => PET_XP.filter(v => xp >= v).length;
@@ -3168,7 +3317,7 @@
           limbs: arms([0, 62, 30], s => [[S(9), 0x1e3a5f, 0, -17, 8 * s, 0.4 * s, 0, 0, 1, 2.5, 0.5]])
         };
         case 'eagle': return {
-          body: [[S(30), 0x7c4a21, -2, 42, 0, 0, 0, 0, 1.2, 1.05, 0.95], [S(23), 0xd6a56a, 10, 38, 0, 0, 0, 0, 0.95, 1.05, 0.85], [Y(14, 23, 28), 0xffffff, 9, 64, 0, 0, 0, -0.35], [S(23), 0xffffff, 18, 88, 0], [C(8.5, 24, 6), 0xfbbf24, 47, 83, 0, 0, 0, -PI / 2 - 0.3],
+          body: [[S(30), 0x7c4a21, -2, 42, 0, 0, 0, 0, 1.2, 1.05, 0.95], [S(23), 0xd6a56a, 10, 38, 0, 0, 0, 0, 0.95, 1.05, 0.85], [Y(14, 23, 28), 0xfffffe, 9, 64, 0, 0, 0, -0.35], [S(23), 0xfffffe, 18, 88, 0], [C(8.5, 24, 6), 0xfbbf24, 47, 83, 0, 0, 0, -PI / 2 - 0.3],
             ...eyes(35, 93, 9.5, 5.5), ...two(s => [[B(5, 5, 14), 0x7c4a21, 38, 103, 10 * s, -0.4 * s], [Y(3.4, 3.4, 18), 0xfbbf24, 2, 10, 12 * s], [S(9), 0xfbbf24, 8, 3, 12 * s, 0, 0, 0, 1.5, 0.4, 1]]),
             ...[-10, 0, 10].map((z, k) => [C(5, 20, 5), 0xffffff, 2, 106 + (k === 1 ? 5 : 0), z, z * 0.03, 0, 0.7])],
           limbs: [...[1, -1].map(side => ({ type: 'wing', side, at: [-6, 56, 16 * side], parts: [wing(0x92592b, side), [S(9), 0x7c4a21, -4, 14, 30 * side, 0.4 * side, 0, 0, 1.2, 0.6, 2.6]] })),
@@ -3189,9 +3338,9 @@
       }
     }
 
-    function buildCreature(kind, baby) {
-      const def = creatureParts(kind, baby);
-      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: 0.07 });
+    function buildCreature(kind, baby, evolved = false) {
+      const base = creatureParts(kind, baby), def = evolved ? evolveParts(kind, base) : base;
+      const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62, side: THREE.DoubleSide, emissive: 0xffffff, emissiveIntensity: evolved ? 0.14 : 0.07 });
       const root = new THREE.Group(), body = new THREE.Mesh(mergeParts(def.body), mat);
       root.add(body);
       const limbs = def.limbs.map(l => {
@@ -3214,6 +3363,172 @@
         else if (l.type === 'wing') l.mesh.rotation.x = -l.side * (0.12 + Math.sin(c.t * 9) * 0.55 + raise * 0.3);
         else l.mesh.rotation.y = Math.sin(c.t * 5) * 0.4;
       }
+    }
+
+    // ============================================================================
+    // 2.94 寵物進化：滿級後換上新造型，能力和大招都更強
+    // tint 是換掉的顏色；加上去的裝飾寫在 evolveParts
+    // ============================================================================
+    const EVOS = {
+      cat: { name: '黃金獅王', tint: { 0xf59e0b: 0xfbbf24, 0xb45309: 0xd97706 }, ult: { name: '黃金風暴', say: '金幣加倍，還讓對手掉金幣' } },
+      robot: { name: '超合金勇者', tint: { 0x64748b: 0xf1f5f9, 0x94a3b8: 0x2563eb, 0xfacc15: 0xef4444, 0x334155: 0x1e3a8a }, ult: { name: '火力全開', say: '連續送你 5 個超載道具' } },
+      tree: { name: '櫻花樹神', tint: { 0x15803d: 0xec4899, 0x22c55e: 0xf9a8d4, 0x16a34a: 0xf472b6, 0x4ade80: 0xfce7f3, 0xef4444: 0xfde047 }, ult: { name: '百花盛開', say: '護盾更久，藤蔓纏住身邊的對手' } },
+      ufo: { name: '銀河母艦', tint: { 0x7c3aed: 0x1e1b4b, 0x22d3ee: 0xfde047, 0xa78bfa: 0x6366f1, 0x4ade80: 0x67e8f9, 0x22c55e: 0x22d3ee }, ult: { name: '銀河轟炸', say: '光束一次擊中 6 位對手' } },
+      dragon: { name: '蒼炎龍王', tint: { 0xdc2626: 0x1d4ed8, 0xef4444: 0x3b82f6, 0xb91c1c: 0x1e40af, 0x7f1d1d: 0x172554, 0xfcd34d: 0xbae6fd, 0xf59e0b: 0x22d3ee, 0xffa04d: 0x7dd3fc }, ult: { name: '蒼炎流星', say: '噴火衝刺，還有流星打中前 3 名對手' } },
+      crab: { name: '海皇蟹將', tint: { 0xef4444: 0x7c3aed, 0xdc2626: 0x5b21b6, 0xb91c1c: 0xfbbf24, 0xfecaca: 0xddd6fe, 0xfca5a5: 0xfde68a, 0x7f1d1d: 0x2e1065 }, ult: { name: '海皇巨浪', say: '大浪掃光陷阱，撞飛一大圈對手' } },
+      yeti: { name: '冰晶雪王', tint: { 0xdbeafe: 0xbae6fd, 0x7dd3fc: 0x38bdf8, 0x94a3b8: 0xfde047 }, ult: { name: '絕對零度', say: '整條賽道前面的對手都被凍住' } },
+      golem: { name: '鑽石巨像', tint: { 0x4a2a24: 0x0e7490, 0x5b352d: 0x22b8d6, 0x3b2320: 0x155e75, 0xffb020: 0xf5d0fe, 0xff6a1f: 0xe879f9, 0xff7a1a: 0xa5f3fc }, ult: { name: '鑽石重擊', say: '震倒附近的對手，再變成更久的巨人' } },
+      ginger: { name: '巧克力騎士', tint: { 0xb45309: 0x4a2511, 0xc2691c: 0x6b3a1c, 0xef4444: 0xf472b6, 0x22c55e: 0x67e8f9 }, ult: { name: '薑餅大軍', say: '發射 6 片會追人的薑餅' } },
+      penguin: { name: '極地船長', tint: { 0x38bdf8: 0xf8fafc, 0x7dd3fc: 0xfacc15, 0xef4444: 0xfacc15, 0x1e3a5f: 0x1e3a8a }, ult: { name: '極光滑道', say: '滑得更久，全程有護盾保護' } },
+      eagle: { name: '火焰鳳凰', tint: { 0x7c4a21: 0xdc2626, 0xd6a56a: 0xfbbf24, 0xfffffe: 0xfb923c, 0x92592b: 0xf97316 }, ult: { name: '鳳凰展翅', say: '飛過所有人，一路噴火' } },
+      unicorn: { name: '彩虹天馬', tint: { 0xf9a8d4: 0xfacc15, 0xfbcfe8: 0xfde68a }, ult: { name: '天馬流星', say: '無敵更久，還會吸來附近的金幣' } }
+    };
+    const EVO_POWER = PET_XP.length + 1; // 進化後的能力等級（第 6 級）
+
+    function evolveParts(kind, def) {
+      const T = THREE, PI = Math.PI, tint = EVOS[kind].tint;
+      const S = (r, w = 12, h = 9) => new T.SphereGeometry(r, w, h), C = (r, h, n = 6) => new T.ConeGeometry(r, h, n), B = (w, h, d) => new T.BoxGeometry(w, h, d),
+        Y = (a, b, h, n = 12) => new T.CylinderGeometry(a, b, h, n), O = (r) => new T.OctahedronGeometry(r, 0), R = (r, t, arc = PI * 2) => new T.TorusGeometry(r, t, 7, 24, arc);
+      const two = (fn) => [1, -1].flatMap(fn), ring = (n, fn) => Array.from({ length: n }, (_, k) => fn(k * PI * 2 / n, k)).flat();
+      const paint = (list) => list.map(p => { const c = tint[p[1]]; return c === undefined ? p : [p[0], c, ...p.slice(2)]; });
+      const crown = (x, y, r, color = 0xfacc15, gem = 0xef4444) => [[Y(r, r * 0.92, r * 0.5), color, x, y, 0], ...ring(6, (a, k) => [[C(r * 0.3, r * 0.95, 4), color, x + Math.cos(a) * r * 0.82, y + r * 0.62, Math.sin(a) * r * 0.82], ...(k % 2 ? [] : [[S(r * 0.17, 6, 5), gem, x + Math.cos(a) * r, y, Math.sin(a) * r]])])];
+      const cape = (color, x, y, h, w) => [[B(4, h, w), color, x, y, 0, 0, 0, -0.32], [B(5, 5, w + 3), 0xfde047, x - h * 0.16, y - h * 0.47, 0, 0, 0, -0.32]];
+      const out = { body: paint(def.body), limbs: def.limbs.map(l => ({ ...l, at: [...l.at], parts: paint(l.parts) })) };
+      const add = (...parts) => out.body.push(...parts), limb = (type, side, ...parts) => out.limbs.filter(l => l.type === type && (!side || l.side === side)).forEach(l => l.parts.push(...parts));
+      const bigger = (type, k) => out.limbs.filter(l => l.type === type).forEach(l => { l.parts = l.parts.map(([g, c, x = 0, y = 0, z = 0, a = 0, b = 0, e = 0, sx = 1, sy = sx, sz = sx]) => [g, c, x * k, y * k, z * k, a, b, e, sx * k, sy * k, sz * k]); });
+
+      switch (kind) {
+        case 'cat':
+          add(...ring(14, (a, k) => [[C(9, 30), k % 2 ? 0xea580c : 0xb91c1c, 8, 58 + Math.cos(a) * 31, Math.sin(a) * 31, a]]), ...ring(12, (a) => [[C(10, 26), 0x9a3412, -2, 56 + Math.cos(a) * 34, Math.sin(a) * 34, a + 0.2]]), ...crown(12, 94, 14), ...cape(0xbe123c, -36, 36, 40, 46));
+          limb('tail', 0, [S(9), 0xea580c, -19, 45, 0], [C(6, 18), 0xb91c1c, -19, 55, 0]);
+          break;
+        case 'robot':
+          add(...two(s => [[C(5, 42, 4), 0xfacc15, 24, 126, 13 * s, 0.75 * s], [Y(8, 8, 52), 0x1e3a8a, 8, 94, 42 * s, 0, 0, -PI / 2], [Y(5, 5, 8), 0xfde047, 36, 94, 42 * s, 0, 0, -PI / 2], [B(8, 62, 17), 0xef4444, -32, 84, 26 * s, 0.5 * s, 0, 0.35], [C(9, 22, 8), 0xfb923c, -34, 34, 13 * s, PI]]), [O(8), 0xfacc15, 27, 112, 0], [O(11), 0x67e8f9, 26, 54, 0], [B(16, 44, 34), 0x1e3a8a, -28, 58, 0]);
+          break;
+        case 'tree':
+          add([new T.DodecahedronGeometry(25, 0), 0xf9a8d4, 0, 100, 44], [new T.DodecahedronGeometry(25, 0), 0xf472b6, -4, 102, -44], [new T.DodecahedronGeometry(23, 0), 0xfce7f3, 0, 134, 4], ...two(s => [[Y(3, 5, 44, 6), 0x7c4a21, 4, 140, 24 * s, 0.55 * s], [Y(2, 3, 22, 6), 0x7c4a21, 4, 152, 40 * s, 1.2 * s]]), ...ring(9, (a, k) => [[S(6, 8, 6), k % 2 ? 0xfde047 : 0xffffff, Math.cos(a) * 26, 62, Math.sin(a) * 26]]), [O(9), 0xfde047, 28, 80, 0]);
+          break;
+        case 'ufo':
+          add([R(82, 3.4), 0xfde047, 0, 48, 0, PI / 2 + 0.3], [R(94, 1.8), 0x67e8f9, 0, 48, 0, PI / 2 + 0.3], ...ring(5, (a, k) => { const x = Math.cos(a) * 82, z = Math.sin(a) * 82; return [[S(k % 2 ? 9 : 7), [0xf472b6, 0xfb923c, 0x4ade80, 0xa78bfa, 0xfde047][k], x, 48 - z * Math.sin(0.3), z]]; }), ...two(s => [[Y(6, 8, 30), 0x6366f1, 34, 40, 30 * s, 0, 0, -PI / 2], [S(6), 0xf472b6, 50, 40, 30 * s]]), ...crown(0, 118, 13));
+          break;
+        case 'dragon':
+          add(...two(s => [[C(7, 46), 0xfde68a, 8, 118, 15 * s, 0.35 * s, 0, 0.95], [C(5, 26), 0xfde68a, 22, 80, 22 * s, 1.3 * s, 0, 0.5], [C(8, 30, 5), 0x22d3ee, -6, 82, 20 * s, 0.7 * s, 0, 0.4]]), [O(11), 0xf0abfc, 36, 46, 0], ...ring(6, (a) => [[C(6, 22), 0x67e8f9, -20 + Math.cos(a) * 6, 80 + Math.sin(a) * 10, Math.sin(a) * 16, a * 0.2, 0, 0.7]]), ...crown(28, 112, 12, 0xfacc15, 0xf0abfc));
+          bigger('wing', 1.5);
+          limb('tail', 0, [C(16, 34, 4), 0x67e8f9, -66, 28, 0, 0, 0, 1.0]);
+          break;
+        case 'crab':
+          add(...crown(0, 70, 17, 0xfacc15, 0x22d3ee), ...ring(9, (a, k) => [[C(7, 24 + (k % 3) * 8), [0xf472b6, 0xfb7185, 0x67e8f9][k % 3], -6 + Math.cos(a) * 22, 60, Math.sin(a) * 40, Math.sin(a) * 0.7, 0, -Math.cos(a) * 0.5]]), [R(40, 4), 0xfacc15, 0, 34, 0, PI / 2, 0, 0, 0.92, 1.24, 1], ...two(s => [[S(12), 0xfacc15, 14, 48, 44 * s, 0, 0, 0, 1, 0.8, 1]]));
+          bigger('arm', 1.22);
+          break;
+        case 'yeti':
+          add(...ring(8, (a, k) => [[C(6, k % 2 ? 24 : 38, 5), k % 2 ? 0xe0f2fe : 0x22d3ee, 2 + Math.cos(a) * 18, 126, Math.sin(a) * 18, Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35]]), ...two(s => [[C(10, 40, 5), 0x67e8f9, -4, 92, 42 * s, 0.6 * s], [C(7, 28, 5), 0xe0f2fe, 8, 86, 48 * s, 0.95 * s]]), ...cape(0x1d4ed8, -42, 50, 78, 74), [O(12), 0x22d3ee, 40, 58, 0], [R(30, 5), 0xfacc15, 4, 72, 0, PI / 2]);
+          break;
+        case 'golem':
+          add(...two(s => [[C(12, 48, 5), 0x67e8f9, -6, 104, 42 * s, 0.45 * s], [C(9, 36, 5), 0xe879f9, 8, 98, 54 * s, 0.85 * s]]), ...[[-34, 78, 0, 46], [-36, 56, 18, 36], [-36, 56, -18, 36]].map(([x, y, z, h], k) => [C(11, h, 5), k ? 0x67e8f9 : 0xf5d0fe, x, y, z, 0, 0, 0.95]), [O(17), 0xf5d0fe, 34, 50, 0], ...crown(6, 122, 14, 0xe0f2fe, 0xe879f9));
+          limb('arm', 0, [O(13), 0x67e8f9, 14, -56, 0]);
+          break;
+        case 'ginger':
+          add(...cape(0xbe123c, -26, 52, 68, 58), [Y(20, 23, 14), 0xcbd5e1, 0, 122, 0], [S(9), 0xf472b6, -4, 148, 0], [C(7, 26), 0xf472b6, -12, 150, 0, 0, 0, 0.9], [R(24, 4), 0xfacc15, 3, 68, 0, PI / 2, 0, 0, 0.72, 1, 1], [O(9), 0x67e8f9, 23, 68, 0]);
+          limb('arm', 1, [Y(4.5, 4.5, 72), 0xffffff, 22, 6, 24, 0, 0, -0.5], ...[-24, -8, 8, 24].map(k => [Y(5.2, 5.2, 8), 0xef4444, 22 + k * 0.48, 6 + k * 0.88, 24, 0, 0, -0.5]), [C(6, 20, 4), 0xfde047, 44, 46, 24, 0, 0, -0.5]);
+          limb('arm', -1, [Y(26, 26, 6, 20), 0xfacc15, 20, -16, -20, 0, 0, PI / 2], [Y(20, 20, 8, 20), 0xec4899, 20, -16, -20, 0, 0, PI / 2], [O(9), 0xffffff, 25, -16, -20]);
+          break;
+        case 'penguin':
+          add([Y(30, 26, 10, 18), 0xf8fafc, 0, 120, 0], [B(14, 3, 34), 0x111827, 24, 109, 0], [Y(23, 23, 6, 18), 0x1e3a8a, 0, 111, 0], [O(7), 0xfacc15, 26, 119, 0], ...two(s => [[Y(11, 13, 6), 0xfacc15, 0, 68, 30 * s, 0.35 * s], ...[0, 1, 2].map(k => [S(3.4, 6, 5), 0xfacc15, 33 - k * 0.6, 50 - k * 12, 7 * s])]), ...cape(0xbe123c, -34, 46, 60, 52));
+          break;
+        case 'eagle':
+          add(...ring(7, (a, k) => [[C(6, 40, 5), k % 2 ? 0xfde047 : 0xef4444, 4 + Math.cos(a) * 7, 122 + Math.cos(a) * 5, Math.sin(a) * 13, Math.sin(a) * 0.5, 0, 0.55]]), [O(10), 0xfde047, 32, 52, 0], ...two(s => [[C(9, 30, 5), 0xfbbf24, -16, 66, 18 * s, 0.6 * s, 0, 0.7]]));
+          bigger('wing', 1.42);
+          limb('wing', 1, [C(8, 40, 5), 0xfde047, -20, 34, 96, 1.2], [C(8, 34, 5), 0xef4444, -36, 26, 76, 1.2]);
+          limb('wing', -1, [C(8, 40, 5), 0xfde047, -20, 34, -96, -1.2], [C(8, 34, 5), 0xef4444, -36, 26, -76, -1.2]);
+          limb('tail', 0, ...[-14, -5, 5, 14].map((z, k) => [B(78, 4, 9), k % 2 ? 0xfde047 : 0xef4444, -50, -4, z * 1.5, 0, z * 0.025, 0.12]), ...[-16, 0, 16].map(z => [S(8, 8, 6), 0xf97316, -92, -9, z * 2]));
+          break;
+        default: { // 小獨角獸
+          const feather = (s) => [0, 1, 2, 3].map(k => [S(11, 8, 6), [0xffffff, 0xfbcfe8, 0xddd6fe, 0xbae6fd][k], -8 - k * 9, 12 + k * 13, s * (16 + k * 17), s * -0.5, 0, 0, 1.6, 0.45, 2.5]);
+          [1, -1].forEach(s => out.limbs.push({ type: 'wing', side: s, at: [-6, 62, 16 * s], parts: feather(s) }));
+          add([C(7, 54, 8), 0xfacc15, 43, 128, 0, 0, 0, -0.3], [R(8, 2), 0xffffff, 41, 121, 0, PI / 2, 0.3], [O(10), 0x67e8f9, 38, 62, 0], ...ring(6, (a, k) => [[S(4.5, 8, 6), [0xef4444, 0xfb923c, 0xfde047, 0x4ade80, 0x60a5fa, 0xa78bfa][k], 28 + Math.cos(a) * 17, 109, Math.sin(a) * 17]]), ...two(s => [[S(9), 0xfde047, -6, 74, 12 * s, 0, 0, 0, 1.6, 0.5, 1]]));
+        }
+      }
+      return out;
+    }
+
+    // ============================================================================
+    // 2.95 尋寶任務：八條賽道各藏五個寶物，集滿一條賽道送一款限定塗裝
+    // ============================================================================
+    const TREASURES = [
+      { id: 'gem', icon: '💎', name: '路邊寶石', color: 0x38bdf8, hint: () => '在最急的彎道外側，貼著牆邊的草地上' },
+      { id: 'crown', icon: '👑', name: '密道皇冠', color: 0xfacc15, hint: (st) => `在隱藏通道【${STAGE_SHORTCUTS[st.id][STAGE_SHORTCUTS[st.id].length - 1].name}】裡，快到出口的地方` },
+      { id: 'pearl', icon: '🦪', name: '浪花珍珠', color: 0xf9a8d4, hint: () => '在水路上，衝過浪頭飛起來才拿得到' },
+      { id: 'star', icon: '🌟', name: '雲端星星', color: 0xfde047, hint: () => '在飛行段的航道邊邊，要離開光環去拿' },
+      { id: 'chest', icon: '🧰', name: '逃跑寶箱', color: 0xfb923c, hint: () => '長了腳的寶箱，看到你就會跑！加速追上去' }
+    ];
+    const TREASURE_COINS = 30, TREASURE_SET_COINS = 200;
+    const TREASURE_TOTAL = STAGES.length * TREASURES.length;
+    const treasureKey = (stageId, id) => `${stageId}:${id}`;
+    const treasureCount = (list, stageId) => TREASURES.filter(t => list.includes(treasureKey(stageId, t.id))).length;
+    const treasureDone = (list, stageId) => (stageId === 'all' ? list.length >= TREASURE_TOTAL : treasureCount(list, stageId) === TREASURES.length);
+    const limitedLooks = (stageId) => COSMETIC_KINDS.flatMap(kind => COSMETICS[kind].list.filter(it => it.limited === stageId).map(it => ({ kind, it })));
+
+    // 寶物的位置只看賽道形狀計算，每次都在同一個地方
+    function treasureSpots(tr) {
+      const id = tr.stageCfg.id, n = tr.points.length, L = tr.totalLength, plan = tr.finalePlan;
+      if (!STAGE_SHORTCUTS[id] || !tr.shortcuts.length) return [];
+      const at = (i, lat) => {
+        const p = tr.points[i], nm = tr.normals[i], t = tr.tangents[i];
+        return { x: p.x + nm.x * lat, z: p.z + nm.z * lat, angle: Math.atan2(t.z, t.x) };
+      };
+      const idxAt = (s) => { let i = 0; while (i < n - 1 && tr.cumDist[i] < s) i++; return i; };
+      const doors = tr.shortcuts.flatMap(sc => [sc.idxA, sc.idxB]);
+      const out = {};
+
+      // 路邊寶石：最急的彎道外側
+      let best = null;
+      for (let i = Math.floor(n * 0.08); i < n * 0.92; i++) {
+        if ([-9, 0, 9].some(k => tr.morphAt(i + k)) || doors.some(q => Math.abs(q - i) < 16)) continue;
+        const a = tr.tangents[i - 7], b = tr.tangents[i + 7], turn = a.x * b.z - a.z * b.x, q = at(i, turn > 0 ? -188 : 188);
+        if (tr.getNearestInfo(q.x, q.z).dist < 170 || tr.zones.some(o => Math.hypot(o.x - q.x, o.z - q.z) < 120)) continue;
+        const score = Math.abs(turn) * (plan && plan.path && i > plan.a && i < plan.b ? 0.75 : 1);
+        if (!best || score > best.score) best = { score, q };
+      }
+      if (best) out.gem = best.q;
+
+      // 密道皇冠：最後一條隱藏通道，靠近出口但從大路看不到的地方
+      const sc = tr.shortcuts[tr.shortcuts.length - 1];
+      let k = Math.round(sc.points.length * 0.86);
+      while (k > sc.points.length * 0.55 && sc.mainDist[k] < 310) k--;
+      out.crown = { x: sc.points[k].x, z: sc.points[k].z, angle: Math.atan2(sc.tangents[k].z, sc.tangents[k].x), sc: sc.index };
+
+      // 浪花珍珠：第二個浪頭的正後方，飛起來才碰得到
+      const w = tr.waves[1] || tr.waves[0];
+      if (w) out.pearl = { x: w.x + Math.cos(w.angle) * 150, z: w.z + Math.sin(w.angle) * 150, angle: w.angle };
+
+      // 雲端星星：兩個光環中間，靠近航道邊緣
+      const sky = tr.morphs.find(m => m.type === 'sky');
+      if (sky) {
+        const first = tr.rings.find(r => r.morph === sky && r.order === 1), side = first ? Math.sign(tr.getNearestInfo(first.x, first.z).signedDist) || 1 : 1;
+        out.star = at(idxAt(tr.cumDist[sky.a] + sky.len * 0.52), side * 168);
+      }
+
+      // 逃跑寶箱：離起點半圈左右的平地開始
+      let c = Math.floor(n * 0.5);
+      while (c < n * 0.9 && (tr.morphAt(c) || tr.morphAt(c + 12))) c++;
+      out.chest = { ...at(c, 0), s: tr.cumDist[c] };
+      return TREASURES.filter(t => out[t.id]).map(t => ({ def: t, key: treasureKey(id, t.id), ...out[t.id], home: out[t.id].s, L }));
+    }
+
+    function treasureParts(id) {
+      const T = THREE, PI = Math.PI, S = (r) => new T.SphereGeometry(r, 14, 10), Y = (a, b, h, n = 12) => new T.CylinderGeometry(a, b, h, n), B = (w, h, d) => new T.BoxGeometry(w, h, d);
+      const ring = (n, fn) => Array.from({ length: n }, (_, k) => fn(k * PI * 2 / n, k));
+      if (id === 'gem') return [[Y(17, 11, 8, 8), 0x7dd3fc, 0, 8, 0], [Y(0.5, 17, 22, 8), 0x0ea5e9, 0, -7, 0, PI], [Y(11, 11, 1, 8), 0xe0f2fe, 0, 12.4, 0]];
+      if (id === 'crown') return [[Y(17, 15, 11, 14), 0xfacc15, 0, -5, 0], ...ring(6, (a) => [new T.ConeGeometry(5, 17, 4), 0xfde047, Math.cos(a) * 14, 8, Math.sin(a) * 14]), ...ring(6, (a, k) => [S(3), k % 2 ? 0xef4444 : 0x38bdf8, Math.cos(a) * 17, -5, Math.sin(a) * 17])];
+      if (id === 'pearl') return [[S(20), 0xfda4af, 0, -6, 0, 0, 0, 0, 1, 0.34, 1], [S(20), 0xf472b6, -13, 7, 0, 0, 0, 0.95, 1, 0.3, 1], [S(10.5), 0xffffff, 3, 3, 0], ...ring(7, (a) => [S(3.4), 0xfb7185, Math.cos(a) * 19, -6, Math.sin(a) * 19])];
+      if (id === 'star') {
+        const shape = new T.Shape();
+        for (let k = 0; k < 10; k++) { const a = PI / 2 + k * PI / 5, r = k % 2 ? 10 : 23; if (k) shape.lineTo(Math.cos(a) * r, Math.sin(a) * r); else shape.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+        shape.closePath();
+        return [[new T.ExtrudeGeometry(shape, { depth: 7, bevelEnabled: true, bevelThickness: 2.5, bevelSize: 2, bevelSegments: 1 }), 0xfde047, 0, 0, -3.5], [S(3), 0x422006, -5, 1, 7], [S(3), 0x422006, 5, 1, 7], [B(8, 2, 2), 0x9a3412, 0, -6, 7]];
+      }
+      return [[B(24, 16, 32), 0x92400e, 0, -2, 0], [new T.CylinderGeometry(12, 12, 32, 12, 1, false, 0, PI), 0xb45309, 0, 6, 0, PI / 2, 0, PI / 2], [B(25, 3, 33), 0xfacc15, 0, 6, 0], [B(26, 17, 4), 0xfacc15, 0, -2, -11], [B(26, 17, 4), 0xfacc15, 0, -2, 11], [B(4, 8, 8), 0xfde047, 13, 4, 0],
+        [S(5.5), 0xffffff, -11, 13, -7], [S(5.5), 0xffffff, -11, 13, 7], [S(2.8), 0x111827, -15, 13, -7], [S(2.8), 0x111827, -15, 13, 7]];
     }
 
     // ============================================================================
@@ -3273,7 +3588,7 @@
     // 2.95 兩台設備連線：先靠公開配對服務交換連線資料，接上後兩台直接傳（WebRTC，內容加密）
     // ============================================================================
     const NET = {
-      ver: 2,
+      ver: 3,
       broker: 'wss://0.peerjs.com/peerjs',
       ice: [{ urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }],
       room: 'skart3d-room-',
@@ -4438,7 +4753,13 @@
           bodyMat.emissiveIntensity = this.paint.glow;
         }
         if (this.paint.rough) bodyMat.roughness = accentMat.roughness = this.paint.rough;
+        if (this.paint.shine) {
+          bodyMat.emissive.setHex(0xffffff);
+          bodyMat.emissiveMap = bodyMat.map;
+          bodyMat.emissiveIntensity = this.paint.shine;
+        }
         this.bodyMat = bodyMat;
+        this.bodyGlow = bodyMat.emissive.getHex(); // 彩虹無敵結束後要還原
 
         // 底盤主車身（+X 為車頭前進方向）
         const chassis = new THREE.Mesh(new THREE.BoxGeometry(34, 8, 20), bodyMat);
@@ -4967,7 +5288,7 @@
         const starry = this.starTimer > 0;
         if (starry !== !!this.starry) {
           this.starry = starry;
-          this.bodyMat.emissive.setHex(0x000000);
+          this.bodyMat.emissive.setHex(this.bodyGlow);
           this.bodyMat.color.setHex(this.colorHex);
         }
         if (starry) {
@@ -5530,7 +5851,7 @@
           if (finishOv) finishOv.classList.add('hidden');
           const helpOv = clone.querySelector('#help-overlay');
           if (helpOv) helpOv.classList.add('hidden');
-          ['#garage-overlay', '#save-overlay', '#rest-overlay', '#parent-overlay', '#draw-overlay', '#finale-banner', '#adventure-overlay', '#boss-bar', '#hud-pet', '#hud-pet-btn', '#sound-panel', '#pop-text', '#net-overlay', '#net-wait', '#net-chip'].forEach(sel => {
+          ['#garage-overlay', '#save-overlay', '#rest-overlay', '#parent-overlay', '#draw-overlay', '#finale-banner', '#adventure-overlay', '#boss-bar', '#hud-pet', '#hud-pet-btn', '#hud-gem', '#evo-stage', '#sound-panel', '#pop-text', '#net-overlay', '#net-wait', '#net-chip'].forEach(sel => {
             const el = clone.querySelector(sel);
             if (el) el.classList.add('hidden');
           });
@@ -5634,7 +5955,7 @@
                 <span class="text-amber-200/75 truncate">${rec
                   ? `<span class="text-yellow-300">${['🥇', '🥈', '🥉'][rec.rank - 1] || `第 ${rec.rank} 名`} ${this.formatTime(rec.time)}</span>`
                   : st.difficulty}</span>
-                <span class="${found === total ? 'text-emerald-300' : 'text-yellow-300'}">🗝️ ${found}/${total}</span>
+                <span class="shrink-0"><span class="${treasureDone(this.store.data.treasures, st.id) ? 'text-emerald-300' : 'text-sky-200'}">💎${treasureCount(this.store.data.treasures, st.id)}/${TREASURES.length}</span> <span class="${found === total ? 'text-emerald-300' : 'text-yellow-300'}">🗝️${found}/${total}</span></span>
               </div>
             </div>
           `;
@@ -5661,6 +5982,7 @@
       selectStage(stageIdx, borrow = false) {
         if (stageIdx < 0 || stageIdx >= this.stageList.length) return;
         this.dropFinale();
+        this.clearHunt();
         this.selectedStageIdx = stageIdx;
         if (!borrow) {
           this.store.data.stageId = this.stageList[stageIdx].id;
@@ -6087,6 +6409,23 @@
         return look;
       }
 
+      // 色票：車色顯示顏色或圖案，貼紙和尾焰顯示圖形
+      lookSwatch(kind, it) {
+        const c = CHARACTERS[this.selectedCharIdx];
+        const icons = this.cosmeticIcons || (this.cosmeticIcons = {});
+        if (kind === 'paint') {
+          const css = it.css || it.pattern ? paintCss(it) : `linear-gradient(135deg, #${c.colorHex.toString(16).padStart(6, '0')} 60%, #${c.accentHex.toString(16).padStart(6, '0')})`;
+          return `<span class="block w-full h-9 rounded-lg border border-white/20" style="background:${css}"></span>`;
+        }
+        const shape = kind === 'decal' ? (it.id === 'none' ? null : it.id) : it.shape;
+        if (shape) {
+          const src = icons[shape] || (icons[shape] = shapeCanvas(shape).toDataURL());
+          return `<img src="${src}" alt="" class="h-9 w-9 mx-auto" />`;
+        }
+        if (kind === 'decal') return '<span class="block h-9 leading-9 text-xl text-center text-stone-400">✕</span>';
+        return `<span class="block h-9 w-9 mx-auto rounded-full" style="background:${it.css}"></span>`;
+      }
+
       renderCosmetics(partsEl, noteEl) {
         const kind = this.garageTab;
         const d = this.store.data;
@@ -6094,27 +6433,14 @@
         const worn = d.looks[c.id][kind];
         const picked = this.tryOn ? this.tryOn.id : worn;
         const owns = (it) => it.cost === 0 || d.owned[kind].includes(it.id);
-        const icons = this.cosmeticIcons || (this.cosmeticIcons = {});
-        const swatch = (it) => {
-          if (kind === 'paint') {
-            const css = it.css || `linear-gradient(135deg, #${c.colorHex.toString(16).padStart(6, '0')} 60%, #${c.accentHex.toString(16).padStart(6, '0')})`;
-            return `<span class="block w-full h-9 rounded-lg border border-white/20" style="background:${css}"></span>`;
-          }
-          const shape = kind === 'decal' ? (it.id === 'none' ? null : it.id) : it.shape;
-          if (shape) {
-            const src = icons[shape] || (icons[shape] = shapeCanvas(shape).toDataURL());
-            return `<img src="${src}" alt="" class="h-9 w-9 mx-auto" />`;
-          }
-          if (kind === 'decal') return '<span class="block h-9 leading-9 text-xl text-center text-stone-400">✕</span>';
-          return `<span class="block h-9 w-9 mx-auto rounded-full" style="background:${it.css}"></span>`;
-        };
+        const swatch = (it) => this.lookSwatch(kind, it);
 
         document.getElementById('garage-title').textContent = `${c.name}的${COSMETICS[kind].name}：${cosmeticOf(kind, worn).name}`;
         noteEl.textContent = '點一下可以先試穿。買一次，八位主角都能用，每位主角可以分開搭配。只改變外觀，不影響車速。';
         partsEl.className = 'grid grid-cols-3 sm:grid-cols-4 gap-2';
         partsEl.innerHTML = COSMETICS[kind].list.map(it => {
           const status = it.id === worn ? '<span class="text-yellow-300">使用中</span>'
-            : (owns(it) ? '<span class="text-emerald-300">已擁有</span>' : `<span class="text-amber-200">🪙 ${it.cost}</span>`);
+            : (owns(it) ? '<span class="text-emerald-300">已擁有</span>' : it.limited ? `<span class="text-sky-300">💎 ${it.limited === 'all' ? `${d.treasures.length}/${TREASURE_TOTAL}` : `${treasureCount(d.treasures, it.limited)}/${TREASURES.length}`}</span>` : `<span class="text-amber-200">🪙 ${it.cost}</span>`);
           return `
             <button data-look="${it.id}" class="rounded-2xl p-2 border-2 bg-stone-800/75 text-center ${it.id === picked ? 'border-yellow-400' : 'border-stone-700'}">
               ${swatch(it)}
@@ -6128,6 +6454,14 @@
         buyEl.classList.toggle('hidden', !this.tryOn);
         if (this.tryOn) {
           const it = cosmeticOf(kind, this.tryOn.id);
+          if (it.limited) {
+            const st = STAGES.find(q => q.id === it.limited);
+            buyEl.innerHTML = `
+              <span class="flex-1 text-sm font-black text-amber-100">👀 試穿中：${it.name}<small class="block text-xs font-bold text-sky-200">${st ? `找齊【${st.shortName}】的五個寶物就能得到` : '找齊八條賽道的 40 個寶物就能得到'}</small></span>
+              <button id="btn-go-hunt" class="game-btn px-4 py-2 rounded-xl text-sm font-black text-white shrink-0">💎 看尋寶圖</button>`;
+            document.getElementById('btn-go-hunt').addEventListener('click', () => this.openAdventure('hunt', st ? STAGES.indexOf(st) : undefined));
+            return;
+          }
           const short = it.cost - d.coins;
           buyEl.innerHTML = `
             <span class="flex-1 text-sm font-black text-amber-100">👀 試穿中：${it.name}</span>
@@ -6157,7 +6491,7 @@
         const d = this.store.data;
         const { kind, id } = this.tryOn;
         const it = cosmeticOf(kind, id);
-        if (d.owned[kind].includes(id) || d.coins < it.cost) return false;
+        if (d.owned[kind].includes(id) || it.limited || d.coins < it.cost) return false;
         d.coins -= it.cost;
         d.owned[kind].push(id);
         d.looks[CHARACTERS[this.selectedCharIdx].id][kind] = id;
@@ -6219,7 +6553,7 @@
             ${lines.map(l => `<span>${l[0]} <strong class="text-yellow-300">+${l[1]}</strong></span>`).join('')}
           </div>
           <div class="mt-1 font-black text-yellow-200 text-base">🪙 獲得 ${total} 枚金幣，目前共 ${d.coins.toLocaleString()} 枚</div>
-          ${newBest && prev ? '<div class="text-xs font-bold text-emerald-300">⏱️ 刷新個人最佳時間！</div>' : ''}${xpLine}
+          ${newBest && prev ? '<div class="text-xs font-bold text-emerald-300">⏱️ 刷新個人最佳時間！</div>' : ''}${xpLine}${this.huntSummary()}
         `;
         if (this.mode) {
           // 冒險模式的資格賽
@@ -6514,15 +6848,30 @@
 
       petInfo(id) {
         const xp = this.store.data.petXp[id] || 0, lv = petLevel(xp), max = lv >= PET_XP.length;
-        return { xp, lv, max, from: PET_XP[lv - 1], to: max ? xp : PET_XP[lv], size: PET_SIZE[lv - 1], stage: PET_STAGE[lv - 1] };
+        const evo = this.store.data.evo[id] || 0, power = evo ? EVO_POWER : lv;
+        return { xp, lv, max, evo, power, ready: max && !evo, from: PET_XP[lv - 1], to: max ? xp : PET_XP[lv], size: PET_SIZE[power - 1], stage: evo ? EVOS[id].name : PET_STAGE[lv - 1] };
       }
 
       bindAdventure() {
         const on = (id, fn) => document.getElementById(id).addEventListener('click', fn);
-        this.adv = { tab: 'map', zone: 0, pet: 'cat' };
+        this.adv = { tab: 'map', zone: 0, pet: 'cat', hunt: 0 };
         this.thumbs = new Map();
         on('btn-open-adventure', () => { sfx.init(); this.openAdventure('map'); });
-        on('btn-open-pets', () => { sfx.init(); this.openAdventure('pets'); });
+        on('btn-open-pets', () => {
+          sfx.init();
+          this.openAdventure('pets');
+          const ready = this.ownedPets().find(q => this.petInfo(q.id).ready);
+          if (ready) { this.adv.pet = ready.id; this.renderAdventure(); }
+        });
+        on('btn-open-hunt', () => { sfx.init(); this.openAdventure('hunt'); });
+        // 結算畫面上的「馬上換上」與「去看進化」
+        this.ui.finishReward.addEventListener('click', (e) => {
+          const wear = e.target.closest('[data-wear]');
+          if (wear && !wear.disabled) {
+            const [kind, id] = wear.dataset.wear.split(':');
+            if (this.wearLook(kind, id)) { wear.textContent = '✅ 換上了'; wear.disabled = true; }
+          } else if (e.target.closest('[data-evo-go]') && !this.net) this.openAdventure('pets');
+        });
         on('btn-close-adventure', () => this.closeAdventure());
         document.querySelectorAll('[data-adv-tab]').forEach(b => b.addEventListener('click', () => {
           sfx.playCorePickup();
@@ -6530,11 +6879,12 @@
           this.renderAdventure();
         }));
         document.getElementById('adv-main').addEventListener('click', (e) => {
-          const z = e.target.closest('[data-zone]'), p = e.target.closest('[data-pet]');
-          if (!z && !p) return;
+          const z = e.target.closest('[data-zone]'), p = e.target.closest('[data-pet]'), h = e.target.closest('[data-hunt]');
+          if (!z && !p && !h) return;
           sfx.playCorePickup();
           if (z) this.adv.zone = parseInt(z.dataset.zone, 10);
-          else this.adv.pet = p.dataset.pet;
+          else if (p) this.adv.pet = p.dataset.pet;
+          else this.adv.hunt = parseInt(h.dataset.hunt, 10);
           this.renderAdventure();
         });
         document.getElementById('adv-side').addEventListener('click', (e) => {
@@ -6545,6 +6895,13 @@
           else if (act === 'rage') this.startAdventure(this.adv.zone, 'boss', true);
           else if (act === 'follow') this.setPet(this.store.data.pet === this.adv.pet ? 'none' : this.adv.pet);
           else if (act === 'feed') this.feedPet(this.adv.pet);
+          else if (act === 'evolve') this.evolvePet(this.adv.pet);
+          else if (act === 'evolook') this.togglePetLook(this.adv.pet);
+          else if (act === 'hunt') this.startHunt(this.adv.hunt);
+          else if (act === 'wear') {
+            const [kind, id] = b.dataset.look.split(':');
+            if (this.wearLook(kind, id)) { this.initKarts(); this.renderAdventure(); }
+          }
         });
       }
 
@@ -6555,6 +6912,7 @@
         this.adv.tab = tab;
         this.adv.zone = zone !== undefined ? zone : (next < 0 ? STAGES.length - 1 : next);
         this.adv.pet = this.store.data.pet === 'none' ? 'cat' : this.store.data.pet;
+        if (tab === 'hunt') this.adv.hunt = zone !== undefined ? zone : Math.max(0, STAGES.findIndex(st => !treasureDone(this.store.data.treasures, st.id)));
         document.getElementById('adventure-overlay').classList.remove('hidden');
         this.renderAdventure();
       }
@@ -6569,14 +6927,17 @@
       renderAdventureEntry() {
         const d = this.store.data, won = STAGES.filter(st => d.bosses[st.id]).length, p = petOf(d.pet);
         document.getElementById('adv-progress').textContent = `${won === STAGES.length ? '👑 全部打倒！' : `魔王 ${won}/${STAGES.length}`}${this.stars ? ` ⭐${this.stars}` : ''}`;
-        document.getElementById('pet-entry').textContent = p ? `${p.icon} ${p.name} Lv.${this.petInfo(p.id).lv}` : '🐾 選寵物';
+        const ready = this.ownedPets().find(q => this.petInfo(q.id).ready);
+        document.getElementById('btn-open-pets').classList.toggle('evo-btn', !!ready);
+        document.getElementById('hunt-entry').textContent = `💎 尋寶 ${d.treasures.length}/${TREASURE_TOTAL}`;
+        document.getElementById('pet-entry').textContent = ready ? `✨ ${ready.name}可以進化！` : p ? `${p.icon} ${p.name} ${d.evo[p.id] ? '✨' : `Lv.${this.petInfo(p.id).lv}`}` : '🐾 選寵物';
       }
 
       // 用遊戲本身的顯示卡畫一張造型小圖；black 為還沒解鎖的剪影
-      creatureThumb(kind, baby, sky, black = false) {
-        const key = `${kind}:${baby}:${sky}:${black}`;
+      creatureThumb(kind, baby, sky, black = false, evolved = false) {
+        const key = `${kind}:${baby}:${sky}:${black}:${evolved}`;
         if (this.thumbs.has(key)) return this.thumbs.get(key);
-        const scene = new THREE.Scene(), c = buildCreature(kind, baby), cam = new THREE.PerspectiveCamera(kind === 'cat' ? 24 : 30, this.width / Math.max(1, this.height), 1, 2000);
+        const scene = new THREE.Scene(), c = buildCreature(kind, baby, evolved), cam = new THREE.PerspectiveCamera((kind === 'cat' ? 24 : 30) + (evolved ? 7 : 0), this.width / Math.max(1, this.height), 1, 2000);
         scene.background = new THREE.Color(sky);
         scene.add(new THREE.HemisphereLight(0xffffff, 0x554433, 1.05));
         const sun = new THREE.DirectionalLight(0xffffff, 0.85);
@@ -6586,8 +6947,8 @@
         animateCreature(c, 0, baby ? 0 : 0.35, 0);
         if (black) scene.overrideMaterial = new THREE.MeshBasicMaterial({ color: 0x0c0a09, side: THREE.DoubleSide });
         cam.position.set(300, 118, 118);
-        cam.lookAt(0, kind === 'cat' ? 48 : 64, 0);
-        const size = 200, out = document.createElement('canvas'), src = this.renderer.domElement;
+        cam.lookAt(0, (kind === 'cat' ? 48 : 64) + (evolved ? 6 : 0), 0);
+        const size = evolved ? 320 : 200, out = document.createElement('canvas'), src = this.renderer.domElement;
         // 畫面是橫的取中間的正方形；直的則拉遠鏡頭，避免左右被裁掉
         if (cam.aspect < 1) { cam.fov = 2 * Math.atan(Math.tan(cam.fov * Math.PI / 360) / cam.aspect) * 180 / Math.PI; cam.updateProjectionMatrix(); }
         this.renderer.render(scene, cam);
@@ -6608,7 +6969,7 @@
 
       petThumb(id, black) {
         const p = petOf(id), st = STAGES.find(q => q.id === p.stage);
-        return this.creatureThumb(p.kind, true, black ? '#292524' : (st ? st.badgeBg : '#0e7490'), !!black);
+        return this.creatureThumb(p.kind, true, black ? '#292524' : (st ? st.badgeBg : '#0e7490'), !!black, !black && this.store.data.evo[id] === 1);
       }
 
       renderAdventure() {
@@ -6617,7 +6978,7 @@
         document.getElementById('adv-wallet').textContent = this.store.data.coins.toLocaleString();
         main.classList.toggle('adv-map', tab === 'map');
         const keep = main.scrollTop;
-        if (tab === 'map') this.renderMap(main); else this.renderPets(main);
+        if (tab === 'map') this.renderMap(main); else if (tab === 'hunt') this.renderTreasures(main); else this.renderPets(main);
         main.scrollTop = keep;
       }
 
@@ -6693,9 +7054,10 @@
           const have = owned.has(p.id), q = this.petInfo(p.id), on = p.id === this.adv.pet;
           return `<button data-pet="${p.id}" class="pet-card ${on ? 'on' : ''} ${have ? '' : 'locked'}">
             <img src="${this.petThumb(p.id, !have)}" alt="" />
-            <span class="pet-name">${have ? `${p.name} <b>Lv.${q.lv}</b>` : '？？？'}</span>
+            <span class="pet-name">${have ? `${p.name} <b>${q.evo ? '✨進化' : `Lv.${q.lv}`}</b>` : '？？？'}</span>
             <span class="pet-sub">${have ? p.ability : (p.stars ? `⭐ 集滿 ${p.stars} 顆星` : `第 ${STAGES.findIndex(st => st.id === p.stage) + 1} 區魔王`)}</span>
             ${d.pet === p.id ? '<span class="pet-flag">出戰中</span>' : ''}
+            ${have && q.ready ? '<span class="pet-flag evo-flag">✨ 可以進化</span>' : ''}
           </button>`;
         }).join('')}</div>`;
         const side = document.getElementById('adv-side'), p = petOf(this.adv.pet), q = this.petInfo(p.id);
@@ -6709,21 +7071,23 @@
             <p class="text-sm font-bold text-pink-200 mt-1">大招：${p.ult.name}</p>`;
           return;
         }
-        const pct = q.max ? 100 : Math.round((q.xp - q.from) / (q.to - q.from) * 100);
+        const pct = q.max ? 100 : Math.round((q.xp - q.from) / (q.to - q.from) * 100), ult = q.evo ? EVOS[p.id].ult : p.ult;
         const follow = d.pet === p.id;
         side.innerHTML = `
           <img src="${this.petThumb(p.id)}" alt="${p.name}" class="adv-pic" />
           <div class="text-xs font-black text-amber-300">${p.title} • ${q.stage}</div>
-          <h3 class="text-xl font-black text-white leading-tight">${p.icon} ${p.name} <span class="text-yellow-300">Lv.${q.lv}</span></h3>
+          <h3 class="text-xl font-black text-white leading-tight">${p.icon} ${p.name} <span class="text-yellow-300">${q.evo ? '✨' : `Lv.${q.lv}`}</span></h3>
           <div class="w-full h-3 rounded-full bg-stone-800 overflow-hidden my-1.5"><div class="h-full bg-gradient-to-r from-pink-500 to-yellow-300" style="width:${pct}%"></div></div>
-          <div class="text-xs font-bold text-amber-100/85">${q.max ? '已經長到最大了！' : `再 ${q.to - q.xp} 點經驗升級（比賽和吃點心都會增加）`}</div>
+          <div class="text-xs font-bold text-amber-100/85">${q.evo ? '✨ 已經進化，能力和大招都變強了！' : q.max ? '✨ 滿級了，可以進化！' : `再 ${q.to - q.xp} 點經驗升級（比賽和吃點心都會增加）`}</div>
           <div class="rounded-xl bg-stone-800/80 border border-stone-700 p-2 text-xs font-bold text-amber-50 my-2 leading-relaxed">
-            <div class="text-sky-200 text-sm font-black">✨ ${p.ability}</div>${p.say(p.v[q.lv - 1])}
-            <div class="text-pink-200 text-sm font-black mt-1.5">💥 大招【${p.ult.name}】</div>${p.ult.say}
-            ${q.max ? '' : `<div class="text-emerald-300 mt-1">下一級：${p.say(p.v[q.lv])}</div>`}
+            <div class="text-sky-200 text-sm font-black">✨ ${p.ability}</div>${p.say(p.v[q.power - 1])}
+            <div class="text-pink-200 text-sm font-black mt-1.5">💥 大招【${ult.name}】</div>${ult.say}
+            ${q.evo ? '' : q.max ? `<div class="text-yellow-200 mt-1.5">進化後：${p.say(p.v[EVO_POWER - 1])}，大招變成【${EVOS[p.id].ult.name}】</div>` : `<div class="text-emerald-300 mt-1">下一級：${p.say(p.v[q.lv])}</div>`}
           </div>
+          ${q.ready ? '<button data-adv-act="evolve" class="adv-go evo-btn w-full py-2.5 rounded-xl text-base font-black text-white mb-1.5">✨ 進化！</button>' : ''}
           <button data-adv-act="follow" class="${follow ? 'game-btn-secondary text-amber-100' : 'game-btn text-white'} w-full py-2.5 rounded-xl text-sm font-black mb-1.5">${follow ? '🏠 讓牠在家休息' : '🏎️ 帶牠出戰'}</button>
-          <button data-adv-act="feed" ${q.max || d.coins < SNACK.cost ? 'disabled' : ''} class="game-btn-secondary w-full py-2.5 rounded-xl text-sm font-black text-yellow-200 disabled:opacity-45">${q.max ? '🍖 吃飽了' : `🍖 餵點心（🪙 ${SNACK.cost}）`}</button>
+          ${q.evo ? `<button data-adv-act="evolook" class="game-btn-secondary w-full py-2.5 rounded-xl text-sm font-black text-yellow-200">🎭 ${q.evo === 1 ? '換回原本造型' : '換成進化造型'}</button>` : ''}
+          ${q.max ? '' : `<button data-adv-act="feed" ${d.coins < SNACK.cost ? 'disabled' : ''} class="game-btn-secondary w-full py-2.5 rounded-xl text-sm font-black text-yellow-200 disabled:opacity-45">🍖 餵點心（🪙 ${SNACK.cost}）</button>`}
           ${!q.max && d.coins < SNACK.cost ? '<p class="text-xs font-bold text-rose-300 mt-1">金幣不夠，去比賽賺一點吧！</p>' : ''}`;
       }
 
@@ -6741,7 +7105,7 @@
         d.coins -= SNACK.cost;
         const up = this.addPetXp(id, SNACK.xp);
         if (up) sfx.playSecret(); else sfx.playCorePickup();
-        if (up) this.showToast(`🎉 ${petOf(id).name}升到 Lv.${up}！`);
+        if (up) this.showToast(up === PET_XP.length ? `✨ ${petOf(id).name}滿級了，可以進化！` : `🎉 ${petOf(id).name}升到 Lv.${up}！`);
         this.renderAdventure();
       }
 
@@ -6772,6 +7136,68 @@
         this.startRace();
       }
 
+      // 從尋寶圖直接開一場自由賽
+      startHunt(i) {
+        document.getElementById('adventure-overlay').classList.add('hidden');
+        if (this.selectedStageIdx !== i) this.selectStage(i);
+        this.ui.toastBanner.style.opacity = '0';
+        this.mode = null;
+        this.startRace();
+      }
+
+      // ------------------------------------------------------------------------
+      // 寵物進化
+      // ------------------------------------------------------------------------
+      evolvePet(id) {
+        const q = this.petInfo(id), d = this.store.data;
+        if (!q.ready || !this.ownedPets().some(p => p.id === id)) return false;
+        const before = this.petThumb(id);
+        d.evo[id] = 1;
+        d.pet = id;
+        this.store.save();
+        this.buildPet();
+        this.playEvolution(petOf(id), before, this.petThumb(id));
+        this.renderAdventure();
+        return true;
+      }
+
+      // 進化動畫：發光變大 → 新舊造型交替閃爍 → 揭曉
+      playEvolution(p, before, after) {
+        const el = document.getElementById('evo-stage'), img = document.getElementById('evo-img'), e = EVOS[p.id];
+        const text = document.getElementById('evo-text');
+        (this.evoTimers || []).forEach(clearTimeout);
+        el.className = 'glow';
+        img.src = before;
+        text.innerHTML = `<h2>咦？${p.name}的樣子…</h2>`;
+        sfx.init();
+        sfx.playEvolve();
+        const flips = [1500, 1850, 2140, 2380, 2570, 2720, 2840, 2940];
+        this.evoTimers = flips.map((ms, k) => setTimeout(() => { el.className = 'flash'; img.src = k % 2 ? before : after; }, ms));
+        this.evoTimers.push(setTimeout(() => {
+          el.className = 'done';
+          img.src = after;
+          text.innerHTML = `<h2>🎉 ${p.name}進化成【${e.name}】！</h2>
+            <p>✨ ${p.ability}：${p.say(p.v[EVO_POWER - 1])}</p>
+            <p>💥 新大招【${e.ult.name}】：${e.ult.say}</p>
+            <button id="btn-evo-ok" class="game-btn px-6 py-2.5 rounded-xl text-base font-black text-white">太棒了！</button>`;
+          document.getElementById('btn-evo-ok').addEventListener('click', () => { el.className = 'hidden'; sfx.playCorePickup(); });
+          sfx.playUltimate();
+          sfx.playSecret();
+          this.buzz([40, 40, 120]);
+        }, 3080));
+      }
+
+      // 進化後可以隨時換回可愛的原本造型，能力不變
+      togglePetLook(id) {
+        const d = this.store.data;
+        if (!d.evo[id]) return;
+        d.evo[id] = d.evo[id] === 1 ? 2 : 1;
+        this.store.save();
+        if (d.pet === id) this.buildPet();
+        sfx.playItemReady();
+        this.renderAdventure();
+      }
+
       // 比賽或魔王戰結束後，經驗分給出戰的寵物
       petReward(xp) {
         const d = this.store.data;
@@ -6779,7 +7205,7 @@
         const p = petOf(d.pet), full = this.petInfo(p.id).max;
         if (full) return '';
         const up = this.addPetXp(p.id, xp);
-        return `<div class="text-xs font-bold text-pink-200">🐾 ${p.icon} ${p.name}得到 ${xp} 點經驗${up ? `，<span class="text-yellow-300">升到 Lv.${up}！</span>` : ''}</div>`;
+        return `<div class="text-xs font-bold text-pink-200">🐾 ${p.icon} ${p.name}得到 ${xp} 點經驗${up ? `，<span class="text-yellow-300">升到 Lv.${up}！</span>` : ''}</div>${up === PET_XP.length ? `<button data-evo-go class="evo-btn mt-1.5 px-4 py-2 rounded-xl text-sm font-black text-white">✨ ${p.name}可以進化了，去看看！</button>` : ''}`;
       }
 
       petBonus(total) {
@@ -6835,7 +7261,7 @@
           <div class="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-amber-100">
             ${lines.map(l => `<span>${l[0]} <strong class="text-yellow-300">+${l[1]}</strong></span>`).join('')}
           </div>
-          <div class="mt-1 font-black text-yellow-200 text-base">🪙 獲得 ${total} 枚金幣，目前共 ${d.coins.toLocaleString()} 枚</div>${xpLine}`;
+          <div class="mt-1 font-black text-yellow-200 text-base">🪙 獲得 ${total} 枚金幣，目前共 ${d.coins.toLocaleString()} 枚</div>${xpLine}${this.huntSummary()}`;
         const next = PETS.find(p => p.stars > this.stars);
         this.ui.finishStandings.innerHTML = joined ? `
           <div class="sm:col-span-2 flex items-center gap-3 rounded-2xl border-2 border-pink-300/70 bg-pink-500/15 p-3">
@@ -7238,11 +7664,11 @@
         }
         const def = petOf(this.store.data.pet);
         if (!def) { this.renderPetHud(); return; }
-        const q = this.petInfo(def.id), model = buildCreature(def.kind, true);
+        const q = this.petInfo(def.id), model = buildCreature(def.kind, true, q.evo === 1);
         addGear(model);
         model.root.scale.setScalar(q.size);
         this.scene.add(model.root);
-        this.pet = { def, lv: q.lv, value: def.v[q.lv - 1], model, cd: 5, act: 0, x: 0, z: 0, energy: 0, big: 0, wait: 0 };
+        this.pet = { def, look: `${def.id}${q.evo}`, evo: q.evo, ult: q.evo ? EVOS[def.id].ult : def.ult, lv: q.power, value: def.v[q.power - 1], model, cd: 5, act: 0, x: 0, z: 0, energy: 0, big: 0, wait: 0 };
         this.placePet();
       }
 
@@ -7287,6 +7713,8 @@
         const grow = Math.sin(Math.min(1, pet.big / 1.6) * Math.PI);
         r.scale.setScalar(PET_SIZE[pet.lv - 1] * (1 + grow * 2.2));
         r.position.y += grow * 30;
+        r.visible = !this.garageOpen; // 車庫裡別擋住車子
+        if (pet.evo === 1 && dt > 0 && P.speed > 120 && Math.random() < dt * 9) this.sparks(pet.x, 16 + Math.random() * 20, pet.z, 0xfde68a, 1, 26); // 進化後身邊會閃金光
         if (this.state !== 'RACING' || P.finished || dt <= 0) return;
 
         this.addEnergy(dt * 1.5);
@@ -7368,7 +7796,7 @@
         if (!pet || pet.energy < 100 || this.state !== 'RACING' || P.finished) return;
         pet.energy = 0;
         pet.big = 1.6;
-        const { id, ult } = pet.def, lv = pet.lv;
+        const { id } = pet.def, { ult, lv } = pet;
         sfx.playUltimate();
         this.flash = { rgb: '249, 168, 212', t: 0.9 };
         this.shake(9);
@@ -7380,58 +7808,68 @@
 
       // 對手的效果由對手自己那台判定；加速、護盾這類效果只有自己那台要算
       castUltimate(kart, id, lv) {
-        const k = 1 + (lv - 1) * 0.1, own = !kart.remote, c = Math.cos(kart.angle), s = Math.sin(kart.angle), L = this.track.totalLength;
+        const k = 1 + (lv - 1) * 0.1, evo = lv >= EVO_POWER, own = !kart.remote, c = Math.cos(kart.angle), s = Math.sin(kart.angle), L = this.track.totalLength;
         const foes = this.karts.filter(o => o !== kart && !o.finished && !o.defeated && !this.allied(o, kart));
         const gap = (o) => (o.totalProgress - kart.totalProgress) * L, dist = (o) => Math.hypot(o.x - kart.x, o.z - kart.z);
-        const ahead = foes.filter(o => gap(o) > 0).sort((a, b) => gap(a) - gap(b)), targets = (ahead.length ? ahead : [...foes].sort((a, b) => dist(a) - dist(b))).slice(0, 3);
+        const ahead = foes.filter(o => gap(o) > 0).sort((a, b) => gap(a) - gap(b)), targets = (ahead.length ? ahead : [...foes].sort((a, b) => dist(a) - dist(b))).slice(0, evo ? 6 : 3);
         this.spawnBurst(kart.x, 26, kart.z, 0xf9a8d4, 26);
         this.ringAt(kart.x, kart.z, kart.angle, 0xf9a8d4);
+        const near = (reach, label) => foes.filter(o => dist(o) < reach).forEach(o => o.hit(this, label, kart));
         switch (id) {
           case 'cat':
-            if (own) { kart.cores = 10; kart.collected += 8 + lv * 2; kart.magnetRange = 320; kart.magnetTimer = 6 * k; }
+            if (own) { kart.cores = 10; kart.collected += (8 + lv * 2) * (evo ? 2 : 1); kart.magnetRange = evo ? 460 : 320; kart.magnetTimer = 6 * k; }
+            if (evo) foes.filter(o => !o.remote).forEach(o => { o.cores = Math.max(0, o.cores - 4); }); // 對手掉金幣
             this.spawnBurst(kart.x, 90, kart.z, 0xfde047, 44);
             break;
           case 'robot':
-            if (own) { kart.gifts = 3; kart.rouletteTimer = 0; }
+            if (own) { kart.gifts = evo ? 5 : 3; kart.rouletteTimer = 0; }
             break;
           case 'tree':
             if (own) { kart.shieldTimer = 9 * k; kart.frozenTimer = kart.danceTimer = kart.spinTimer = 0; kart.applyBoost(1.6 * k, 190, false, 2); }
-            this.spawnBurst(kart.x, 40, kart.z, 0x4ade80, 30);
+            this.spawnBurst(kart.x, 40, kart.z, evo ? 0xf9a8d4 : 0x4ade80, 30);
+            if (evo) near(480, '櫻花藤蔓');
             break;
           case 'ufo':
             for (const o of targets) {
               this.spawnBurst(o.x, 80, o.z, 0x67e8f9, 18);
               this.ringAt(o.x, o.z, o.angle, 0x67e8f9);
-              o.hit(this, '幽浮光束', kart);
+              o.hit(this, evo ? '銀河光束' : '幽浮光束', kart);
             }
             break;
           case 'dragon':
             if (own) { kart.flameTimer = 3.4 * k; kart.applyBoost(3.4 * k, 260, false, 3); }
+            if (evo) for (const o of targets.slice(0, 3)) {
+              this.spawnBurst(o.x, 110, o.z, 0x3b82f6, 20);
+              this.spawnBurst(o.x, 30, o.z, 0x67e8f9, 12);
+              o.hit(this, '蒼炎流星', kart);
+            }
             break;
           case 'crab': {
             const clear = (q) => {
-              if (q.owner === kart || Math.hypot(q.x - kart.x, q.z - kart.z) > 1100) return true;
+              if (q.owner === kart || Math.hypot(q.x - kart.x, q.z - kart.z) > (evo ? 2200 : 1100)) return true;
               if (q.mesh) this.scene.remove(q.mesh);
               this.spawnBurst(q.x, 16, q.z, 0xef4444, 5);
               return false;
             };
             this.hazards = this.hazards.filter(clear);
             this.projectiles = this.projectiles.filter(clear);
-            foes.filter(o => dist(o) < 330).forEach(o => o.hit(this, '大螯橫掃', kart));
+            near(evo ? 720 : 330, evo ? '海皇巨浪' : '大螯橫掃');
+            if (evo) for (let q = 0; q < 10; q++) this.spawnBurst(kart.x + Math.cos(q * 0.628) * 260, 22, kart.z + Math.sin(q * 0.628) * 260, 0x38bdf8, 7);
             if (own) { kart.gearTimer = 5 * k; kart.applyBoost(1.5 * k, 190, false, 2); }
             break;
           }
           case 'yeti':
-            for (const o of foes) if (gap(o) > -260 && gap(o) < 2600) o.freeze(this, 1.7 * k);
+            for (const o of foes) if (gap(o) > (evo ? -700 : -260) && gap(o) < (evo ? Infinity : 2600)) o.freeze(this, 1.7 * k);
             for (let q = 1; q < 6; q++) this.spawnBurst(kart.x + c * q * 90, 60, kart.z + s * q * 90, 0xe0f2fe, 9);
             break;
           case 'golem':
             if (own) { kart.giantTimer = 5.5 * k; kart.spinTimer = kart.frozenTimer = 0; kart.applyBoost(4 * k, 170, false, 2); }
+            if (evo) near(430, '鑽石重擊');
             break;
           case 'ginger': {
             const geo = this.cookieGeo || (this.cookieGeo = mergeParts([[new THREE.CylinderGeometry(15, 15, 5, 16), 0xc2691c], [new THREE.TorusGeometry(12, 1.6, 6, 18), 0xffffff, 0, 3, 0, Math.PI / 2], ...[[-5, 4], [5, 5], [0, -5]].map(([x, z]) => [new THREE.SphereGeometry(2.6, 6, 5), 0xef4444, x, 3, z])]));
             const mat = this.cookieMat || (this.cookieMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, emissive: 0xffffff, emissiveIntensity: 0.15 }));
-            if (targets.length) [-0.5, 0, 0.5].forEach((spread, q) => {
+            if (targets.length) (evo ? [-0.9, -0.54, -0.18, 0.18, 0.54, 0.9] : [-0.5, 0, 0.5]).forEach((spread, q) => {
               const mesh = new THREE.Mesh(geo, mat);
               this.scene.add(mesh);
               this.projectiles.push({ type: 'homing', spinning: true, owner: kart, target: targets[q % targets.length], x: kart.x + c * 34, y: 17, z: kart.z + s * 34, angle: kart.angle + spread, speed: 760, radius: 15, life: 5.5, label: '薑餅飛彈', color: 0xf9a8d4, mesh });
@@ -7439,29 +7877,232 @@
             break;
           }
           case 'penguin':
-            if (own) { kart.frostTrailTimer = 4.5 * k; kart.applyBoost(3.2 * k, 230, false, 3); }
+            if (own) { kart.frostTrailTimer = 4.5 * k; kart.applyBoost(3.2 * k, 230, false, 3); if (evo) kart.shieldTimer = 4.5 * k; }
             break;
           case 'eagle':
-            if (own) { kart.airTimer = 0; kart.jump(2.7 * k, 105); kart.applyBoost(3 * k, 270, false, 3); }
+            if (own) { kart.airTimer = 0; kart.jump(2.7 * k, 105); kart.applyBoost(3 * k, 270, false, 3); if (evo) kart.flameTimer = 3 * k; }
             break;
           case 'unicorn':
-            if (own) { kart.starTimer = 5 * k; kart.spinTimer = kart.frozenTimer = 0; kart.applyBoost(5 * k, 185, false, 3); }
+            if (own) { kart.starTimer = 5 * k; kart.spinTimer = kart.frozenTimer = 0; kart.applyBoost(5 * k, 185, false, 3); if (evo) { kart.magnetRange = 420; kart.magnetTimer = 5 * k; } }
         }
       }
 
       // 畫面左下角的大招鈕：外圈是能量
       renderUltimate() {
+        this.renderHunt();
         const el = document.getElementById('hud-pet-btn'), pet = this.pet, show = !!pet && (this.state === 'RACING' || this.state === 'COUNTDOWN');
-        const pct = show ? Math.floor(pet.energy) : 0, key = show ? `${pet.def.id}|${pct}|${this.touchModeEnabled}` : '';
+        const pct = show ? Math.floor(pet.energy) : 0, key = show ? `${pet.look}|${pct}|${this.touchModeEnabled}` : '';
         if (key === this.ultKey) return;
         const was = this.ultKey || '';
         this.ultKey = key;
         el.classList.toggle('hidden', !show);
         if (!show) return;
-        if (!was.startsWith(`${pet.def.id}|`)) document.getElementById('hud-pet-img').src = this.petThumb(pet.def.id);
+        if (!was.startsWith(`${pet.look}|`)) document.getElementById('hud-pet-img').src = this.petThumb(pet.def.id);
         el.style.setProperty('--energy', `${pct * 3.6}deg`);
         el.classList.toggle('ready', pct >= 100);
         document.getElementById('hud-pet-tag').textContent = pct >= 100 ? (this.touchModeEnabled ? '放大招' : '[P] 大招') : `${pct}%`;
+      }
+
+      // ------------------------------------------------------------------------
+      // 尋寶任務：還沒找到的寶物才會出現；每台裝置只看自己的存檔
+      // ------------------------------------------------------------------------
+      buildHunt() {
+        this.clearHunt();
+        this.huntLog = [];
+        const have = this.store.data.treasures;
+        const kits = this.huntKits || (this.huntKits = {});
+        const mat = this.huntMat || (this.huntMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.1, emissive: 0xffffff, emissiveIntensity: 0.22, side: THREE.DoubleSide }));
+        const legGeo = this.huntLeg || (this.huntLeg = mergeParts([[new THREE.CylinderGeometry(2.6, 2.6, 14, 7), 0x1c1917, 0, -7, 0], [new THREE.SphereGeometry(5, 8, 6), 0xef4444, 2, -15, 0, 0, 0, 0, 1.4, 0.7, 1]]));
+        const beamGeo = this.huntBeam || (this.huntBeam = new THREE.CylinderGeometry(9, 15, 460, 12, 1, true));
+        this.hunt = treasureSpots(this.track).filter(t => !have.includes(t.key)).map(t => {
+          const root = new THREE.Group(), body = new THREE.Mesh(kits[t.def.id] || (kits[t.def.id] = mergeParts(treasureParts(t.def.id))), mat);
+          const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: t.def.color, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+          beam.position.y = 210;
+          body.scale.setScalar(1.25);
+          root.add(body, beam);
+          if (t.def.id === 'chest') t.legs = [-8, 8].map(z => { const m = new THREE.Mesh(legGeo, mat); m.position.set(0, -8, z); body.add(m); return m; });
+          this.scene.add(root);
+          return { ...t, legs: t.legs, root, body, beam, idx: -1, v: 0, t: Math.random() * 6, told: false, off: false };
+        });
+        this.refitHunt();
+      }
+
+      dropTreasure(t) {
+        this.scene.remove(t.root);
+        t.beam.material.dispose();
+      }
+
+      clearHunt() {
+        (this.hunt || []).forEach(t => this.dropTreasure(t));
+        this.hunt = [];
+        this.huntNear = null;
+      }
+
+      // 換到最後一圈的新場景後，留在塌掉的舊路上的寶物先收起來
+      refitHunt() {
+        const tr = this.track;
+        for (const t of this.hunt || []) {
+          if (t.def.id === 'chest') {
+            const q = tr.getNearestInfo(t.x, t.z);
+            t.idx = q.idx;
+            t.s = tr.cumDist[q.idx];
+            this.runChest(t, 0); // 馬上站到新路上
+          } else {
+            t.lift = tr.liftAt(t.x, t.z);
+            if (t.sc !== undefined) t.off = !tr.shortcuts.some(sc => sc.index === t.sc);
+            else {
+              const q = tr.getNearestInfo(t.x, t.z), m = tr.morphAt(q.idx);
+              t.off = q.dist > tr.wallHalfWidth || (t.def.id === 'pearl' && !(m && m.type === 'water')) || (t.def.id === 'star' && !(m && m.type === 'sky'));
+            }
+          }
+          t.root.visible = !t.off;
+          this.placeTreasure(t, 0);
+        }
+      }
+
+      placeTreasure(t, dt) {
+        t.t += dt;
+        const chest = t.def.id === 'chest', hop = chest ? Math.abs(Math.sin(t.t * (t.v > 60 ? 13 : 3))) * (t.v > 60 ? 9 : 2) : Math.sin(t.t * 2.4) * 4;
+        const base = { gem: 24, crown: 24, pearl: 56, star: 22, chest: 34 }[t.def.id];
+        t.root.position.set(t.x, (t.lift || 0) + base, t.z);
+        t.body.position.y = hop;
+        if (chest) {
+          t.body.rotation.y = -t.angle;
+          t.body.rotation.x = Math.sin(t.t * 13) * (t.v > 60 ? 0.13 : 0.03);
+          t.legs.forEach((l, k) => { l.rotation.z = t.v > 60 ? Math.sin(t.t * 22 + k * Math.PI) * 0.9 : 0; });
+        } else t.body.rotation.y += dt * 1.9;
+      }
+
+      // 逃跑寶箱：玩家從後面接近就沿著賽道往前跑，左右閃躲，但跑得比賽車慢
+      runChest(t, dt) {
+        const tr = this.track, P = this.player, L = tr.totalLength;
+        const mine = tr.cumDist[P.trackIdx] || 0, gap = ((t.s - mine) % L + L) % L;
+        const chased = gap < 640 && P.speed > 60;
+        t.v += ((chased ? (gap < 170 ? 400 : 370) : 0) - t.v) * Math.min(1, dt * 3.2);
+        if (chased && !t.fled) {
+          t.fled = true;
+          this.showToast('🧰 逃跑寶箱！快追上去！');
+          sfx.playRing(3);
+        }
+        t.s = (t.s + t.v * dt) % L;
+        t.wave = (t.wave || 0) + dt * (t.v / 370) * 1.5;
+        const n = tr.points.length;
+        let i = t.idx;
+        for (let k = 0; k < n && !(tr.cumDist[i] <= t.s && (i === n - 1 || tr.cumDist[i + 1] > t.s)); k++) i = (i + 1) % n;
+        t.idx = i;
+        const j = (i + 1) % n, p = tr.points[i], q = tr.points[j], len = Math.hypot(q.x - p.x, q.z - p.z) || 1, f = Math.min(1, (t.s - tr.cumDist[i]) / len);
+        const nm = tr.normals[i], lat = Math.sin(t.wave) * 92;
+        t.x = p.x + (q.x - p.x) * f + nm.x * lat;
+        t.z = p.z + (q.z - p.z) * f + nm.z * lat;
+        t.angle = Math.atan2(q.z - p.z, q.x - p.x) + Math.cos(t.wave) * 0.35 * (t.v / 370);
+        t.lift = tr.liftAt(t.x, t.z);
+      }
+
+      updateHunt(dt) {
+        const P = this.player;
+        if (!this.hunt || !this.hunt.length || this.state !== 'RACING') { this.huntNear = null; return; }
+        let near = null, nearDist = 760;
+        for (const t of [...this.hunt]) {
+          if (t.off) continue;
+          if (t.def.id === 'chest') this.runChest(t, dt);
+          this.placeTreasure(t, dt);
+          const d = Math.hypot(t.x - P.x, t.z - P.z), ahead = (t.x - P.x) * Math.cos(P.angle) + (t.z - P.z) * Math.sin(P.angle) > -40;
+          t.beam.material.opacity += ((d < 1100 ? 0.34 : 0) - t.beam.material.opacity) * Math.min(1, dt * 4);
+          if (P.finished) continue;
+          if (d < nearDist && ahead) { near = t; nearDist = d; }
+          if (d < 58 && Math.abs((P.lift || 0) - (t.lift || 0)) < 70 && (t.def.id !== 'pearl' || P.airTimer > 0)) this.takeTreasure(t);
+        }
+        if (near && !near.told) {
+          near.told = true;
+          sfx.playHint();
+        }
+        this.huntNear = near && this.hunt.includes(near) ? near : null;
+      }
+
+      takeTreasure(t) {
+        const d = this.store.data, st = this.track.stageCfg;
+        this.hunt = this.hunt.filter(q => q !== t);
+        this.dropTreasure(t);
+        d.treasures.push(t.key);
+        d.coins += TREASURE_COINS;
+        const n = treasureCount(d.treasures, st.id), done = treasureDone(d.treasures, st.id);
+        this.huntLog.push({ def: t.def, done, all: treasureDone(d.treasures, 'all') });
+        if (done) d.coins += TREASURE_SET_COINS;
+        const won = [...(done ? limitedLooks(st.id) : []), ...(treasureDone(d.treasures, 'all') ? limitedLooks('all') : [])];
+        won.forEach(({ kind, it }) => { if (!d.owned[kind].includes(it.id)) d.owned[kind].push(it.id); });
+        this.store.save();
+        this.addEnergy(20);
+        this.spawnBurst(t.x, 34, t.z, t.def.color, 34);
+        this.spawnBurst(t.x, 54, t.z, 0xffffff, 12);
+        this.flash = { rgb: '253, 230, 138', t: 0.8 };
+        this.buzz([30, 30, 60]);
+        if (done) sfx.playUltimate(); else sfx.playSecret();
+        this.pop(done ? `🎁 ${st.shortName}寶物全找到了！` : `${t.def.icon} ${t.def.name}！`, '#fde68a', 5);
+        this.showToast(done ? `🎨 得到限定塗裝【${won.map(w => w.it.name).join('】【')}】` : `💎 找到寶物 ${n}/${TREASURES.length}，🪙 +${TREASURE_COINS}`);
+      }
+
+      renderHunt() {
+        const el = document.getElementById('hud-gem'), st = this.track.stageCfg;
+        const show = !!STAGE_SHORTCUTS[st.id] && (this.state === 'RACING' || this.state === 'COUNTDOWN');
+        const n = show ? treasureCount(this.store.data.treasures, st.id) : 0, near = this.huntNear;
+        const text = !show ? '' : near ? `${near.def.icon} 附近有寶物！` : `💎 ${n}/${TREASURES.length}`;
+        if (text === this.huntKey) return;
+        this.huntKey = text;
+        el.textContent = text;
+        el.classList.toggle('hidden', !show);
+        el.classList.toggle('near', !!near);
+      }
+
+      // 結算畫面：這場找到的寶物；集滿一條賽道時可以馬上換上限定塗裝
+      huntSummary() {
+        const log = this.huntLog || [];
+        if (!log.length) return '';
+        const st = this.track.stageCfg, n = treasureCount(this.store.data.treasures, st.id);
+        const won = [...(log.some(q => q.done) ? limitedLooks(st.id) : []), ...(log.some(q => q.all) ? limitedLooks('all') : [])];
+        const coins = log.length * TREASURE_COINS + (log.some(q => q.done) ? TREASURE_SET_COINS : 0);
+        return `<div class="mt-1.5 text-sm font-black text-sky-200">💎 找到寶物 ${log.map(q => q.def.icon).join(' ')}（${n}/${TREASURES.length}），已經領了 🪙 ${coins}</div>
+          ${won.map(({ kind, it }) => `<div class="mt-1.5 flex items-center justify-center gap-2 text-sm font-black text-yellow-200"><span class="w-14 shrink-0">${this.lookSwatch(kind, it)}</span>限定${COSMETICS[kind].name}【${it.name}】
+            <button data-wear="${kind}:${it.id}" class="game-btn-secondary shrink-0 whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-black text-yellow-100">🎨 馬上換上</button></div>`).join('')}`;
+      }
+
+      wearLook(kind, id) {
+        const d = this.store.data;
+        if (!d.owned[kind].includes(id)) return false;
+        d.looks[CHARACTERS[this.selectedCharIdx].id][kind] = id;
+        this.store.save();
+        sfx.playItemReady();
+        return true;
+      }
+
+      // 尋寶圖分頁
+      renderTreasures(main) {
+        const have = this.store.data.treasures;
+        main.innerHTML = `<div class="adv-pets hunt-grid">${STAGES.map((st, i) => {
+          const n = treasureCount(have, st.id), done = n === TREASURES.length, look = limitedLooks(st.id)[0];
+          return `<button data-hunt="${i}" class="pet-card ${i === this.adv.hunt ? 'on' : ''}" aria-label="${st.shortName}，找到 ${n} 個寶物">
+            <span class="hunt-art" style="background:linear-gradient(150deg, ${st.badgeBg}, #1c1917)"><b>${st.icon}</b><i class="${done ? 'won' : ''}" style="background:${look.it.css}"></i></span>
+            <span class="pet-name">${st.shortName}</span>
+            <span class="hunt-row">${TREASURES.map(t => `<span class="${have.includes(treasureKey(st.id, t.id)) ? '' : 'miss'}">${t.icon}</span>`).join('')}</span>
+            ${done ? '<span class="pet-flag hunt-flag">集滿了</span>' : ''}
+          </button>`;
+        }).join('')}</div>`;
+        const st = STAGES[this.adv.hunt], n = treasureCount(have, st.id), done = n === TREASURES.length, total = have.length;
+        const looks = CHARACTERS[this.selectedCharIdx], worn = this.store.data.looks[looks.id];
+        const card = ({ kind, it }, won, need) => `
+          <div class="flex items-center gap-2.5 rounded-xl border p-2 mb-2 ${won ? 'border-yellow-300/70 bg-yellow-500/10' : 'border-stone-700 bg-stone-800/80'}">
+            <span class="w-16 shrink-0">${this.lookSwatch(kind, it)}</span>
+            <span class="flex-1 min-w-0 text-sm font-black text-white leading-tight">限定${COSMETICS[kind].name}【${it.name}】<small class="block text-xs font-bold ${won ? 'text-emerald-300' : 'text-amber-100/80'}">${won ? '已經得到了！' : need}</small></span>
+            ${won ? `<button data-adv-act="wear" data-look="${kind}:${it.id}" ${worn[kind] === it.id ? 'disabled' : ''} class="game-btn-secondary px-2.5 py-1.5 rounded-xl text-xs font-black text-yellow-200 shrink-0 disabled:opacity-60">${worn[kind] === it.id ? '使用中' : '換上'}</button>` : ''}
+          </div>`;
+        document.getElementById('adv-side').innerHTML = `
+          <div class="text-xs font-black text-amber-300">${st.icon} 第 ${STAGES.indexOf(st) + 1} 條賽道</div>
+          <h3 class="text-xl font-black text-white leading-tight mb-1.5">${st.shortName} <span class="text-yellow-300">${n}/${TREASURES.length}</span></h3>
+          ${limitedLooks(st.id).map(q => card(q, done, `找到五個寶物就送，再加 🪙 ${TREASURE_SET_COINS}`)).join('')}
+          <button data-adv-act="hunt" class="adv-go game-btn w-full py-2.5 rounded-xl text-base font-black text-white mb-2">🏁 ${done ? '再跑一次' : '去這裡尋寶'}</button>
+          ${TREASURES.map(t => { const got = have.includes(treasureKey(st.id, t.id)); return `<div class="flex gap-2 text-xs font-bold leading-snug mb-1.5 ${got ? 'text-emerald-300' : 'text-amber-50'}"><span class="text-lg leading-none ${got ? '' : 'opacity-50'}">${t.icon}</span><span><b class="text-sm">${t.name}${got ? ' ✅' : ''}</b><br>${got ? '找到了！' : t.hint(st)}</span></div>`; }).join('')}
+          <div class="text-xs font-black text-amber-300 mt-3 mb-1.5">🏆 八條賽道全部找齊（${total}/${TREASURE_TOTAL}）</div>
+          ${limitedLooks('all').map(q => card(q, treasureDone(have, 'all'), '找齊 40 個寶物就送')).join('')}
+          <p class="text-[11px] font-bold text-stone-400">每個寶物 🪙 ${TREASURE_COINS}。靠近時左下角會提示，小地圖也會閃。</p>`;
       }
 
       // 小樹精擋下攻擊；回傳 true 表示這次不會受傷
@@ -7816,7 +8457,7 @@
 
       // 對方的車用了道具或技能：在同樣的位置重演一次
       netReplay(kart, m) {
-        if (![m.x, m.z, m.a].every(v => Number.isFinite(v) && Math.abs(v) < 1e5) || (m.t === 'item' && !ITEMS[m.i]) || (m.t === 'ult' && !(petOf(m.i) && [1, 2, 3, 4, 5].includes(m.l)))) return;
+        if (![m.x, m.z, m.a].every(v => Number.isFinite(v) && Math.abs(v) < 1e5) || (m.t === 'item' && !ITEMS[m.i]) || (m.t === 'ult' && !(petOf(m.i) && [1, 2, 3, 4, 5, EVO_POWER].includes(m.l)))) return;
         const at = [kart.x, kart.z, kart.angle];
         kart.x = m.x;
         kart.z = m.z;
@@ -9969,6 +10610,7 @@
         this.envGroup.visible = true;
         this.setAtmosphere(this.track.stageCfg, fin, false);
         this.fallerTimer = 1.2;
+        this.refitHunt();
 
         // 還在舊路上的車移到新路的同一個進度；隱藏通道換成新場景裡的同一條
         const tr = this.track;
@@ -11087,6 +11729,7 @@
         if (this.boss) this.dropFinale(); else this.prepareFinale();
         this.totalLaps = this.boss ? Math.max(2, Math.round(33000 / this.track.totalLength)) : 3; // 魔王戰每條賽道跑的距離差不多
         this.introBoss();
+        this.buildHunt();
         this.renderDriftButton('car');
         this.setFinishButtons('🏁 再戰一場', null);
         this.resetFeel();
@@ -11105,6 +11748,8 @@
         this.mode = null;
         this.totalLaps = 3;
         if (versus) this.initKarts();
+        this.clearHunt();
+        this.renderUltimate();
         this.introBoss();
         this.ui.finaleBanner.classList.add('hidden');
         this.renderAdventureEntry();
@@ -12280,6 +12925,7 @@
           this.updateBeams(stepDt);
           this.updateBoss(stepDt);
           this.updatePet(stepDt);
+          this.updateHunt(stepDt);
         }
         this.updateFinale(simDt, dt);
         this.updateFallers(simDt);
@@ -13325,6 +13971,14 @@
           ctx.lineWidth = 2;
           ctx.stroke();
           ctx.setLineDash([]);
+        }
+
+        // 附近還沒找到的寶物會在小地圖上閃
+        if (this.huntNear && Math.sin(performance.now() * 0.012) > -0.4) {
+          ctx.font = '15px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText('💎', ox + (this.huntNear.x - cx) * scale, oy + (this.huntNear.z - cz) * scale);
         }
 
         for (const k of this.karts) {
