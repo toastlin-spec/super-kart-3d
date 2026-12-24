@@ -341,6 +341,22 @@
       .boss-mode #finale-banner { animation: none; top: 84px; transform: scale(0.5); }
     }
 
+    /* 手感：大字、起跑提示、名次跳動、音量面板 */
+    #pop-text { position: absolute; left: 0; right: 0; top: 27%; z-index: 24; text-align: center; font-weight: 900; font-style: italic; font-size: clamp(26px, 5.2vw, 54px); line-height: 1.1; -webkit-text-stroke: 7px rgba(12, 10, 9, 0.9); paint-order: stroke fill; text-shadow: 0 5px 16px rgba(0, 0, 0, 0.5); }
+    .pop-go { animation: popGo 0.95s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+    @keyframes popGo { 0% { transform: scale(0.4) rotate(-5deg); opacity: 0; } 18% { transform: scale(1.12) rotate(-2deg); opacity: 1; } 30%, 70% { transform: scale(1) rotate(-2deg); opacity: 1; } 100% { transform: translateY(-26px) scale(1) rotate(-2deg); opacity: 0; } }
+    #countdown-hint { margin-top: 6px; padding: 5px 16px; border-radius: 999px; background: rgba(12, 10, 9, 0.82); color: #fde68a; font-weight: 900; font-size: clamp(13px, 2.2vw, 19px); }
+    #countdown-hint:empty { display: none; }
+    #countdown-hint.now { background: #ea580c; color: #fff; transform: scale(1.18); }
+    .rank-up { animation: rankUp 0.5s ease-out; }
+    .rank-down { animation: rankDown 0.4s ease-out; }
+    @keyframes rankUp { 30% { transform: scale(1.7); color: #86efac; } }
+    @keyframes rankDown { 30% { transform: scale(0.75); color: #fca5a5; } }
+    #sound-panel { right: 10px; top: 52px; max-height: calc(100vh - 62px); overflow-y: auto; }
+    .vol-range { display: block; width: 100%; height: 30px; accent-color: #f59e0b; cursor: pointer; }
+    @media (max-width: 700px) { #sound-panel { top: 118px; } }
+    @media (max-height: 480px) and (orientation: landscape) { #pop-text { top: 31%; font-size: 27px; } #sound-panel { top: 44px; } }
+
     .draw-layout { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr) 248px; grid-template-rows: minmax(0, 1fr); }
     .draw-themes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
     @media (orientation: portrait) and (max-width: 820px) {
@@ -398,6 +414,21 @@
     </div>
   </div>
 
+  <!-- 音樂、音效與震動設定 -->
+  <div id="sound-panel" class="hidden fixed z-[90] w-64 rounded-2xl bg-stone-900 border-2 border-amber-400/70 p-3 shadow-2xl text-left">
+    <div id="now-playing" class="text-xs font-black text-yellow-200 mb-2"></div>
+    <label class="block text-sm font-bold text-amber-100">🎵 音樂 <span id="vol-music-num" class="float-right text-yellow-300"></span>
+      <input id="vol-music" type="range" min="0" max="100" step="10" value="60" class="vol-range" />
+    </label>
+    <label class="block text-sm font-bold text-amber-100 mt-2">🔊 音效 <span id="vol-fx-num" class="float-right text-yellow-300"></span>
+      <input id="vol-fx" type="range" min="0" max="100" step="10" value="80" class="vol-range" />
+    </label>
+    <div class="grid grid-cols-1 gap-1.5 mt-2.5">
+      <button id="btn-shake" class="game-btn-secondary py-2 rounded-xl text-xs font-black text-amber-100"></button>
+      <button id="btn-mute" class="game-btn-secondary py-2 rounded-xl text-xs font-black text-amber-100"></button>
+    </div>
+  </div>
+
   <!-- 遊戲主外殼 -->
   <div id="game-shell">
     <!-- 頂部狀態與控制列 (位於畫布外上方) -->
@@ -436,7 +467,7 @@
         <button id="btn-fullscreen" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-100" title="切換全螢幕">
           ⛶
         </button>
-        <button id="btn-sound" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-100 flex items-center gap-1">
+        <button id="btn-sound" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-100 flex items-center gap-1" title="音樂、音效與震動設定（快捷鍵 M 靜音）">
           <span id="sound-icon">🔊</span>
         </button>
         <button id="btn-help" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-100">
@@ -527,11 +558,15 @@
       </div>
 
       <!-- 起跑倒數計時 Overlay -->
-      <div id="countdown-overlay" class="hidden pointer-events-none absolute inset-0 flex items-center justify-center z-30">
+      <div id="countdown-overlay" class="hidden pointer-events-none absolute inset-0 flex flex-col items-center justify-center z-30">
         <div id="countdown-text" class="text-7xl sm:text-9xl font-black italic text-amber-300 drop-shadow-[0_6px_28px_rgba(245,158,11,0.95)]">
           3
         </div>
+        <div id="countdown-hint"></div>
       </div>
+
+      <!-- 甩尾連擊、命中、超車等大字 -->
+      <div id="pop-text" class="hidden pointer-events-none"></div>
 
       <!-- 開始畫面與 關卡選擇 + BananaNL 8 大主角選擇 Overlay -->
       <div id="start-overlay" class="absolute inset-0 bg-stone-950/78 backdrop-blur-md flex items-start sm:items-center justify-center p-2.5 sm:p-4 z-40 overflow-y-auto">
@@ -753,6 +788,14 @@
             <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-green-300">🦘 彈簧靴</strong>：高高跳起，飛越陷阱與飛彈並加速。<span class="text-yellow-300">[超載：跳更高更遠]</span></div>
             <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-indigo-300">🌀 時空傳送門</strong>：落後專屬！瞬間傳送到前方賽道。<span class="text-yellow-300">[超載：傳送更遠]</span></div>
           </div>
+          <h3 class="text-sm font-black text-yellow-200 mt-4 mb-2">🚀 加速的五種方法</h3>
+          <div class="space-y-1.5 text-xs sm:text-sm text-amber-50/90">
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-orange-300">🚀 火箭起跑</strong>：倒數看到 <strong>1</strong> 的時候才踩油門（自動油門也要按一下）。</div>
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-sky-300">🔥 甩尾連擊</strong>：放開甩尾會加速，馬上再甩一次就是連擊，加速會越來越久。</div>
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-cyan-200">🌪️ 跟車氣流</strong>：緊跟在對手正後方約一秒，就會被氣流往前推。</div>
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-fuchsia-300">✨ 空中特技</strong>：飛在空中時按甩尾，落地就會加速。</div>
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-rose-300">💥 撞飛對手</strong>：加速時從後面撞上去，對手會被彈開。</div>
+          </div>
           <h3 class="text-sm font-black text-yellow-200 mt-4 mb-2">👹 冒險模式與寵物夥伴</h3>
           <div class="space-y-1.5 text-xs sm:text-sm text-amber-50/90">
             <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-rose-300">🗺️ 冒險地圖</strong>：八個區域，先在比賽拿到前三名，再挑戰該區魔王。打贏才會開放下一區。</div>
@@ -954,29 +997,551 @@
     // ============================================================================
     // 1. 音效合成器 (Web Audio API)
     // ============================================================================
+    // ============================================================================
+    // 音樂：每條賽道一首原創曲，全部用 Web Audio 即時合成，不需要音檔
+    // ============================================================================
+    // 旋律寫法：| 分小節，每小節的記號平均分配時值；- 是延長前一個音，. 是休止
+    // 鼓組：X 重拍、x 一般、o 輕拍。低音：0 根音、5 五度、8 高八度。琶音：數字是和弦音的順序
+    const SONGS = {
+      menu: {
+        title: '世界巡迴賽', gain: 0.8, bpm: 118, form: 'A A+ B C A+ B+',
+        chords: { A: 'C G Am F C G F G', B: 'F G Em Am F G C C', C: 'Am Em F C Dm Am G G' },
+        melody: {
+          A: 'E5 - G5 - C6 - B5 G5|D5 - G5 - B5 - A5 G5|C5 - E5 - A5 - G5 E5|F5 - A5 - G5 F5 E5 D5|E5 - G5 - C6 - D6 E6|D6 - B5 - G5 - A5 B5|A5 - F5 A5 C6 - A5 F5|G5 - - A5 B5 - - .',
+          B: 'A5 A5 . A5 C6 - A5 F5|B5 B5 . B5 D6 - B5 G5|G5 - B5 - E6 - D6 B5|C6 - - - A5 - E5 -|F5 - A5 - C6 - F6 -|D6 - B5 - G5 - D6 -|E6 - D6 - C6 - G5 -|C6 - - - . . . .',
+          C: 'E5 - - - C5 - - -|B4 - - - E5 - - -|A4 - - - C5 - F5 -|E5 - - - - - G5 -|F5 - - - A5 - - -|E5 - - - C5 - - -|D5 - - - G5 - - -|B5 - - - D6 - - -'
+        },
+        lead: 'pulse', lead2: 'flute', soft: 'bell', bass: ['round', '0..0..0.5...0.5.'], arp: ['pluck', '0.2.1.2.3.2.1.2.'], comp: ['pluck', '..x...x...x...x.'], pad: 'pad',
+        drums: { K: 'x..x..x...x.x...', S: '....x.......x...', H: 'x.x.x.x.x.x.x.x.' }, more: { C: '....x.......x...', H: 'xoxoxoxoxoxoxoxo' }
+      },
+      metropolis: {
+        title: '霓虹高速', bpm: 128, form: 'A A+ B C A+ B+',
+        chords: { A: 'Am Am F G Am Am F E', B: 'F G Am C F G E E', C: 'F F G G Am Am E E' },
+        melody: {
+          A: 'A4 . C5 . E5 - D5 C5|E5 - - D5 C5 - A4 -|F5 - E5 - C5 - A4 C5|D5 - - - B4 - G4 -|A4 . C5 . E5 - G5 -|A5 - - G5 E5 - C5 -|F5 - E5 F5 A5 - F5 -|E5 - - - G#5 - B5 -',
+          B: 'A5 - - G5 F5 - C5 -|B5 - - A5 G5 - D5 -|C6 - - B5 A5 - E5 -|G5 - - - E5 - G5 -|A5 - C6 - A5 - F5 -|B5 - D6 - B5 - G5 -|E6 - - D6 C6 - B5 -|G#5 - - - E5 - - -',
+          C: 'A4 - - - C5 - - -|F5 - - - E5 - C5 -|B4 - - - D5 - - -|G5 - - - F5 - D5 -|E5 - - - - - C5 -|A4 - - - - - E5 -|D5 - - - B4 - - -|G#4 - - - B4 - E5 -'
+        },
+        lead: 'pulse', lead2: 'supersaw', soft: 'supersaw', bass: ['sawbass', '0.0.8.0.0.0.8.0.'], arp: ['chip', '0123212301232123'], comp: ['stab', '..x..x....x..x..'], pad: 'pad',
+        drums: { K: 'X...x...X...x...', S: '....X.......X...', H: '..x...x...x...x.' }, more: { C: '....x.......x..o', H: 'ooxoooxoooxoooxo' }
+      },
+      forest: {
+        title: '森林奔跑', bpm: 132, form: 'A A+ B C A+ B+',
+        chords: { A: 'D C G D D C G A', B: 'G D Em A G D C A', C: 'Bm G D A Bm G A A' },
+        melody: {
+          A: 'D5 - F#5 A5 - F#5 E5 D5|E5 - G5 C6 - G5 E5 C5|B4 D5 G5 - B5 - A5 G5|A5 - - F#5 D5 - - -|D5 - F#5 A5 - B5 A5 F#5|G5 - E5 C5 - E5 G5 -|B5 - A5 G5 - D5 G5 B5|A5 - - - C#5 E5 A5 -',
+          B: 'B5 - G5 B5 D6 - B5 G5|A5 - F#5 A5 D6 - A5 F#5|G5 - E5 G5 B5 - G5 E5|C#5 - E5 A5 - - - -|D6 - B5 G5 B5 - D6 -|A5 - F#5 D5 F#5 - A5 -|G5 - E5 G5 C6 - G5 E5|A5 - E5 - C#5 - E5 -',
+          C: 'F#5 - - - D5 - - -|B4 - - - D5 - G5 -|F#5 - - - A5 - - -|E5 - - - C#5 - - -|B4 - - - F#5 - - -|G5 - - - B5 - - -|A5 - - - E5 - - -|C#6 - - - A5 - - -'
+        },
+        lead: 'flute', lead2: 'violin', soft: 'flute', bass: ['round', '0...5...0...5.0.'], arp: ['pluck', '0.1.2.3.2.1.2.1.'], comp: ['guitar', 'x..xx.x.x..xx.x.'], pad: 'pad',
+        drums: { K: 'x.....x.x.......', T: '..o...x...o...xx', A: 'xoxoxoxoxoxoxoxo' }, more: { S: '....o.......o..o', L: 'x.......x.......' }
+      },
+      future: {
+        title: '星軌衝刺', gain: 1.15, bpm: 150, form: 'A A+ B C A+ B+',
+        chords: { A: 'Em C G D Em C Am B', B: 'C D Em G C D B B', C: 'Am Em C D Am Em B B' },
+        melody: {
+          A: 'B5 - - E6 - - D6 -|C6 - - G5 - - E5 -|D5 - - G5 - - B5 -|A5 - - F#5 - - D5 -|B5 - - E6 - - F#6 -|G6 - - E6 - - C6 -|A5 - C6 - E6 - C6 -|B5 - - - D#6 - F#6 -',
+          B: 'E6 - - - C6 - G5 -|F#6 - - - D6 - A5 -|G6 - F#6 - E6 - B5 -|D6 - - - B5 - D6 -|E6 - G6 - E6 - C6 -|F#6 - A6 - F#6 - D6 -|B5 - D#6 - F#6 - D#6 -|B5 - - - - - - -',
+          C: 'E5 - - - - - C5 -|B4 - - - - - G5 -|E5 - - - G5 - - -|F#5 - - - - - A5 -|C6 - - - - - A5 -|B5 - - - G5 - - -|F#5 - - - - - D#5 -|B5 - - - D#6 - - -'
+        },
+        lead: 'supersaw', lead2: 'pulse', soft: 'bell', bass: ['sawbass', '0..0..0.0..0..8.'], arp: ['chip', '0120120120123423'], comp: ['stab', 'x..x..x.x..x..x.'], pad: 'pad',
+        drums: { K: 'X.........x.....', S: '....X.......X..o', H: 'x.x.x.x.x.x.x.x.' }, more: { K: '......o.........', H: 'xoxoxoxoxoxoxoxo' }
+      },
+      castle: {
+        title: '騎士進行曲', gain: 0.9, bpm: 136, form: 'A A+ B C A+ B+',
+        chords: { A: 'Dm C Bb C Dm Gm A A', B: 'F C Gm Dm Bb F A A', C: 'Gm Gm Dm Dm Bb C A A' },
+        melody: {
+          A: 'D5 - D5 E5 F5 - A5 -|G5 - F5 E5 C5 - G4 -|D5 - F5 - Bb5 - A5 -|G5 - E5 - C5 - - -|D5 - D5 E5 F5 - A5 -|Bb5 - A5 G5 D5 - G5 -|A5 - G5 F5 E5 - C#5 -|E5 - - - A4 - - -',
+          B: 'C6 - A5 - F5 - A5 -|G5 - E5 - C5 - G5 -|Bb5 - - A5 G5 - D5 -|F5 - E5 - D5 - - -|D5 - F5 - Bb5 - D6 -|C6 - A5 - F5 - C6 -|C#6 - A5 - E5 - A5 -|A5 - - - - - - -',
+          C: 'G4 - - - Bb4 - D5 -|G5 - - - F5 - D5 -|F5 - - - D5 - A4 -|D5 - - - - - - -|Bb4 - - - D5 - F5 -|E5 - - - G5 - - -|C#5 - - - E5 - - -|A5 - - - - - - -'
+        },
+        lead: 'brass', lead2: 'brass', soft: 'strings', bass: ['round', '0...0...5...0.5.'], arp: ['fiddle', '0.0010.02.0010.0'], comp: ['strings', 'x.....x.x.....x.'], pad: 'strings',
+        drums: { K: 'X.......X.......', S: 'o.ooX.ooo.ooX.oo', T: 'x.......x.....x.' }, more: { T: '....x.x.....x...', H: '..o...o...o...o.' }
+      },
+      beach: {
+        title: '衝浪派對', bpm: 124, form: 'A A+ B C A+ B+',
+        chords: { A: 'G C D G G C D D', B: 'C G Am D C G D G', C: 'Em C G D Em C D D' },
+        melody: {
+          A: 'B5 - . G5 . B5 D6 -|C6 - . E5 . G5 C6 -|A5 - . F#5 . A5 D6 -|B5 - G5 - D5 - - .|B5 - . G5 . B5 D6 -|E6 - . C6 . G5 E5 -|F#5 - . A5 . D6 A5 -|A5 - - . D5 E5 F#5 A5',
+          B: 'E6 - D6 C6 - G5 E5 -|D6 - B5 G5 - D5 B4 -|C5 - E5 A5 - C6 A5 -|F#5 - A5 D6 - - - .|E6 - D6 C6 - E6 G6 -|D6 - B5 G5 - B5 D6 -|C6 - A5 F#5 - A5 C6 -|B5 - G5 - G5 - . .',
+          C: 'G5 - - - E5 - B4 -|C5 - - - E5 - G5 -|D5 - - - B4 - - -|A4 - - - D5 - F#5 -|G5 - - - B5 - - -|C6 - - - G5 - - -|A5 - - - F#5 - - -|D5 - E5 - F#5 - A5 -'
+        },
+        lead: 'steel', lead2: 'steel', soft: 'flute', bass: ['round', '0..0..5.0..5..0.'], arp: ['guitar', '0..1..2.3..2..1.'], comp: ['organ', '..x...x...x...x.'], pad: 'organ',
+        drums: { K: 'x...x...x...x...', L: '....x.......x...', A: 'o.xoo.xoo.xoo.xo' }, more: { T: 'x..o..x...o.x.oo', W: '..x..x....x..x..' }
+      },
+      snow: {
+        title: '極光雪橇', gain: 1.15, bpm: 128, form: 'A A+ B C A+ B+',
+        chords: { A: 'A E F#m D A E D E', B: 'D E C#m F#m D E A A', C: 'F#m D A E F#m D E E' },
+        melody: {
+          A: 'E5 A5 C#6 - B5 - A5 -|G#5 B5 E6 - B5 - G#5 -|A5 C#6 F#6 - E6 - C#6 -|D6 - A5 - F#5 - A5 -|E5 A5 C#6 - E6 - C#6 -|B5 - E6 - G#6 - E6 -|F#6 - D6 - A5 - D6 -|E6 - - - B5 - - -',
+          B: 'D6 - F#6 - A5 - D6 -|E6 - B5 - G#5 - B5 -|C#6 - E6 - G#5 - C#6 -|A5 - - - C#6 - F#5 -|F#5 A5 D6 - F#6 - D6 -|G#5 B5 E6 - G#6 - E6 -|A6 - E6 - C#6 - E6 -|A5 - - - - - - -',
+          C: 'C#5 - - - F#5 - - -|A5 - - - F#5 - - -|E5 - - - C#5 - - -|B4 - - - E5 - - -|F#5 - - - A5 - - -|D6 - - - A5 - - -|G#5 - - - B5 - - -|E6 - - - - - - -'
+        },
+        lead: 'bell', lead2: 'bell', soft: 'flute', bass: ['round', '0.....0.5...0...'], arp: ['musicbox', '0213243520132435'], comp: ['pluck', 'x.....x.....x...'], pad: 'pad',
+        drums: { K: 'x.......x.......', S: '....o.......o...', J: 'x.o.x.o.x.o.x.o.' }, more: { K: '......o...o.....', J: '.o.o.o.o.o.o.o.o' }
+      },
+      volcano: {
+        title: '熔岩怒吼', bpm: 146, form: 'A A+ B C A+ B+', oct: 1,
+        chords: { A: 'E5 E5 F5 E5 E5 G5 F5 G5', B: 'A5 F5 G5 E5 A5 F5 G5 E5', C: 'C5 C5 F5 F5 E5 E5 F5 E5' },
+        melody: {
+          A: 'E4 E4 . E4 G4 - F4 E4|E4 E4 . E4 B4 - A4 -|F4 F4 . F4 A4 - G4 F4|E4 - - - B4 - - -|E4 E4 . E4 G4 - A4 B4|D5 - C5 - B4 - G4 -|F4 - A4 - C5 - A4 -|B4 - - - D5 - - -',
+          B: 'A4 - - - E4 - A4 -|C5 - - - A4 - F4 -|B4 - - - G4 - D4 -|E4 - F4 - G#4 - B4 -|C5 - - - A4 - E4 -|A4 - - - F4 - C5 -|D5 - - - B4 - G4 -|E4 - - - - - - -',
+          C: 'G3 - - - C4 - - -|E4 - - - D4 - C4 -|C4 - - - A3 - - -|F3 - - - A3 - C4 -|B3 - - - E4 - - -|G4 - - - E4 - B3 -|C4 - - - A3 - F3 -|E3 - - - - - - -'
+        },
+        lead: 'brass', lead2: 'supersaw', soft: 'brass', bass: ['sawbass', '0.000.000.000.00'], arp: ['stab', '0..0..0.0..0..2.'], comp: ['dist', 'x..x....x..x..x.'], pad: null,
+        drums: { K: 'X..x..x.X..x..x.', S: '....X.......X..o', H: 'x.x.x.x.x.x.x.x.' }, more: { T: 'x..x..x.x..x..xx', H: '.o.o.o.o.o.o.o.o' }
+      },
+      candy: {
+        title: '糖果跳跳', gain: 1.15, bpm: 140, swing: 0.3, form: 'A A+ B C A+ B+',
+        chords: { A: 'F Dm Gm C F Dm Gm F', B: 'Bb C Am Dm Gm C F F', C: 'Dm Am Bb F Gm Gm C C' },
+        melody: {
+          A: 'C5 . F5 . A5 . F5 .|D5 . F5 . A5 . D6 .|Bb5 . G5 . D5 . G5 .|C5 E5 G5 Bb5 C6 . . .|C5 . F5 . A5 . C6 .|D6 . A5 . F5 . A5 .|G5 . Bb5 . D6 . Bb5 .|A5 . C5 . F5 . . .',
+          B: 'D6 - Bb5 . F5 . Bb5 .|E5 . G5 . C6 - G5 .|C6 - A5 . E5 . A5 .|F5 . A5 . D6 - - .|Bb5 . D6 . Bb5 . G5 .|C6 . E6 . C6 . G5 .|A5 . C6 . F6 - C6 .|F5 . . . F5 . . .',
+          C: 'F5 - - - D5 - - -|E5 - - - C5 - - -|D5 - - - F5 - Bb5 -|A5 - - - F5 - - -|G5 - . G5 . Bb5 . .|D6 - . D6 . Bb5 . .|C6 . G5 . E5 . G5 .|C5 E5 G5 Bb5 C6 - - .'
+        },
+        lead: 'toy', lead2: 'pulse', soft: 'toy', bass: ['round', '0...5...0...5.0.'], arp: ['chip', '0.2.1.2.0.2.1.2.'], comp: ['pluck', '..x...x...x...x.'], pad: null,
+        drums: { K: 'x.......x.......', S: '....x.......x...', H: 'x...x.x.x...x.x.' }, more: { C: '....x.......x...', W: '..o...o...o...o.' }
+      },
+      boss: {
+        title: '魔王來襲', gain: 0.92, bpm: 154, form: 'A A+ B C A+ B+',
+        chords: { A: 'Cm Cm Ab G Cm Cm Fm G', B: 'Ab Bb Cm Cm Ab Fm G G', C: 'Cm Cm Bb Bb Ab Ab G G' },
+        melody: {
+          A: 'C5 . C5 D5 Eb5 - D5 C5|G5 - - F5 Eb5 - D5 -|C5 . Eb5 . Ab5 - G5 -|G5 - F5 - D5 - B4 -|C5 . C5 D5 Eb5 - G5 -|C6 - - Bb5 G5 - Eb5 -|F5 - Ab5 - C6 - Ab5 -|B5 - - - D6 - G5 -',
+          B: 'C6 - - - Ab5 - Eb5 -|D6 - - - Bb5 - F5 -|Eb6 - D6 - C6 - G5 -|Eb5 - G5 - C6 - - -|C6 - Eb6 - C6 - Ab5 -|Ab5 - C6 - F6 - C6 -|B5 - D6 - F6 - D6 -|G5 - - - - - - -',
+          C: 'C5 - - - - - Eb5 -|G5 - - - - - - -|F5 - - - D5 - - -|Bb4 - - - D5 - F5 -|Eb5 - - - C5 - - -|Ab4 - - - C5 - Eb5 -|D5 - - - B4 - - -|G5 - - - B5 - D6 -'
+        },
+        lead: 'brass', lead2: 'supersaw', soft: 'strings', bass: ['sawbass', '0.0.0.8.0.0.0.80'], arp: ['fiddle', '0120120120120121'], comp: ['dist', 'x..x..x.........'], pad: 'strings',
+        drums: { K: 'X..x..x.X..x..x.', S: '....X.......X...', H: 'x.x.x.x.x.x.x.x.' }, more: { T: 'x..o..x.x..o..xx', H: '.o.o.o.o.o.o.o.o' }
+      },
+      win: {
+        title: '勝利', bpm: 140, form: 'A+', once: 'menu', chords: { A: 'C G C C' },
+        melody: { A: 'G5 G5 G5 C6 - - E6 -|D6 - B5 - G5 - B5 -|C6 - E6 - G6 - - -|- - - - . . . .' },
+        lead: 'brass', lead2: 'pulse', bass: ['round', '0...0...5...0...'], arp: ['pluck', '0.1.2.3.4.3.2.1.'], comp: ['stab', 'x..x..x.........'], pad: 'strings',
+        drums: { K: 'X.......X.......', S: 'o.ooX.ooo.ooX.xx' }, more: {}
+      },
+      end: {
+        title: '再接再厲', bpm: 112, form: 'A', once: 'menu', chords: { A: 'F G C C' },
+        melody: { A: 'A5 - G5 F5 E5 - C5 -|B4 - D5 - G5 - - -|E5 - D5 - C5 - - -|- - - - . . . .' },
+        lead: 'flute', lead2: 'flute', bass: ['round', '0.......5.......'], arp: ['pluck', '0.1.2.3.'], comp: ['pluck', 'x...x...x...x...'], pad: 'pad',
+        drums: { K: 'x.......x.......', A: 'o.o.o.o.o.o.o.o.' }, more: {}
+      }
+    };
+
+    // 八隻魔王共用戰鬥曲，但調子、速度和樂器各不相同
+    const BOSS_MUSIC = {
+      metropolis: { trans: 0, bpm: 146, lead: 'pulse', arp: ['chip', '0123212301232123'] },
+      forest: { trans: 2, bpm: 148, lead: 'violin', comp: ['guitar', 'x..x..x.x..x..x.'] },
+      future: { trans: -1, bpm: 158, lead: 'supersaw', arp: ['chip', '0120120120123423'] },
+      castle: { trans: 2, bpm: 150, lead: 'brass' },
+      beach: { trans: 4, bpm: 150, lead: 'steel', comp: ['organ', '..x...x...x...x.'] },
+      snow: { trans: -3, bpm: 150, lead: 'bell', arp: ['musicbox', '0213243520132435'] },
+      volcano: { trans: -1, bpm: 156, lead: 'brass', lead2: 'brass' },
+      candy: { trans: 5, bpm: 162, lead: 'pulse', lead2: 'supersaw' }
+    };
+
+    // o: [波形, 頻率倍數, 音量, 微調]；a 起音 d 衰減 s 持續 r 餘音；cut 濾波起點 → cutTo 終點；send 回音量
+    const INSTRUMENTS = {
+      pulse: { o: [['p25', 1, 1, 0]], a: 0.006, d: 0.12, s: 0.62, r: 0.08, vol: 0.18, cut: 4200, vib: 1, send: 0.3 },
+      chip: { o: [['p12', 1, 1, 0]], a: 0.003, d: 0.09, s: 0.25, r: 0.04, vol: 0.085, cut: 5200, send: 0.2 },
+      supersaw: { o: [['sawtooth', 1, 0.6, -9], ['sawtooth', 1, 0.6, 9]], a: 0.008, d: 0.15, s: 0.7, r: 0.12, vol: 0.155, cut: 4600, vib: 0.6, send: 0.35 },
+      flute: { o: [['triangle', 1, 1, 0], ['sine', 2, 0.25, 4]], a: 0.035, d: 0.1, s: 0.8, r: 0.1, vol: 0.13, vib: 1.4, send: 0.3 },
+      fiddle: { o: [['sawtooth', 1, 1, 0]], a: 0.03, d: 0.1, s: 0.7, r: 0.08, vol: 0.085, cut: 2600, vib: 1.4, send: 0.25 },
+      violin: { o: [['sawtooth', 1, 1, 0]], a: 0.03, d: 0.1, s: 0.75, r: 0.08, vol: 0.16, cut: 3000, vib: 1.4, send: 0.3 },
+      brass: { o: [['sawtooth', 1, 0.7, -5], ['p25', 1, 0.6, 5]], a: 0.022, d: 0.16, s: 0.72, r: 0.09, vol: 0.19, cut: 900, cutTo: 3200, vib: 0.7, send: 0.22 },
+      strings: { o: [['sawtooth', 1, 0.6, -8], ['sawtooth', 1, 0.6, 8]], a: 0.07, d: 0.2, s: 0.75, r: 0.2, vol: 0.05, cut: 2100, send: 0.15 },
+      steel: { o: [['sine', 1, 1, 0], ['sine', 2.01, 0.55, 0], ['triangle', 3.98, 0.14, 0]], a: 0.003, d: 0.62, s: 0, r: 0.1, vol: 0.155, vib: 0.5, send: 0.3 },
+      bell: { o: [['sine', 1, 1, 0], ['sine', 3.01, 0.3, 0], ['sine', 5.42, 0.1, 0]], a: 0.002, d: 0.85, s: 0, r: 0.1, vol: 0.125, send: 0.4 },
+      musicbox: { o: [['sine', 1, 1, 0], ['sine', 4, 0.22, 0]], a: 0.002, d: 0.34, s: 0, r: 0.05, vol: 0.075, send: 0.35 },
+      toy: { o: [['triangle', 1, 1, 0], ['sine', 3, 0.3, 0]], a: 0.002, d: 0.3, s: 0, r: 0.05, vol: 0.27, send: 0.18 },
+      pluck: { o: [['sawtooth', 1, 1, 0]], a: 0.003, d: 0.2, s: 0, r: 0.05, vol: 0.115, cut: 3400, cutTo: 700, send: 0.2 },
+      guitar: { o: [['p25', 1, 1, 0]], a: 0.003, d: 0.17, s: 0, r: 0.04, vol: 0.08, cut: 3000, cutTo: 900, send: 0.1 },
+      organ: { o: [['sine', 1, 1, 0], ['sine', 2, 0.6, 0], ['sine', 3, 0.35, 0]], a: 0.006, d: 0.05, s: 0.8, r: 0.05, vol: 0.05, send: 0.1 },
+      stab: { o: [['sawtooth', 1, 1, 6]], a: 0.004, d: 0.13, s: 0, r: 0.04, vol: 0.075, cut: 3800, cutTo: 900, send: 0.25 },
+      pad: { o: [['sawtooth', 1, 0.6, -7], ['sawtooth', 1, 0.6, 7]], a: 0.3, d: 0.3, s: 0.8, r: 0.5, vol: 0.03, cut: 1100, send: 0 },
+      dist: { o: [['sawtooth', 1, 1, 0]], a: 0.004, d: 0.3, s: 0.6, r: 0.06, vol: 0.16, bus: 'dist', send: 0 },
+      round: { o: [['triangle', 1, 1, 0], ['sine', 1, 0.5, 0]], a: 0.005, d: 0.22, s: 0.55, r: 0.06, vol: 0.27, send: 0 },
+      sawbass: { o: [['sawtooth', 1, 0.7, 0], ['square', 0.5, 0.35, 0]], a: 0.004, d: 0.14, s: 0.5, r: 0.04, vol: 0.19, cut: 1300, cutTo: 420, send: 0 }
+    };
+
+    const NOTE_AT = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+    const CHORD_TONES = { '': [0, 4, 7], m: [0, 3, 7], 5: [0, 7, 12] };
+    const noteOf = (s) => NOTE_AT[s[0]] + (s[1] === '#' ? 1 : (s[1] === 'b' ? -1 : 0));
+    const midiOf = (s) => noteOf(s) + (parseInt(s[s.length - 1], 10) + 1) * 12;
+
+    // 把文字樂譜轉成每一步（十六分音符）要演奏的音
+    function compileSong(song) {
+      const out = {};
+      for (const key of Object.keys(song.melody)) {
+        const chords = song.chords[key].split(' ').map(c => {
+          const m = /^([A-G][#b]?)(m|5)?$/.exec(c);
+          return { root: noteOf(m[1]), tones: CHORD_TONES[m[2] || ''] };
+        });
+        const lead = new Map();
+        let last = null;
+        song.melody[key].split('|').forEach((bar, b) => {
+          const toks = bar.trim().split(/\s+/), len = 16 / toks.length;
+          toks.forEach((t, i) => {
+            if (t === '-') { if (last) last.len += len; return; }
+            last = t === '.' ? null : { midi: midiOf(t) + (song.oct || 0) * 12, len };
+            if (last) lead.set(b * 16 + i * len, last);
+          });
+        });
+        out[key] = { chords, lead, steps: chords.length * 16 };
+      }
+      return { parts: out, form: song.form.split(' ').map(f => ({ key: f[0], full: f.endsWith('+') })) };
+    }
+
+    class MusicBox {
+      constructor(engine) {
+        this.engine = engine;
+        this.compiled = new Map();
+        this.deck = null;
+        this.key = null;
+        this.hurry = false;
+      }
+
+      songOf(id) {
+        const [base, zone] = id.split(':');
+        return zone ? { ...SONGS[base], ...BOSS_MUSIC[zone] } : SONGS[base];
+      }
+
+      // key 不同才換歌；同一首會繼續播
+      play(id) {
+        if (id === this.key || !this.engine.ctx) return; // 瀏覽器要等玩家點過畫面才准出聲
+        this.key = id;
+        this.start(id);
+      }
+
+      // at：接在前一首的最後一拍開始，不淡出
+      start(id, at = 0) {
+        const ctx = this.engine.ctx;
+        this.fadeOut(at ? 4 : (id ? 0.25 : 0.6), !!at);
+        if (!id || !ctx) return;
+        const song = this.songOf(id), base = id.split(':')[0];
+        if (!this.compiled.has(base)) this.compiled.set(base, compileSong(song));
+        const rig = this.buildRig(ctx, this.engine.musicBus, song);
+        this.deck = { id, song, score: this.compiled.get(base), rig, sec: 0, step: 0, next: at || ctx.currentTime + 0.06, fast: false };
+        this.tick();
+      }
+
+      fadeOut(sec, ring = false) {
+        const d = this.deck, ctx = this.engine.ctx;
+        this.deck = null;
+        if (!d || !ctx) return;
+        if (!ring) d.rig.out.gain.setTargetAtTime(0, ctx.currentTime, sec / 4);
+        setTimeout(() => d.rig.out.disconnect(), sec * 1000 + 250);
+      }
+
+      // 一首歌的輸出線路：主音量、回音、破音
+      buildRig(ctx, dest, song) {
+        const out = ctx.createGain(), delay = ctx.createDelay(1), back = ctx.createGain(), tone = ctx.createBiquadFilter(), wet = ctx.createGain();
+        out.gain.value = song.gain || 1;
+        out.connect(dest);
+        delay.delayTime.value = Math.min(0.95, 60 / song.bpm * 0.75);
+        back.gain.value = 0.3;
+        tone.type = 'lowpass';
+        tone.frequency.value = 2600;
+        wet.gain.value = 0.55;
+        delay.connect(tone); tone.connect(back); back.connect(delay); tone.connect(wet); wet.connect(out);
+        const rig = { ctx, out, delay, waves: this.waves(ctx), noise: this.engine.noiseBuffer(ctx) };
+        const dist = ctx.createWaveShaper(), cab = ctx.createBiquadFilter(), curve = new Float32Array(257);
+        for (let i = 0; i < 257; i++) curve[i] = Math.tanh((i / 128 - 1) * 5);
+        dist.curve = curve;
+        cab.type = 'lowpass';
+        cab.frequency.value = 2400;
+        const amp = ctx.createGain();
+        amp.gain.value = 0.17;
+        dist.connect(cab); cab.connect(amp); amp.connect(out);
+        rig.dist = dist;
+        return rig;
+      }
+
+      // 細脈衝波，比一般方波清亮
+      waves(ctx) {
+        const make = (duty) => {
+          const n = 24, re = new Float32Array(n), im = new Float32Array(n);
+          for (let k = 1; k < n; k++) re[k] = (2 / (k * Math.PI)) * Math.sin(Math.PI * k * duty);
+          return ctx.createPeriodicWave(re, im);
+        };
+        return { p25: make(0.25), p12: make(0.14) };
+      }
+
+      note(rig, name, t, dur, midi, vel = 1) {
+        const I = INSTRUMENTS[name], ctx = rig.ctx, f = 440 * Math.pow(2, (midi - 69) / 12);
+        const env = ctx.createGain(), peak = I.vol * vel, hold = I.s > 0;
+        const end = hold ? t + Math.max(dur, I.a + 0.02) + I.r * 1.7 : t + I.a + I.d * 1.6;
+        env.gain.setValueAtTime(0, t);
+        env.gain.linearRampToValueAtTime(peak, t + I.a);
+        env.gain.setTargetAtTime(peak * I.s, t + I.a, I.d / 3);
+        if (hold) env.gain.setTargetAtTime(0, t + Math.max(dur, I.a + 0.02), I.r / 3);
+        env.gain.setTargetAtTime(0, end - 0.02, 0.005);
+        let head = env;
+        if (I.cut) {
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.frequency.setValueAtTime(I.cut, t);
+          if (I.cutTo) lp.frequency.exponentialRampToValueAtTime(I.cutTo, t + Math.min(0.18, I.d + 0.03));
+          lp.connect(env);
+          head = lp;
+        }
+        let lfo = null;
+        if (I.vib && dur > 0.3) {
+          lfo = ctx.createOscillator();
+          const depth = ctx.createGain();
+          lfo.frequency.value = 5.6;
+          depth.gain.setValueAtTime(0, t);
+          depth.gain.linearRampToValueAtTime(0, t + 0.16);
+          depth.gain.linearRampToValueAtTime(I.vib * 13, t + 0.4);
+          lfo.connect(depth);
+          lfo.depth = depth;
+          lfo.start(t);
+          lfo.stop(end);
+        }
+        for (const [type, ratio, gain, cents] of I.o) {
+          const osc = ctx.createOscillator();
+          if (rig.waves[type]) osc.setPeriodicWave(rig.waves[type]); else osc.type = type;
+          osc.frequency.value = f * ratio;
+          osc.detune.value = cents;
+          if (lfo) lfo.depth.connect(osc.detune);
+          if (gain === 1) osc.connect(head);
+          else { const g = ctx.createGain(); g.gain.value = gain; osc.connect(g); g.connect(head); }
+          osc.start(t);
+          osc.stop(end);
+        }
+        env.connect(I.bus ? rig[I.bus] : rig.out);
+        if (I.send) { const s = ctx.createGain(); s.gain.value = I.send; env.connect(s); s.connect(rig.delay); }
+      }
+
+      drum(rig, kind, t, vel) {
+        const ctx = rig.ctx;
+        const hiss = (type, freq, dur, vol, q = 0.7) => {
+          const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+          src.buffer = rig.noise;
+          f.type = type; f.frequency.value = freq; f.Q.value = q;
+          g.gain.setValueAtTime(vol * vel, t);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+          src.connect(f); f.connect(g); g.connect(rig.out);
+          src.start(t, Math.random() * 0.8, dur + 0.02);
+        };
+        const thump = (type, f0, f1, dur, vol, glide = dur * 0.5) => {
+          const o = ctx.createOscillator(), g = ctx.createGain();
+          o.type = type;
+          o.frequency.setValueAtTime(f0, t);
+          o.frequency.exponentialRampToValueAtTime(f1, t + glide);
+          g.gain.setValueAtTime(vol * vel, t);
+          g.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+          o.connect(g); g.connect(rig.out);
+          o.start(t); o.stop(t + dur + 0.02);
+        };
+        if (kind === 'K') { thump('sine', 165, 47, 0.27, 0.62, 0.09); hiss('highpass', 2500, 0.012, 0.12); }
+        else if (kind === 'S') { hiss('highpass', 1500, 0.15, 0.26); thump('triangle', 230, 130, 0.1, 0.2); }
+        else if (kind === 'H') hiss('highpass', 8200, 0.045, 0.12);
+        else if (kind === 'C') { hiss('bandpass', 1700, 0.13, 0.28, 1.1); }
+        else if (kind === 'T') { thump('sine', 150, 74, 0.26, 0.4, 0.16); hiss('lowpass', 700, 0.05, 0.12); }
+        else if (kind === 'A') hiss('bandpass', 6200, 0.05, 0.1, 0.9);
+        else if (kind === 'J') { hiss('bandpass', 9800, 0.09, 0.17, 3); }
+        else if (kind === 'L') { hiss('bandpass', 2400, 0.035, 0.26, 3); thump('square', 860, 700, 0.03, 0.05); }
+        else if (kind === 'W') { thump('square', 565, 560, 0.09, 0.035); thump('square', 845, 840, 0.09, 0.03); }
+        else if (kind === 'Z') hiss('highpass', 4600, 0.95, 0.15);
+      }
+
+      // 演奏第 step 步；fast 為最後一圈或魔王生氣時的緊張版
+      playStep(rig, song, part, full, step, t, dt, fast) {
+        const s16 = step % 16, bar = Math.floor(step / 16), ch = part.chords[bar], lift = (song.trans || 0) + (fast ? 1 : 0);
+        const calm = song.form.length > 3 && part === part.calm, lastBar = bar === part.chords.length - 1;
+        const root = 36 + ((ch.root + lift) % 12 + 12) % 12, tone = (i) => ch.tones[i % 3] + 12 * Math.floor(i / 3);
+        const mid = root + 24 > 68 ? root + 12 : root + 24;
+
+        const n = part.lead.get(step);
+        if (n) {
+          const inst = calm ? (song.soft || song.lead) : (full ? song.lead2 : song.lead), m = n.midi + lift;
+          this.note(rig, inst, t, n.len * dt * 0.93, m, calm ? 0.85 : 1);
+          if (full) {
+            // 第二遍加一個低一點的和聲，取旋律下方最近的和弦音
+            let h = m - 3;
+            while (h > m - 13 && !ch.tones.some(x => (x + ch.root + lift - h) % 12 === 0)) h--;
+            this.note(rig, song.lead, t, n.len * dt * 0.9, h, 0.5);
+          }
+        }
+
+        const [bi, bp] = song.bass, b = bp[s16];
+        if (b !== '.' && (!calm || s16 % 8 === 0)) {
+          let len = 1;
+          while (s16 + len < 16 && bp[s16 + len] === '.') len++;
+          this.note(rig, bi, t, (calm ? 7 : Math.min(len, 3)) * dt * 0.9, root + (b === '5' ? 7 : (b === '8' ? 12 : 0)), 1);
+        }
+        if (full || calm) {
+          const [ai, ap] = song.arp, a = ap[s16 % ap.length];
+          if (a !== '.') this.note(rig, ai, t, dt * 0.9, mid + 12 + tone(+a), calm ? 0.8 : 0.72);
+        }
+        const [ci, cp] = song.comp;
+        if (!calm && cp[s16] === 'x') {
+          let len = 1;
+          while (s16 + len < 16 && cp[s16 + len] === '.') len++;
+          (ci === 'dist' ? [0, 1] : [0, 1, 2]).forEach(i => this.note(rig, ci, t, Math.min(len, 4) * dt * 0.8, (ci === 'dist' ? root + 12 + (i ? 7 : 0) : mid + tone(i)), 0.8));
+        }
+        if (song.pad && s16 === 0 && (full || calm || !song.comp)) [0, 1, 2].forEach(i => this.note(rig, song.pad, t, 15.5 * dt, mid + tone(i), calm ? 1.3 : 0.85));
+
+        const hit = (map, k) => {
+          const c = map[k] ? map[k][s16] : '.';
+          if (c !== '.') this.drum(rig, k, t, c === 'X' ? 1.15 : (c === 'x' ? 0.9 : 0.45));
+        };
+        if (step === 0 && !calm) this.drum(rig, 'Z', t, 0.9);
+        const fill = lastBar && s16 >= 8;
+        if (calm) {
+          if (s16 === 0) this.drum(rig, 'K', t, 0.8);
+          if (s16 % 4 === 2) this.drum(rig, song.drums.J ? 'J' : 'H', t, 0.5);
+        } else {
+          for (const k of Object.keys(song.drums)) if (!fill || k !== 'S') hit(song.drums, k);
+          if (full) for (const k of Object.keys(song.more)) hit(song.more, k);
+          if (fast && s16 % 2 === 1) this.drum(rig, 'H', t, 0.5);
+          if (fast && s16 % 4 === 2) this.drum(rig, 'C', t, 0.4);
+        }
+        if (fill && (s16 % 2 === 0 || s16 >= 12)) this.drum(rig, 'S', t, 0.35 + (s16 - 8) * 0.075);
+      }
+
+      // 往前排好 0.7 秒的音，畫面偶爾卡住時音樂也不會斷
+      tick(ahead = 0.7) {
+        const ctx = this.engine.ctx, d = this.deck;
+        if (!d || !ctx || ctx.state !== 'running') return;
+        if (d.next < ctx.currentTime) d.next = ctx.currentTime + 0.03;
+        while (this.deck === d && d.next < ctx.currentTime + ahead) this.advance(d);
+      }
+
+      advance(d) {
+        const sec = d.score.form[d.sec], part = d.score.parts[sec.key];
+        part.calm = sec.key === 'C' ? part : null;
+        if (d.step % 16 === 0) d.fast = this.hurry && !d.song.once; // 從下一小節開始變快
+        const dt = 60 / (d.song.bpm * (d.fast ? 1.1 : 1)) / 4;
+        const late = d.song.swing && d.step % 4 >= 2 ? d.song.swing * dt : 0;
+        this.playStep(d.rig, d.song, part, sec.full, d.step, d.next + late, dt, d.fast);
+        d.next += dt;
+        if (++d.step >= part.steps) {
+          d.step = 0;
+          if (++d.sec >= d.score.form.length) {
+            d.sec = 0;
+            if (d.song.once) { this.key = d.song.once; this.start(d.song.once, d.next); }
+          }
+        }
+      }
+    }
+
     class SoundEngine {
       constructor() {
         this.ctx = null;
-        this.enabled = true;
+        this.key = 'kart3d_audio_v1';
+        this.opt = SoundEngine.clean(null);
+        try { this.opt = SoundEngine.clean(JSON.parse(localStorage.getItem(this.key))); } catch (e) {}
+        this.music = new MusicBox(this);
+        this.frame = 0;
+      }
+
+      // 音量與震動設定跟著這台裝置，不分存檔
+      static clean(d) {
+        const src = d && typeof d === 'object' ? d : {}, vol = (v, dflt) => (Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : dflt);
+        const calm = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+        return { music: vol(src.music, 60), fx: vol(src.fx, 80), mute: src.mute === true, shake: typeof src.shake === 'boolean' ? src.shake : !calm };
+      }
+
+      get enabled() { return !this.opt.mute && this.opt.fx > 0; }
+
+      change(part) {
+        Object.assign(this.opt, part);
+        try { localStorage.setItem(this.key, JSON.stringify(this.opt)); } catch (e) {}
+        this.applyVolume();
+      }
+
+      applyVolume() {
+        if (!this.ctx) return;
+        const now = this.ctx.currentTime, on = this.opt.mute ? 0 : 1;
+        this.musicBus.gain.setTargetAtTime(on * Math.pow(this.opt.music / 100, 1.5) * 1.05, now, 0.04);
+        this.sfxBus.gain.setTargetAtTime(on * Math.pow(this.opt.fx / 100, 1.5) * 1.4, now, 0.04);
       }
 
       init() {
         if (!this.ctx) {
           const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
+          if (!AudioCtx) return;
+          this.ctx = new AudioCtx();
+          // 總輸出加壓縮器，音樂和音效疊在一起也不會爆音
+          const squeeze = this.ctx.createDynamicsCompressor();
+          squeeze.threshold.value = -16;
+          squeeze.ratio.value = 5;
+          squeeze.attack.value = 0.004;
+          squeeze.release.value = 0.2;
+          squeeze.connect(this.ctx.destination);
+          this.musicBus = this.ctx.createGain();
+          this.sfxBus = this.ctx.createGain();
+          this.musicBus.gain.value = this.sfxBus.gain.value = 0;
+          this.musicBus.connect(squeeze);
+          this.sfxBus.connect(squeeze);
+          this.applyVolume();
+          this.buildLoops();
+          setInterval(() => this.music.tick(), 60);
         }
-        if (this.ctx && this.ctx.state === 'suspended') {
-          this.ctx.resume();
-        }
+        if (this.ctx.state !== 'running' && !document.hidden) this.ctx.resume();
       }
 
-      playTone(freq, type, duration, vol = 0.14, freqEnd = null) {
-        if (!this.enabled || !this.ctx) return;
+      noiseBuffer(ctx) {
+        if (this.noise && this.noiseRate === ctx.sampleRate) return this.noise;
+        const buf = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate), d = buf.getChannelData(0);
+        for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        this.noise = buf;
+        this.noiseRate = ctx.sampleRate;
+        return buf;
+      }
+
+      // 持續播放的聲音：引擎、輪胎摩擦、風聲。平常音量是 0，由 drive() 控制
+      buildLoops() {
+        const ctx = this.ctx, gain = () => { const g = ctx.createGain(); g.gain.value = 0; g.connect(this.sfxBus); return g; };
+        const hiss = (type, freq, q) => {
+          const src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = gain();
+          src.buffer = this.noiseBuffer(ctx);
+          src.loop = true;
+          f.type = type; f.frequency.value = freq; f.Q.value = q;
+          src.connect(f); f.connect(g);
+          src.start();
+          return { f, g };
+        };
+        const a = ctx.createOscillator(), b = ctx.createOscillator(), lp = ctx.createBiquadFilter(), eg = gain();
+        a.type = 'sawtooth'; b.type = 'square';
+        lp.type = 'lowpass'; lp.frequency.value = 500;
+        a.connect(lp); b.connect(lp); lp.connect(eg);
+        a.start(); b.start();
+        this.loops = { a, b, lp, eg, skid: hiss('bandpass', 1300, 2.4), wind: hiss('bandpass', 700, 0.6) };
+      }
+
+      // 每一格依車況調整引擎、摩擦和風聲
+      drive(s) {
+        const L = this.loops;
+        if (!L || this.ctx.state !== 'running' || (this.frame++ % 2 && s)) return;
+        const now = this.ctx.currentTime, set = (p, v, k = 0.05) => p.setTargetAtTime(v, now, k);
+        if (!s) {
+          if (this.idle) return;
+          this.idle = true;
+          [L.eg, L.skid.g, L.wind.g].forEach(g => set(g.gain, 0, 0.08));
+          return;
+        }
+        this.idle = false;
+        // 模擬換檔：速度分四段，每段音高重新爬升
+        const v = Math.max(0, s.speed) / 115, gear = Math.min(3, Math.floor(v)), rev = 46 + gear * 9 + (v - gear) * 34 + (s.boost ? 26 : 0) + (s.air ? 22 : 0);
+        set(L.a.frequency, rev * 1.5, 0.04);
+        set(L.b.frequency, rev * 0.75, 0.04);
+        set(L.lp.frequency, 260 + rev * 3.4 + (s.gas ? 160 : 0) + (s.boost ? 500 : 0));
+        set(L.eg.gain, s.gas ? 0.05 : 0.032);
+        set(L.skid.g.gain, s.scrape ? 0.085 : (s.skid ? 0.05 + s.tier * 0.012 : 0), 0.03);
+        set(L.skid.f.frequency, s.scrape ? 2700 : 1050 + s.tier * 260);
+        set(L.wind.g.gain, Math.min(0.11, Math.max(0, (s.speed - 260) / 3200) + (s.boost ? 0.045 : 0) + s.slip * 0.06), 0.09);
+        set(L.wind.f.frequency, 500 + s.speed * 1.3 + s.slip * 700);
+      }
+
+      playTone(freq, type, duration, vol = 0.14, freqEnd = null, delay = 0) {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
         try {
           const osc = this.ctx.createOscillator();
           const gain = this.ctx.createGain();
           osc.type = type;
-          const now = this.ctx.currentTime;
+          const now = this.ctx.currentTime + delay;
           osc.frequency.setValueAtTime(freq, now);
           if (freqEnd !== null) {
             osc.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), now + duration);
@@ -984,10 +1549,24 @@
           gain.gain.setValueAtTime(vol, now);
           gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
           osc.connect(gain);
-          gain.connect(this.ctx.destination);
+          gain.connect(this.sfxBus);
           osc.start(now);
           osc.stop(now + duration);
         } catch (e) {}
+      }
+
+      // 噪音類音效：爆裂、呼嘯、碎裂
+      playNoise(duration, vol, type, f0, f1 = f0, q = 0.8, delay = 0) {
+        if (!this.enabled || !this.ctx || this.ctx.state !== 'running') return;
+        const ctx = this.ctx, now = ctx.currentTime + delay, src = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+        src.buffer = this.noiseBuffer(ctx);
+        f.type = type; f.Q.value = q;
+        f.frequency.setValueAtTime(f0, now);
+        f.frequency.exponentialRampToValueAtTime(f1, now + duration);
+        g.gain.setValueAtTime(vol, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        src.connect(f); f.connect(g); g.connect(this.sfxBus);
+        src.start(now, Math.random(), duration + 0.02);
       }
 
       playCountdown(isGo = false) {
@@ -1000,11 +1579,18 @@
         setTimeout(() => this.playTone(1046, 'triangle', 0.2, 0.16), 90);
       }
       playBoost(tier = 1) {
-        const base = 180 + tier * 70;
-        this.playTone(base, 'sawtooth', 0.32, 0.14, base * 2.4);
+        const base = 150 + tier * 60;
+        this.playTone(base, 'sawtooth', 0.34 + tier * 0.06, 0.13, base * 2.6);
+        this.playTone(base * 0.5, 'square', 0.3, 0.08, base * 1.1);
+        this.playNoise(0.42 + tier * 0.12, 0.13 + tier * 0.035, 'bandpass', 500, 3600 + tier * 700, 0.7);
+        this.playTone(95, 'sine', 0.22, 0.24, 40);
       }
       playShoot() { this.playTone(620, 'square', 0.14, 0.13, 160); }
-      playHit() { this.playTone(190, 'sawtooth', 0.35, 0.2, 45); }
+      playHit() {
+        this.playTone(190, 'sawtooth', 0.35, 0.18, 45);
+        this.playTone(110, 'sine', 0.3, 0.34, 34);
+        this.playNoise(0.3, 0.3, 'lowpass', 4200, 400);
+      }
       playShield() { this.playTone(320, 'sine', 0.28, 0.15, 860); }
       playLap() {
         this.playTone(587, 'triangle', 0.14, 0.17);
@@ -1019,7 +1605,8 @@
       }
 
       playThud() {
-        this.playTone(120, 'square', 0.28, 0.16, 32);
+        this.playTone(120, 'square', 0.28, 0.12, 32);
+        this.playNoise(0.16, 0.2, 'lowpass', 1500, 250);
       }
 
       playRoar() {
@@ -1034,6 +1621,51 @@
       playSecret() {
         [659, 784, 988, 1319].forEach((f, i) => setTimeout(() => this.playTone(f, 'triangle', 0.18, 0.15), i * 95));
       }
+      // 甩尾：起跳、三段集氣各高一階、連擊越多音越高
+      playDriftStart() {
+        this.playNoise(0.16, 0.13, 'bandpass', 2300, 1100, 1.6);
+        this.playTone(240, 'triangle', 0.1, 0.1, 420);
+      }
+      playDriftTier(tier) {
+        const f = [0, 587, 784, 1047][tier];
+        this.playTone(f, 'square', 0.09, 0.055, f * 1.02);
+        this.playTone(f * 1.5, 'triangle', 0.24, 0.13, f * 1.5, 0.06);
+        this.playNoise(0.14, 0.05 + tier * 0.02, 'highpass', 4500, 8000);
+      }
+      playCombo(n) {
+        const f = 523 * Math.pow(2, Math.min(9, n * 2) / 12);
+        [1, 1.25, 1.5].forEach((k, i) => this.playTone(f * k, 'triangle', 0.16, 0.13, null, i * 0.055));
+      }
+      playPerfect() {
+        [523, 659, 784, 1047].forEach((f, i) => this.playTone(f, 'square', 0.12, 0.06, null, i * 0.05));
+        this.playNoise(0.8, 0.28, 'bandpass', 300, 4200, 0.6);
+        this.playTone(70, 'sawtooth', 0.7, 0.2, 260);
+      }
+      playTrick() {
+        this.playNoise(0.3, 0.13, 'bandpass', 900, 3800, 1.5);
+        this.playTone(520, 'sine', 0.26, 0.12, 1240);
+      }
+      playLand() {
+        this.playTone(140, 'sine', 0.2, 0.3, 48);
+        this.playNoise(0.14, 0.17, 'lowpass', 1800, 300);
+      }
+      // power：0～1，撞得越用力越響
+      playBump(power) {
+        this.playTone(170 + power * 60, 'square', 0.12, 0.05 + power * 0.07, 60);
+        this.playTone(95, 'sine', 0.18, 0.12 + power * 0.26, 42);
+        this.playNoise(0.1 + power * 0.14, 0.08 + power * 0.2, 'bandpass', 2600, 700, 0.9);
+      }
+      playStrike() {
+        this.playNoise(0.22, 0.24, 'bandpass', 3200, 600, 0.7);
+        this.playTone(740, 'square', 0.08, 0.07, 1480);
+        this.playTone(1480, 'triangle', 0.22, 0.13, null, 0.07);
+      }
+      playRankUp() {
+        this.playTone(784, 'triangle', 0.1, 0.12);
+        this.playTone(1175, 'triangle', 0.18, 0.13, null, 0.08);
+      }
+      playRankDown() { this.playTone(440, 'triangle', 0.16, 0.08, 330); }
+
       playSkill() {
         this.playTone(392, 'sawtooth', 0.12, 0.15, 784);
         setTimeout(() => this.playTone(987, 'triangle', 0.26, 0.18, 1318), 90);
@@ -1041,6 +1673,11 @@
     }
 
     const sfx = new SoundEngine();
+
+    // 甩尾三段的顏色：灰煙、藍火、橘火、紫火
+    const DRIFT_HEX = [0xcbd5e1, 0x38bdf8, 0xfb923c, 0xe879f9];
+    const DRIFT_CSS = ['#e2e8f0', '#38bdf8', '#fb923c', '#e879f9'];
+    const DRIFT_RGB = [[0.06, 0.05, 0.07], [0.06, 0.05, 0.07], [0.55, 0.2, 0.04], [0.42, 0.1, 0.5]];
 
     // ============================================================================
     // 2. 八大主角定義與本機頭像繪製
@@ -3225,6 +3862,16 @@
         this.iceTimer = 0;
         this.waterTimer = 0;
         this.velAngle = this.angle;
+        this.kx = 0;               // 被撞開的速度，很快消退
+        this.kz = 0;
+        this.combo = 0;
+        this.comboTimer = 0;
+        this.boostKick = 0;
+        this.boostTier = 1;
+        this.tricked = false;
+        this.trickTimer = 0;
+        this.wobble = 0;
+        this.stretch = 0;
         this.frostTrailTimer = 0;
         this.frostDrop = 0;
         this.frostSafe = 0;
@@ -3656,6 +4303,16 @@
         this.iceTimer = 0;
         this.waterTimer = 0;
         this.velAngle = this.angle;
+        this.kx = 0;               // 被撞開的速度，很快消退
+        this.kz = 0;
+        this.combo = 0;
+        this.comboTimer = 0;
+        this.boostKick = 0;
+        this.boostTier = 1;
+        this.tricked = false;
+        this.trickTimer = 0;
+        this.wobble = 0;
+        this.stretch = 0;
         this.frostTrailTimer = 0;
         this.frostDrop = 0;
         this.frostSafe = 0;
@@ -3678,7 +4335,11 @@
       syncMesh(dt) {
         // 彈跳高度（彈簧靴 / 果凍床）
         const hop = this.airTimer > 0 ? Math.sin(Math.PI * (1 - this.airTimer / this.airTotal)) * this.airHeight : 0;
-        this.mesh.position.set(this.x, hop, this.z);
+        this.hopTimer = Math.max(0, (this.hopTimer || 0) - dt);
+        this.mesh.position.set(this.x, hop + Math.sin(this.hopTimer / 0.17 * Math.PI) * 7, this.z);
+        // 加速時車身拉長、落地或撞牆時壓扁，很快彈回來
+        this.stretch = (this.stretch || 0) * Math.exp(-dt * 6);
+        this.mesh.scale.set(1 + this.stretch * 0.17, 1 - this.stretch * 0.15, 1 - this.stretch * 0.07);
         this.iceMesh.visible = this.frozenTimer > 0;
         this.magnetRing.visible = this.magnetTimer > 0;
         this.breathMesh.visible = this.flameTimer > 0;
@@ -3703,9 +4364,20 @@
           this.ghostMats.forEach(m => { m.transparent = ghostNow; m.opacity = ghostNow ? 0.28 : 1; m.needsUpdate = true; });
         }
 
+        this.mesh.rotation.order = 'YXZ';
         this.mesh.rotation.y = -(this.angle + this.visualSlipAngle);
+        if (this.trickTimer > 0) {
+          this.trickTimer = Math.max(0, this.trickTimer - dt);
+          this.mesh.rotation.y += Math.PI * 2 * (this.trickTimer / this.trickTotal);
+        }
+        if (this.wobble > 0) {
+          this.wobble = Math.max(0, this.wobble - dt);
+          this.mesh.rotation.y += Math.sin(this.wobble * 26) * this.wobble * 0.7;
+        }
+        const nose = this.airTimer > 0 ? 0.1 : (this.boostTimer > 0 ? 0.055 : 0);
+        this.mesh.rotation.z += (nose - this.mesh.rotation.z) * Math.min(1, dt * 9);
 
-        const targetRoll = this.isDrifting ? this.driftDir * 0.14 : this.currentSteer * 0.06;
+        const targetRoll = this.isDrifting ? this.driftDir * 0.17 : this.currentSteer * 0.06;
         this.mesh.rotation.x += (targetRoll - this.mesh.rotation.x) * Math.min(1, dt * 10);
 
         if (this.invincibleTimer > 0) {
@@ -3723,9 +4395,9 @@
         this.flameL.visible = boosting;
         this.flameR.visible = boosting;
         if (boosting) {
-          const s = 0.85 + Math.random() * 0.55;
-          this.flameL.scale.set(s, 1, 1);
-          this.flameR.scale.set(s, 1, 1);
+          const big = 0.85 + (this.boostTier || 1) * 0.22, s = (0.85 + Math.random() * 0.55) * big;
+          this.flameL.scale.set(s, big, big);
+          this.flameR.scale.set(s, big, big);
           [this.flameL, this.flameR].forEach((f, k) => {
             if (this.windStepTimer > 0) f.material.color.setHex(0x34d399);
             else if (this.trail.rainbow) f.material.color.setHSL((performance.now() * 0.0012 + k * 0.5) % 1, 1, 0.6);
@@ -3741,7 +4413,7 @@
         if (this.cores >= 10) this.overchargeRing.rotation.z += dt * 3;
       }
 
-      hit(game, sourceName = '攻擊') {
+      hit(game, sourceName = '攻擊', by = null) {
         if (this.invincibleTimer > 0 || this.ghostTimer > 0 || this.airTimer > 0) return false;
         if (this.shieldTimer > 0) {
           this.shieldTimer = 0;
@@ -3773,9 +4445,14 @@
         game.spawnBurst(this.x, 14, this.z, 0xfb7185, 24);
         if (this.isPlayer) {
           sfx.playHit();
-          game.cameraShake = 10;
+          game.shake(13);
+          game.hitStop = Math.max(game.hitStop, 0.09);
+          game.flash = { rgb: '244, 63, 94', t: 1 };
+          game.buzz([70, 30, 50]);
+          this.combo = 0;
+          this.comboTimer = 0;
           game.showToast(`💥 遭受 ${sourceName} 擊中！啟動無敵保護`);
-        }
+        } else if (by && by.isPlayer) game.onPlayerStrike(this);
         return true;
       }
 
@@ -3810,6 +4487,11 @@
       }
 
       applyBoost(duration, power, playSound = true, tier = 1) {
+        // 新的加速才有衝擊效果，連續補加速時不會一直閃
+        if (this.boostTimer < 0.15 || tier > this.boostTier) {
+          this.boostKick = tier;
+          this.boostTier = tier;
+        }
         this.boostTimer = Math.max(this.boostTimer, duration);
         this.boostPower = Math.max(this.boostPower, power);
         if (this.isPlayer && playSound) sfx.playBoost(tier);
@@ -3943,6 +4625,7 @@
         this.baseWorld = null;     // 換場後保留原本的場景，重開時換回來
         this.fallers = [];         // 改道路段上掉落的障礙
         this.draw = null;          // 畫賽道畫面的狀態
+        this.taps = {};            // 剛按下的按鍵；點得很快、同一格就放開也不會漏掉
         this.mode = null;          // 冒險模式：{ zone, kind: 'race' | 'boss' }，自由賽為 null
         this.boss = null;
         this.pet = null;
@@ -4004,6 +4687,8 @@
           status: document.getElementById('hud-status'),
           lap: document.getElementById('hud-lap'),
           rank: document.getElementById('hud-rank'),
+          popText: document.getElementById('pop-text'),
+          countdownHint: document.getElementById('countdown-hint'),
           toastBanner: document.getElementById('toast-banner'),
           toastText: document.getElementById('toast-text'),
           countdownOverlay: document.getElementById('countdown-overlay'),
@@ -4061,6 +4746,7 @@
         this.bindFamily();
         this.bindDraw();
         this.bindAdventure();
+        this.initFeel();
         this.renderAdventureEntry();
         this.resize();
 
@@ -4229,7 +4915,7 @@
           if (finishOv) finishOv.classList.add('hidden');
           const helpOv = clone.querySelector('#help-overlay');
           if (helpOv) helpOv.classList.add('hidden');
-          ['#garage-overlay', '#save-overlay', '#rest-overlay', '#parent-overlay', '#draw-overlay', '#finale-banner', '#adventure-overlay', '#boss-bar', '#hud-pet'].forEach(sel => {
+          ['#garage-overlay', '#save-overlay', '#rest-overlay', '#parent-overlay', '#draw-overlay', '#finale-banner', '#adventure-overlay', '#boss-bar', '#hud-pet', '#sound-panel', '#pop-text'].forEach(sel => {
             const el = clone.querySelector(sel);
             if (el) el.classList.add('hidden');
           });
@@ -5480,6 +6166,7 @@
         if (this.state === 'FINISHED') return;
         this.state = 'FINISHED';
         const { zone } = this.mode, st = STAGES[zone], cfg = BOSSES[st.id], d = this.store.data, P = this.player;
+        this.cheer = win;
         const first = win && !d.bosses[st.id];
         P.finished = true;
         if (!P.finishTime) P.finishTime = this.raceTime;
@@ -5538,7 +6225,6 @@
         document.getElementById('boss-bar').classList.add('hidden');
         this.ui.toastBanner.style.opacity = '0';
         this.ui.finaleBanner.classList.add('hidden');
-        if (win) sfx.playSecret(); else sfx.playLap();
         this.ui.finishOverlay.classList.remove('hidden');
       }
 
@@ -5583,7 +6269,10 @@
       onBossHurt(source) {
         const B = this.boss;
         this.spawnBurst(B.x, 60, B.z, B.cfg.glow, 34);
-        this.cameraShake = Math.max(this.cameraShake, 9);
+        this.shake(11);
+        this.hitStop = Math.max(this.hitStop, 0.1);
+        this.buzz([50, 30, 60]);
+        this.pop(B.hp <= 0 ? '👑 打倒了！' : '💥 命中！', '#fca5a5', 3);
         sfx.playBossHurt();
         if (B.hp <= 0) {
           B.defeated = true;
@@ -5878,6 +6567,510 @@
         this.petHudKey = text;
         el.textContent = text;
         el.classList.toggle('hidden', !text);
+      }
+
+      // ------------------------------------------------------------------------
+      // 手感：火箭起跑、甩尾連擊、跟車氣流、空中特技、撞擊
+      // ------------------------------------------------------------------------
+      initFeel() {
+        this.hitStop = 0;         // 打中的瞬間短暫變慢，更有力道
+        this.fovKick = 0;
+        this.camRoll = 0;
+        this.camDip = 0;
+        this.flash = null;
+        this.slip = 0;            // 跟車氣流累積（0～1）
+        this.slipRest = 0;
+        this.shownRank = 0;
+        this.rankHold = 0;
+        this.popLevel = 0;
+        this.popUntil = 0;
+        this.strikes = 0;
+        this.strikeAt = -9;
+        this.buildSkids();
+        this.shockRings = [0, 1, 2].map(() => {
+          const m = new THREE.Mesh(new THREE.TorusGeometry(16, 1.6, 6, 30), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+          m.visible = false;
+          return { m, t: 1 };
+        });
+        const wake = () => sfx.init();
+        ['click', 'touchend', 'keydown'].forEach(ev => document.addEventListener(ev, wake, { passive: true, capture: true }));
+        document.addEventListener('visibilitychange', () => {
+          if (!sfx.ctx) return;
+          if (document.hidden) sfx.ctx.suspend(); else sfx.ctx.resume();
+        });
+        this.bindSoundPanel();
+      }
+
+      resetFeel() {
+        this.hitStop = this.fovKick = this.camDip = this.slip = this.slipRest = this.bumpRest = this.wallRest = 0;
+        this.flash = null;
+        this.shownRank = 0;
+        this.gasAt = null;
+        this.gasWas = true;
+        this.taps = {};
+        this.popUntil = 0;
+        this.ui.popText.classList.add('hidden');
+        this.skids.age.fill(0);
+        this.skids.dirty = true;
+      }
+
+      bindSoundPanel() {
+        const $ = (id) => document.getElementById(id), panel = $('sound-panel');
+        const show = () => {
+          const o = sfx.opt;
+          $('vol-music').value = o.music;
+          $('vol-fx').value = o.fx;
+          $('vol-music-num').textContent = o.music;
+          $('vol-fx-num').textContent = o.fx;
+          $('btn-mute').textContent = o.mute ? '🔊 打開聲音' : '🔇 全部靜音';
+          $('btn-shake').textContent = o.shake ? '📳 震動與晃動：開' : '📴 震動與晃動：關';
+          $('sound-icon').textContent = o.mute || (!o.music && !o.fx) ? '🔇' : '🔊';
+          const deck = sfx.music.deck;
+          $('now-playing').textContent = deck && !o.mute && o.music ? `🎵 正在播放：${deck.song.title}` : '🎵 目前沒有音樂';
+        };
+        this.showSound = show;
+        $('btn-sound').addEventListener('click', (e) => {
+          e.stopPropagation();
+          sfx.init();
+          panel.classList.toggle('hidden');
+          show();
+        });
+        panel.addEventListener('click', (e) => e.stopPropagation());
+        document.addEventListener('click', () => panel.classList.add('hidden'));
+        [['vol-music', 'music'], ['vol-fx', 'fx']].forEach(([id, key]) => {
+          $(id).addEventListener('input', () => { sfx.change({ [key]: parseInt($(id).value, 10), mute: false }); show(); });
+          $(id).addEventListener('change', () => {
+            $(id).blur(); // 放掉焦點，方向鍵才會回到開車
+            if (key === 'fx') sfx.playItemReady();
+          });
+        });
+        $('btn-mute').addEventListener('click', () => { sfx.change({ mute: !sfx.opt.mute }); show(); });
+        $('btn-shake').addEventListener('click', () => { sfx.change({ shake: !sfx.opt.shake }); this.buzz(40); show(); });
+        window.addEventListener('keydown', (e) => {
+          if (e.code !== 'KeyM' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || (e.target && e.target.tagName === 'INPUT')) return;
+          sfx.change({ mute: !sfx.opt.mute });
+          show();
+        });
+        show();
+      }
+
+      // 手機震動（有支援的裝置才會動）
+      buzz(ms) {
+        if (!sfx.opt.shake || !navigator.vibrate) return;
+        try { navigator.vibrate(ms); } catch (e) {}
+      }
+
+      shake(n) { this.cameraShake = Math.max(this.cameraShake, n); }
+
+      // 畫面中央的大字；level 高的可以蓋過低的
+      pop(text, color = '#fde047', level = 1) {
+        const now = performance.now(), el = this.ui.popText;
+        if (now < this.popUntil && level < this.popLevel) return;
+        this.popLevel = level;
+        this.popUntil = now + 650;
+        el.textContent = text;
+        el.style.color = color;
+        el.classList.remove('hidden', 'pop-go');
+        void el.offsetWidth;
+        el.classList.add('pop-go');
+        clearTimeout(this.popTimeout);
+        this.popTimeout = setTimeout(() => el.classList.add('hidden'), 1000);
+      }
+
+      // 倒數時看到 1 再踩油門，就能火箭起跑
+      watchStart() {
+        const gas = !!(this.keys['ArrowUp'] || this.keys['KeyW'] || this.touch.gas);
+        if ((gas && !this.gasWas) || this.taps.gas) this.gasAt = (this.countdownVal - 1) * 0.95 + this.countdownTimer;
+        this.gasWas = gas;
+        this.taps.gas = false;
+        this.ui.countdownHint.textContent = this.countdownVal === 1 ? '🔥 現在踩油門！' : '看到 1 的時候踩油門，就能火箭起跑';
+        this.ui.countdownHint.classList.toggle('now', this.countdownVal === 1);
+      }
+
+      launch() {
+        const P = this.player, at = this.gasAt;
+        this.ui.countdownHint.textContent = '';
+        this.karts.forEach(k => { if (k !== P && !k.isBoss && Math.random() < 0.3) k.applyBoost(0.7, 110, false, 1); });
+        if (at === null || at === undefined || at > 0.95) return;
+        const best = at < 0.4;
+        P.speed = Math.max(P.speed, best ? 260 : 200);
+        P.applyBoost(best ? 1.5 : 1.1, best ? 230 : 180, false, best ? 3 : 2);
+        sfx.playPerfect();
+        this.shake(7);
+        this.buzz(60);
+        this.pop(best ? '🚀 完美起跑！' : '🚀 火箭起跑！', '#fdba74', 3);
+      }
+
+      // 甩尾放開時結算；接著很快再甩就是連擊，加速越來越久
+      releaseDrift(kart) {
+        const tier = kart.driftTier, again = kart.isPlayer && kart.comboTimer > 0;
+        kart.combo = kart.isPlayer ? (again ? kart.combo + 1 : 1) : 1;
+        kart.comboTimer = 1.7;
+        const more = 1 + Math.min(0.4, (kart.combo - 1) * 0.1);
+        kart.applyBoost([0, 0.55, 0.95, 1.45][tier] * more, [0, 115, 175, 240][tier], true, tier);
+        this.spawnBurst(kart.x, 10, kart.z, DRIFT_HEX[tier], 12);
+        if (!kart.isPlayer) return;
+        const color = DRIFT_CSS[tier];
+        if (kart.combo > 1) {
+          sfx.playCombo(kart.combo);
+          this.pop(`甩尾連擊 ×${kart.combo}`, color, 2);
+        } else if (tier === 3) this.pop('⚡ 紫火全開！', color, 2);
+      }
+
+      // 緊跟在對手後面吸氣流，集滿後加速超車
+      updateSlip(P, dt) {
+        this.slipRest = Math.max(0, this.slipRest - dt);
+        const c = Math.cos(P.angle), s = Math.sin(P.angle);
+        const ready = this.state === 'RACING' && !P.finished && P.airTimer <= 0 && P.spinTimer <= 0 && P.speed > 230 && this.slipRest <= 0;
+        const lead = ready && this.karts.some(o => {
+          if (o === P || o.finished || o.defeated || o.speed < 150) return false;
+          const dx = o.x - P.x, dz = o.z - P.z, ahead = dx * c + dz * s;
+          return ahead > 40 && ahead < 250 && Math.abs(dz * c - dx * s) < o.radius + 16 && Math.cos(o.angle - P.angle) > 0.8;
+        });
+        this.slip = Math.max(0, Math.min(1, this.slip + (lead ? dt / 1.05 : -dt * 1.4)));
+        if (this.slip < 1) return;
+        this.slip = 0;
+        this.slipRest = 1.6;
+        P.applyBoost(1.05, 165, true, 1);
+        this.pop('🌪️ 氣流加速！', '#a5f3fc', 2);
+      }
+
+      // 空中按甩尾做特技，落地時加速
+      tryTrick(kart, wantDrift) {
+        const pressed = (wantDrift && !kart.driftWas) || this.taps.drift;
+        this.taps.drift = false;
+        kart.driftWas = wantDrift;
+        if (!pressed || kart.airTimer < 0.12 || kart.tricked) return;
+        kart.tricked = true;
+        kart.trickTimer = kart.trickTotal = Math.min(0.5, kart.airTimer);
+        sfx.playTrick();
+        this.pop('✨ 空中特技！', '#f0abfc', 2);
+      }
+
+      onLand(kart) {
+        kart.stretch = -1;
+        this.spawnBurst(kart.x, 4, kart.z, 0xe7e5e4, kart.isPlayer ? 8 : 3);
+        if (!kart.isPlayer) return;
+        sfx.playLand();
+        this.camDip = 9;
+        this.shake(4);
+        this.buzz(25);
+        if (kart.tricked) {
+          kart.applyBoost(0.95, 175, true, 2);
+          this.pop('✨ 特技加速！', '#f0abfc', 2);
+        }
+        kart.tricked = false;
+      }
+
+      // 車碰車：依撞擊速度彈開；加速中的車能把對手撞飛
+      bumpKarts(a, b, nx, nz) {
+        const along = (k) => (Math.cos(k.velAngle) * nx + Math.sin(k.velAngle) * nz) * k.speed + ((k.kx || 0) * nx + (k.kz || 0) * nz);
+        const va = along(a), vb = along(b), closing = va - vb;
+        if (closing < 20) return;
+        const rammer = Math.abs(va) >= Math.abs(vb) ? a : b, victim = rammer === a ? b : a;
+        const smash = rammer.boostTimer > 0 && closing > 60 && !victim.isBoss && victim.invincibleTimer <= 0;
+        const push = Math.min(260, closing * 0.75 + 30);
+        const kick = (k, dir, power) => {
+          if (k.isBoss) return;
+          k.kx = (k.kx || 0) + nx * dir * power;
+          k.kz = (k.kz || 0) + nz * dir * power;
+        };
+        kick(a, -1, a === victim ? push * (smash ? 1.7 : 1) : push * 0.45);
+        kick(b, 1, b === victim ? push * (smash ? 1.7 : 1) : push * 0.45);
+        if (smash) {
+          victim.wobble = 0.7;
+          victim.speed *= 0.72;
+        }
+        const P = a.isPlayer ? a : (b.isPlayer ? b : null);
+        if (!P || P.finished || this.bumpRest > 0) return;
+        this.bumpRest = 0.22;
+        const power = Math.min(1, closing / 260), x = (a.x + b.x) / 2, z = (a.z + b.z) / 2;
+        sfx.playBump(power);
+        this.shake(3 + power * 7);
+        this.buzz(20 + power * 40);
+        this.sparks(x, 12, z, 0xfff3b0, 5 + Math.round(power * 9), 150);
+        if (smash && rammer === P) {
+          this.hitStop = Math.max(this.hitStop, 0.05);
+          this.pop('💥 撞飛！', '#fca5a5', 2);
+        }
+      }
+
+      // 撞牆：正面撞會停下來，擦過去則順著牆滑，不會黏住
+      scrapeWall(kart, nx, nz, side, tx, tz) {
+        kart.wallTimer = 0.3;
+        if (!kart.isPlayer || kart.speed < 40) { kart.speed *= 0.82; return; }
+        const c = Math.cos(kart.velAngle), s = Math.sin(kart.velAngle), into = Math.max(0, (c * nx + s * nz) * side);
+        const impact = into * kart.speed;
+        kart.speed *= 1 - 0.18 * Math.pow(into, 1.5);
+        const run = Math.cos(kart.angle) * tx + Math.sin(kart.angle) * tz >= -0.25 ? 1 : -1;
+        let diff = Math.atan2(tz * run, tx * run) - kart.angle;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        if ((Math.cos(kart.angle) * nx + Math.sin(kart.angle) * nz) * side > 0) kart.angle += diff * 0.16;
+        if (kart.finished) return;
+        const wx = kart.x + nx * side * 14, wz = kart.z + nz * side * 14;
+        if (impact > 130 && this.wallRest <= 0) {
+          const power = Math.min(1, impact / 380);
+          sfx.playBump(power);
+          this.shake(4 + power * 9);
+          this.buzz(20 + power * 50);
+          this.sparks(wx, 12, wz, 0xffd27a, 6 + Math.round(power * 10), 170);
+          kart.stretch = -0.6 * power;
+          kart.kx = (kart.kx || 0) - nx * side * impact * 0.35;
+          kart.kz = (kart.kz || 0) - nz * side * impact * 0.35;
+        } else if (Math.random() < 0.5 && kart.speed > 120) this.sparks(wx, 8, wz, 0xffc04a, 1, 110);
+        this.wallRest = 0.35;
+      }
+
+      // 玩家的攻擊命中對手
+      onPlayerStrike(victim) {
+        const again = this.raceTime - this.strikeAt < 0.4 && this.raceTime >= this.strikeAt;
+        this.strikes = again ? this.strikes + 1 : 1;
+        this.strikeAt = this.raceTime;
+        this.hitStop = Math.max(this.hitStop, 0.055);
+        this.shake(4);
+        this.buzz(35);
+        if (!again) sfx.playStrike();
+        this.pop(this.strikes > 1 ? `💥 命中 ${this.strikes} 台！` : `💥 命中${victim.name}！`, '#fca5a5', 3);
+      }
+
+      // ------------------------------------------------------------------------
+      // 視覺：發光火花、胎痕、衝擊環、速度線
+      // ------------------------------------------------------------------------
+      glowMat(hex) {
+        const mats = this.glowMats || (this.glowMats = new Map());
+        if (!this.glowTex) {
+          const c = document.createElement('canvas');
+          c.width = c.height = 64;
+          const g = c.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+          r.addColorStop(0, 'rgba(255,255,255,1)');
+          r.addColorStop(0.3, 'rgba(255,255,255,0.85)');
+          r.addColorStop(1, 'rgba(255,255,255,0)');
+          g.fillStyle = r;
+          g.fillRect(0, 0, 64, 64);
+          this.glowTex = new THREE.CanvasTexture(c);
+        }
+        if (!mats.has(hex)) mats.set(hex, new THREE.SpriteMaterial({ map: this.glowTex, color: hex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+        return mats.get(hex);
+      }
+
+      sparks(x, y, z, hex, count, power, dirX = 0, dirZ = 0) {
+        for (let i = 0; i < count && this.particles.length < 170; i++) {
+          const m = new THREE.Sprite(this.glowMat(hex)), a = Math.random() * Math.PI * 2, v = power * (0.4 + Math.random() * 0.8), size = 6 + Math.random() * 5, life = 0.22 + Math.random() * 0.2;
+          m.position.set(x, y, z);
+          m.scale.set(size, size, 1);
+          this.scene.add(m);
+          this.particles.push({ mesh: m, size, grav: 300, vx: dirX + Math.cos(a) * v, vy: 30 + Math.random() * 90, vz: dirZ + Math.sin(a) * v, life, maxLife: life });
+        }
+      }
+
+      // 後輪的甩尾火花，顏色跟著集氣段數
+      driftSparks(kart, dt) {
+        if (Math.random() > (kart.driftTier ? 60 : 22) * dt * (kart.isPlayer ? 1 : 0.35)) return;
+        const a = kart.angle + kart.visualSlipAngle, c = Math.cos(a), s = Math.sin(a), side = Math.random() < 0.5 ? -12 : 12;
+        const x = kart.x - c * 15 - s * side, z = kart.z - s * 15 + c * side;
+        this.sparks(x, 5, z, DRIFT_HEX[kart.driftTier], kart.driftTier > 1 ? 2 : 1, 50, -c * 110 + s * kart.driftDir * 70, -s * 110 - c * kart.driftDir * 70);
+      }
+
+      buildSkids() {
+        const N = 320, geo = new THREE.BufferGeometry(), idx = [];
+        for (let i = 0; i < N; i++) idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3);
+        geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 12), 3));
+        geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(N * 16), 4));
+        geo.setIndex(idx);
+        const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+        mesh.frustumCulled = false;
+        mesh.renderOrder = 1;
+        this.skids = { N, geo, mesh, age: new Float32Array(N), next: 0, dirty: false };
+      }
+
+      addSkid(from, to, rgb) {
+        const S = this.skids, i = S.next, dx = to.x - from.x, dz = to.z - from.z, d = Math.hypot(dx, dz) || 1, wx = -dz / d * 2.6, wz = dx / d * 2.6;
+        const pos = S.geo.attributes.position.array, col = S.geo.attributes.color.array;
+        [[from.x + wx, from.z + wz], [from.x - wx, from.z - wz], [to.x + wx, to.z + wz], [to.x - wx, to.z - wz]].forEach(([x, z], k) => {
+          pos[i * 12 + k * 3] = x; pos[i * 12 + k * 3 + 1] = 1.5; pos[i * 12 + k * 3 + 2] = z;
+          col[i * 16 + k * 4] = rgb[0]; col[i * 16 + k * 4 + 1] = rgb[1]; col[i * 16 + k * 4 + 2] = rgb[2];
+        });
+        S.age[i] = 1;
+        S.next = (i + 1) % S.N;
+        S.dirty = true;
+        S.geo.attributes.position.needsUpdate = true;
+      }
+
+      updateSkids(dt) {
+        const S = this.skids;
+        if (S.mesh.parent !== this.scene) this.scene.add(S.mesh);
+        for (const k of this.karts) {
+          if (k.isBoss) continue;
+          const on = (k.isDrifting || k.spinTimer > 0) && k.airTimer <= 0 && k.speed > 70, wheels = k.skidAt || (k.skidAt = [null, null]);
+          const a = k.angle + k.visualSlipAngle, c = Math.cos(a), s = Math.sin(a);
+          [-12, 12].forEach((side, w) => {
+            if (!on) { wheels[w] = null; return; }
+            const at = { x: k.x - c * 12 - s * side, z: k.z - s * 12 + c * side }, was = wheels[w];
+            if (!was) { wheels[w] = at; return; }
+            const gap = Math.hypot(at.x - was.x, at.z - was.z);
+            if (gap < 9) return;
+            if (gap < 60) this.addSkid(was, at, k.driftTier > 1 ? DRIFT_RGB[k.driftTier] : [0.06, 0.05, 0.07]);
+            wheels[w] = at;
+          });
+        }
+        const col = S.geo.attributes.color.array;
+        for (let i = 0; i < S.N; i++) {
+          if (S.age[i] <= 0 && !S.dirty) continue;
+          S.age[i] = Math.max(0, S.age[i] - dt / 3.2);
+          const o = Math.min(0.5, S.age[i] * 0.8);
+          for (let k = 0; k < 4; k++) col[i * 16 + k * 4 + 3] = o;
+        }
+        S.dirty = false;
+        S.geo.attributes.color.needsUpdate = true;
+      }
+
+      ringAt(x, z, angle, hex) {
+        const r = this.shockRings.reduce((a, b) => (b.t > a.t ? b : a));
+        r.t = 0;
+        r.m.position.set(x, 12, z);
+        r.m.rotation.set(0, Math.PI / 2 - angle, 0);
+        r.m.material.color.setHex(hex);
+        r.m.visible = true;
+        this.scene.add(r.m);
+      }
+
+      // 貼著外牆跑時把鏡頭留在牆內，牆才不會擋住車
+      keepCameraInside(p) {
+        if (p.sc) return;
+        const info = this.track.getNearestInfo(this.camPos.x, this.camPos.z, p.trackIdx), lim = this.track.wallHalfWidth - 16, over = Math.abs(info.signedDist) - lim;
+        if (over <= 0 || over > 170) return;
+        const back = Math.sign(info.signedDist) * over;
+        this.camPos.x -= info.normal.x * back;
+        this.camPos.z -= info.normal.z * back;
+      }
+
+      // 每一格畫面跑一次：鏡頭衝擊、胎痕、音樂與引擎聲
+      feelFrame(dt) {
+        const P = this.player, sim = this.state === 'RACING' || this.state === 'FINISHED';
+        this.directMusic();
+        if (!P || this.blocked) { sfx.drive(null); return; }
+        for (const r of this.shockRings) {
+          if (r.t >= 1) continue;
+          r.t = Math.min(1, r.t + dt * 2.6);
+          r.m.scale.setScalar(0.8 + r.t * 2.4);
+          r.m.material.opacity = 0.6 * (1 - r.t);
+          if (r.t >= 1) this.scene.remove(r.m);
+        }
+        this.updateSkids(sim ? dt * this.gameSpeed : dt);
+        this.fovKick *= Math.exp(-dt * 3.4);
+        this.camDip *= Math.exp(-dt * 7);
+        if (this.flash) { this.flash.t -= dt * 2.2; if (this.flash.t <= 0) this.flash = null; }
+        const racing = this.state === 'RACING' && !P.finished;
+        for (const k of this.karts) {
+          if (!k.boostKick) continue;
+          const tier = k.boostKick;
+          k.boostKick = 0;
+          k.stretch = 1;
+          if (!k.isPlayer || !racing) continue;
+          const hex = DRIFT_HEX[tier];
+          this.fovKick = Math.max(this.fovKick, 5 + tier * 4);
+          this.ringAt(k.x - Math.cos(k.angle) * 24, k.z - Math.sin(k.angle) * 24, k.angle, hex);
+          this.sparks(k.x - Math.cos(k.angle) * 22, 9, k.z - Math.sin(k.angle) * 22, hex, 4 + tier * 3, 90, -Math.cos(k.angle) * 160, -Math.sin(k.angle) * 160);
+          this.shake(1.5 + tier);
+          this.buzz(15 + tier * 12);
+        }
+        if (!racing) { sfx.drive(null); return; }
+        sfx.drive({
+          speed: P.speed, boost: P.boostTimer > 0, air: P.airTimer > 0, tier: P.driftTier, slip: this.slip,
+          gas: this.autoGas || this.keys['ArrowUp'] || this.keys['KeyW'] || this.touch.gas,
+          skid: (P.isDrifting || P.spinTimer > 0) && P.airTimer <= 0, scrape: P.wallTimer > 0.12 && P.speed > 90
+        });
+        this.watchRank(P, dt);
+      }
+
+      watchRank(P, dt) {
+        if (this.raceTime < 3 || !this.shownRank) { this.shownRank = P.rank; return; }
+        if (P.rank === this.shownRank) { this.rankHold = 0; return; }
+        this.rankHold += dt;
+        if (this.rankHold < 0.35) return;
+        const up = P.rank < this.shownRank;
+        this.shownRank = P.rank;
+        this.rankHold = 0;
+        this.ui.rank.classList.remove('rank-up', 'rank-down');
+        void this.ui.rank.offsetWidth;
+        this.ui.rank.classList.add(up ? 'rank-up' : 'rank-down');
+        if (!up) { sfx.playRankDown(); return; }
+        sfx.playRankUp();
+        this.pop(this.boss ? '超越魔王！' : (P.rank === 1 ? '👑 第 1 名！' : `▲ 第 ${P.rank} 名`), '#86efac', 1);
+      }
+
+      // 依目前畫面決定播哪首歌
+      directMusic() {
+        const M = sfx.music, was = this.musicState;
+        const now = this.blocked ? 'BLOCKED' : (document.hidden ? was : this.state);
+        this.musicState = now;
+        const P = this.player;
+        M.hurry = now === 'RACING' && !!P && (P.lap >= this.totalLaps || !!(this.boss && this.boss.angry));
+        if (now === 'BLOCKED' || now === 'COUNTDOWN') M.play(null);
+        else if (now === 'MENU') M.play('menu');
+        else if (now === 'RACING') {
+          const st = this.track.stageCfg, theme = st.theme || st.id;
+          M.play(this.boss ? (this.boss.defeated ? null : `boss:${theme}`) : theme);
+        } else if (now === 'FINISHED') {
+          if (was === 'BLOCKED') M.play('menu');
+          else if (was !== now) M.play(this.cheer ? 'win' : 'end');
+          else if (!M.key) M.play('menu');
+        }
+      }
+
+      // 2D 疊加：速度線、甩尾集氣條、氣流、受擊閃光
+      drawFeel(ctx) {
+        const P = this.player;
+        if (!P || this.state !== 'RACING') return;
+        const W = this.width, H = this.height, t = performance.now() / 1000, boost = P.boostTimer > 0;
+        const power = Math.min(1, Math.max(0, (P.speed - 330) / 420) + (boost ? 0.45 + (P.boostTier || 1) * 0.1 : 0) + this.slip * 0.3);
+        if (power > 0.03) {
+          const rgb = P.windStepTimer > 0 ? '110, 231, 183' : (boost ? ['255, 255, 255', '165, 220, 255', '255, 205, 130', '240, 180, 255'][P.boostTier || 1] : '255, 255, 255');
+          const cx = W / 2, cy = H * 0.46, r0 = Math.min(W, H) * 0.4, r1 = Math.hypot(W, H) * 0.56;
+          ctx.save();
+          ctx.lineCap = 'round';
+          for (let i = 0; i < 30; i++) {
+            const run = t * (1.7 + (i % 5) * 0.22) + i * 0.379, k = run % 1, ang = (Math.floor(run) * 2.399 + i * 1.713) % (Math.PI * 2);
+            const near = r0 + (r1 - r0) * k, far = near + (r1 - r0) * (0.16 + 0.3 * power);
+            ctx.strokeStyle = `rgba(${rgb}, ${(Math.sin(k * Math.PI) * 0.6 * power).toFixed(3)})`;
+            ctx.lineWidth = 1.2 + k * 2.6;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(ang) * near, cy + Math.sin(ang) * near);
+            ctx.lineTo(cx + Math.cos(ang) * far, cy + Math.sin(ang) * far);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        if ((P.isDrifting && P.driftCharge > 0.05) || this.slip > 0.12) {
+          const v = this.projAt || (this.projAt = new THREE.Vector3());
+          v.set(P.x, 14, P.z).project(this.camera);
+          const x = (v.x * 0.5 + 0.5) * W, y = (-v.y * 0.5 + 0.5) * H, R = Math.max(34, Math.min(W, H) * 0.115);
+          const gauge = (from, to, fill, color, marks) => {
+            const at = (k) => from + (to - from) * k;
+            ctx.save();
+            ctx.lineCap = 'round';
+            const arc = (a, b, style, w) => { ctx.strokeStyle = style; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(x, y, R, a, b, b < a); ctx.stroke(); };
+            arc(from, to, 'rgba(12, 10, 9, 0.6)', 11);
+            if (fill > 0) arc(from, at(Math.min(1, fill)), color, 6.5);
+            marks.forEach(k => arc(at(k) - 0.012, at(k) + 0.012, 'rgba(255, 255, 255, 0.9)', 10));
+            ctx.restore();
+          };
+          // 集氣條在甩尾的外側，由下往上集滿
+          if (P.isDrifting) {
+            const right = P.driftDir < 0;
+            gauge(right ? 0.85 : Math.PI - 0.85, right ? -0.85 : Math.PI + 0.85, P.driftCharge / 2.2, DRIFT_CSS[P.driftTier], [0.218, 0.568]);
+          } else gauge(Math.PI + 0.75, Math.PI * 2 - 0.75, this.slip, '#a5f3fc', []);
+        }
+
+        if (this.flash) {
+          const g = ctx.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.3, W / 2, H / 2, Math.hypot(W, H) * 0.55);
+          g.addColorStop(0, `rgba(${this.flash.rgb}, 0)`);
+          g.addColorStop(1, `rgba(${this.flash.rgb}, ${(this.flash.t * 0.55).toFixed(3)})`);
+          ctx.fillStyle = g;
+          ctx.fillRect(0, 0, W, H);
+        }
       }
 
       openSaves() {
@@ -8113,6 +9306,7 @@
         this.totalLaps = this.boss ? Math.max(2, Math.round(33000 / this.track.totalLength)) : 3; // 魔王戰每條賽道跑的距離差不多
         this.introBoss();
         this.setFinishButtons('🏁 再戰一場', null);
+        this.resetFeel();
 
         this.state = 'COUNTDOWN';
         this.countdownVal = 3;
@@ -8186,6 +9380,8 @@
           }
           if (!this.keys[code]) {
             this.keys[code] = true;
+            if (code === 'ArrowUp' || code === 'KeyW') this.taps.gas = true;
+            if (code === 'ShiftLeft' || code === 'ShiftRight' || code === 'KeyK') this.taps.drift = true;
             if ((code === 'Space' || code === 'KeyJ') && this.state === 'RACING') {
               this.triggerPlayerItemAction();
             }
@@ -8371,12 +9567,6 @@
           if (this.state === 'RACING') this.useCharacterSkill(this.player);
         });
 
-        document.getElementById('btn-sound').addEventListener('click', () => {
-          sfx.init();
-          sfx.enabled = !sfx.enabled;
-          document.getElementById('sound-icon').textContent = sfx.enabled ? '🔊' : '🔇';
-        });
-
         document.getElementById('btn-help').addEventListener('click', () => {
           this.ui.helpOverlay.classList.remove('hidden');
         });
@@ -8473,6 +9663,7 @@
             if (activeTouchId === null && e.changedTouches.length > 0) {
               activeTouchId = e.changedTouches[0].identifier;
               this.touch[key] = true;
+              this.taps[key] = true;
               el.classList.add('pressed');
             }
           }, { passive: false });
@@ -8488,7 +9679,7 @@
           };
           el.addEventListener('touchend', endTouch, { passive: false });
           el.addEventListener('touchcancel', endTouch, { passive: false });
-          el.addEventListener('mousedown', (e) => { e.preventDefault(); sfx.init(); this.touch[key] = true; el.classList.add('pressed'); });
+          el.addEventListener('mousedown', (e) => { e.preventDefault(); sfx.init(); this.touch[key] = this.taps[key] = true; el.classList.add('pressed'); });
           el.addEventListener('mouseup', (e) => { e.preventDefault(); this.touch[key] = false; el.classList.remove('pressed'); });
           el.addEventListener('mouseleave', () => { this.touch[key] = false; el.classList.remove('pressed'); });
         };
@@ -8573,7 +9764,7 @@
 
             this.karts.forEach(other => {
               if (other !== kart && Math.hypot(other.x - kart.x, other.z - kart.z) < 165) {
-                other.hit(this, '碩碩的巨錘震地波');
+                other.hit(this, '碩碩的巨錘震地波', kart);
               }
             });
             this.projectiles = this.projectiles.filter(pr => {
@@ -8674,12 +9865,12 @@
             const dx = other.x - kart.x, dz = other.z - kart.z, d = Math.hypot(dx, dz);
             if (d > 245 || d < 1) continue;
             const facing = (dx * Math.cos(kart.angle) + dz * Math.sin(kart.angle)) / d;
-            if (facing > 0.92) other.hit(this, `${kart.name}的龍焰吐息`);
+            if (facing > 0.92) other.hit(this, `${kart.name}的龍焰吐息`, kart);
           }
         }
         if (kart.gearTimer > 0) {
           for (const other of this.karts) {
-            if (other !== kart && Math.hypot(other.x - kart.x, other.z - kart.z) < other.radius + 46) other.hit(this, `${kart.name}的守護齒輪`);
+            if (other !== kart && Math.hypot(other.x - kart.x, other.z - kart.z) < other.radius + 46) other.hit(this, `${kart.name}的守護齒輪`, kart);
           }
           this.projectiles = this.projectiles.filter(pr => {
             if (pr.owner === kart || Math.hypot(pr.x - kart.x, pr.z - kart.z) > 78) return true;
@@ -8946,7 +10137,7 @@
             if (kart.isPlayer) sfx.playShield();
             this.karts.forEach(other => {
               if (other !== kart && Math.hypot(other.x - kart.x, other.z - kart.z) < 110) {
-                other.hit(this, '脈衝護盾震波');
+                other.hit(this, '脈衝護盾震波', kart);
               }
             });
             this.projectiles = this.projectiles.filter(pr => {
@@ -9226,6 +10417,7 @@
         }
 
         if (this.state === 'COUNTDOWN') {
+          this.watchStart();
           this.countdownTimer -= dt;
           if (this.countdownTimer <= 0) {
             this.countdownVal--;
@@ -9237,6 +10429,7 @@
               this.state = 'RACING';
               this.showCountdownText('GO!');
               sfx.playCountdown(true);
+              this.launch();
               setTimeout(() => this.ui.countdownOverlay.classList.add('hidden'), 650);
             }
           }
@@ -9248,11 +10441,16 @@
 
         if (this.state === 'RACING') this.raceTime += dt; // 計時採真實時間
 
-        const simDt = dt * (this.gameSpeed || 1);
+        const slowed = this.hitStop > 0 ? 0.12 : 1;
+        this.hitStop = Math.max(0, this.hitStop - dt);
+        const simDt = dt * (this.gameSpeed || 1) * slowed;
         const steps = simDt > 0.034 ? 2 : 1;
         const stepDt = simDt / steps;
         for (let s = 0; s < steps; s++) {
           for (const kart of this.karts) this.updateKart(kart, stepDt);
+          this.bumpRest = Math.max(0, (this.bumpRest || 0) - stepDt);
+          this.wallRest = Math.max(0, (this.wallRest || 0) - stepDt);
+          this.updateSlip(this.player, stepDt);
           this.resolveKartCollisions();
           this.updateProjectiles(stepDt);
           this.updateHazards(stepDt);
@@ -9282,10 +10480,13 @@
           kart.windStepTimer -= dt;
           if (Math.random() < 0.45) this.spawnBurst(kart.x, 10, kart.z, 0x34d399, 1);
         }
+        const flying = kart.airTimer > 0;
         for (const key of ['magnetTimer', 'ghostTimer', 'frozenTimer', 'airTimer', 'iceTimer', 'waterTimer',
           'frostTrailTimer', 'frostSafe', 'danceTimer', 'flameTimer', 'gearTimer']) {
           if (kart[key] > 0) kart[key] = Math.max(0, kart[key] - dt);
         }
+        if (flying && kart.airTimer <= 0) this.onLand(kart);
+        if (kart.comboTimer > 0 && !kart.isDrifting) kart.comboTimer -= dt;
         this.updateActiveSkills(kart, dt);
         this.emitTrail(kart, dt);
         if (kart.skillCooldownTimer > 0) kart.skillCooldownTimer = Math.max(0, kart.skillCooldownTimer - dt);
@@ -9372,6 +10573,8 @@
         if (kart.speed > maxSpeed) kart.speed += (maxSpeed - kart.speed) * Math.min(1, dt * 6);
         kart.speed = Math.max(-140, kart.speed);
 
+        if (kart.isPlayer && this.state === 'RACING' && !kart.finished) this.tryTrick(kart, wantDrift);
+
         // 三段式甩尾集氣（威威與維維集氣更快）
         const speedRatio = Math.min(1, Math.abs(kart.speed) / 260);
         kart.wallTimer = Math.max(0, (kart.wallTimer || 0) - dt);
@@ -9382,33 +10585,31 @@
               kart.driftDir = steer;
               kart.driftCharge = 0;
               kart.driftTier = 0;
+              kart.hopTimer = 0.17;
+              if (kart.isPlayer) sfx.playDriftStart();
             }
           } else {
             const driftTurn = (kart.driftDir * 1.15 + steer * 0.65) * 2.15;
             kart.angle += driftTurn * dt;
             kart.driftCharge += dt * kart.charCfg.driftChargeMult * kart.tune.drift * (steer === kart.driftDir ? 1.25 : 0.8);
 
+            const tierWas = kart.driftTier;
             if (kart.driftCharge >= 2.2) kart.driftTier = 3;
             else if (kart.driftCharge >= 1.25) kart.driftTier = 2;
             else if (kart.driftCharge >= 0.48) kart.driftTier = 1;
 
-            kart.visualSlipAngle += (kart.driftDir * 0.34 - kart.visualSlipAngle) * Math.min(1, dt * 10);
-
-            if (Math.random() < 0.45) {
-              const sparkHex = [0x94a3b8, 0x38bdf8, 0xfb923c, 0xe879f9][kart.driftTier];
-              const bx = kart.x - Math.cos(kart.angle) * 20;
-              const bz = kart.z - Math.sin(kart.angle) * 20;
-              this.spawnBurst(bx, 6, bz, sparkHex, 1);
+            if (kart.driftTier > tierWas && kart.isPlayer && !kart.finished) {
+              sfx.playDriftTier(kart.driftTier);
+              this.buzz(18);
+              this.sparks(kart.x - Math.cos(kart.angle) * 16, 7, kart.z - Math.sin(kart.angle) * 16, DRIFT_HEX[kart.driftTier], 9, 130);
             }
+
+            kart.visualSlipAngle += (kart.driftDir * 0.36 - kart.visualSlipAngle) * Math.min(1, dt * 10);
+
+            this.driftSparks(kart, dt);
           }
         } else {
-          if (kart.isDrifting && kart.driftTier > 0) {
-            const tierDur = [0, 0.55, 0.95, 1.45][kart.driftTier];
-            const tierPwr = [0, 115, 175, 240][kart.driftTier];
-            kart.applyBoost(tierDur, tierPwr, true, kart.driftTier);
-            const burstHex = [0xffffff, 0x38bdf8, 0xfb923c, 0xe879f9][kart.driftTier];
-            this.spawnBurst(kart.x, 10, kart.z, burstHex, 12);
-          }
+          if (kart.isDrifting && kart.driftTier > 0) this.releaseDrift(kart);
           kart.isDrifting = false;
           kart.driftDir = 0;
           kart.driftCharge = 0;
@@ -9429,11 +10630,20 @@
           while (slip > Math.PI) slip -= Math.PI * 2;
           while (slip < -Math.PI) slip += Math.PI * 2;
           kart.velAngle += slip * Math.min(1, dt * (kart.iceTimer > 0 ? 2.6 : 16));
+        } else if (kart.isPlayer && !kart.finished && kart.spinTimer <= 0 && kart.speed > 0) {
+          // 玩家甩尾時車身先轉、行進方向慢半拍，有往外滑的感覺；放開後很快抓回來
+          let slip = kart.angle - kart.velAngle;
+          while (slip > Math.PI) slip -= Math.PI * 2;
+          while (slip < -Math.PI) slip += Math.PI * 2;
+          kart.velAngle += slip * Math.min(1, dt * (kart.isDrifting ? 9.5 : 26));
         } else {
           kart.velAngle = kart.angle;
         }
-        kart.x += Math.cos(kart.velAngle) * kart.speed * dt;
-        kart.z += Math.sin(kart.velAngle) * kart.speed * dt;
+        kart.x += (Math.cos(kart.velAngle) * kart.speed + kart.kx) * dt;
+        kart.z += (Math.sin(kart.velAngle) * kart.speed + kart.kz) * dt;
+        const fade = Math.exp(-dt * 6.5);
+        kart.kx *= fade;
+        kart.kz *= fade;
 
         const currIdx = this.constrainKart(kart);
         if (!kart.isBoss) this.applyZones(kart);
@@ -9526,8 +10736,9 @@
             const push = (Math.sign(s.lateral) * sLim) - s.lateral;
             kart.x += s.normal.x * push;
             kart.z += s.normal.z * push;
-            kart.speed *= 0.92;
-            kart.wallTimer = 0.3;
+            const along = Math.cos(kart.angle) * -s.normal.z + Math.sin(kart.angle) * s.normal.x >= 0 ? 1 : -1;
+            if (kart.isPlayer) this.scrapeWall(kart, s.normal.x, s.normal.z, Math.sign(s.lateral), -s.normal.z * along, s.normal.x * along);
+            else { kart.speed *= 0.92; kart.wallTimer = 0.3; }
           }
           return Math.round(sc.idxA + (sc.idxB - sc.idxA) * s.u);
         }
@@ -9542,8 +10753,8 @@
             const sign = Math.sign(info.signedDist);
             kart.x = info.point.x + info.normal.x * sign * lim;
             kart.z = info.point.z + info.normal.z * sign * lim;
-            kart.speed *= 0.82;
-            kart.wallTimer = 0.3;
+            const n = tr.points.length, p0 = tr.points[info.idx], p1 = tr.points[(info.idx + 1) % n], len = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1;
+            this.scrapeWall(kart, info.normal.x, info.normal.z, sign, (p1.x - p0.x) / len, (p1.z - p0.z) / len);
           }
         }
         return info.idx;
@@ -9671,6 +10882,7 @@
               const share = a.isBoss ? 0 : (b.isBoss ? 1 : 0.5); // 魔王很重，撞上時只有賽車被推開
               a.x -= nx * overlap * share; a.z -= nz * overlap * share;
               b.x += nx * overlap * (1 - share); b.z += nz * overlap * (1 - share);
+              this.bumpKarts(a, b, nx, nz);
             }
           }
         }
@@ -9730,7 +10942,7 @@
                 if (p.type === 'emp') {
                   this.spawnBurst(p.x, 18, p.z, 0xe879f9, 32);
                   this.karts.forEach(k => {
-                    if (Math.hypot(k.x - p.x, k.z - p.z) <= p.blastRadius) k.hit(this, '皇家飛龍彈');
+                    if (Math.hypot(k.x - p.x, k.z - p.z) <= p.blastRadius) k.hit(this, '皇家飛龍彈', p.owner);
                   });
                 } else if (p.petSnow) {
                   // 寵物的雪球只讓對手變慢，不扣魔王的血
@@ -9740,7 +10952,7 @@
                 } else if (p.chill) {
                   kart.freeze(this, 1.5);
                 } else {
-                  kart.hit(this, p.label || (p.type === 'homing' ? '紅蓮追蹤彈' : '彈跳魔石'));
+                  kart.hit(this, p.label || (p.type === 'homing' ? '紅蓮追蹤彈' : '彈跳魔石'), p.owner);
                 }
                 alive = false;
                 break;
@@ -9785,10 +10997,10 @@
                 if (h.type === 'puddle') {
                   if (h.effect === 'ice') kart.iceTimer = 0.25;
                   else if (h.effect === 'slow') kart.waterTimer = 0.12;
-                  else kart.hit(this, h.name);
+                  else kart.hit(this, h.name, h.owner);
                   continue;
                 }
-                kart.hit(this, h.name || '巫師黏液桶');
+                kart.hit(this, h.name || '巫師黏液桶', h.owner);
                 if (h.type === 'block') this.spawnBurst(h.x, 24, h.z, 0xe7e5e4, 12);
                 keep = false;
                 break;
@@ -9849,7 +11061,7 @@
       // 3D 後上方追尾攝影機平滑跟隨與 FOV 動態速度感
       updateChaseCamera(dt) {
         const p = this.player;
-        const boostExtraDist = p.boostTimer > 0 ? 22 : 0;
+        const boostExtraDist = p.boostTimer > 0 ? 22 + (p.boostTier || 1) * 4 : 0;
         const distBehind = 118 + boostExtraDist;
         const camHeight = 52 + this.camPitchOffset;
 
@@ -9869,16 +11081,24 @@
         this.camPos.lerp(desiredPos, smooth);
         this.camLook.lerp(desiredLook, Math.min(1, dt * 11));
 
+        this.keepCameraInside(p);
+
         // 震動特效
         let sx = 0, sy = 0;
+        const steady = !sfx.opt.shake;
         if (this.cameraShake > 0) {
-          sx = (Math.random() - 0.5) * this.cameraShake;
-          sy = (Math.random() - 0.5) * this.cameraShake;
+          const amp = steady ? 0 : this.cameraShake;
+          sx = (Math.random() - 0.5) * amp;
+          sy = (Math.random() - 0.5) * amp;
           this.cameraShake = Math.max(0, this.cameraShake - dt * 28);
         }
 
-        this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy, this.camPos.z);
+        this.camera.position.set(this.camPos.x + sx, this.camPos.y + sy - (steady ? 0 : this.camDip), this.camPos.z);
         this.camera.lookAt(this.camLook);
+        // 轉彎和甩尾時鏡頭跟著傾斜
+        const lean = steady || p.spinTimer > 0 ? 0 : (p.isDrifting ? p.driftDir * 0.05 : p.currentSteer * 0.014);
+        this.camRoll += (lean - this.camRoll) * Math.min(1, dt * 5);
+        this.camera.rotateZ(-this.camRoll);
 
         // 對手貼近鏡頭時淡出頭頂徽章，避免放大後蓋住整個畫面
         for (const k of this.karts) {
@@ -9892,17 +11112,18 @@
           }
           const d = Math.hypot(k.x - this.camera.position.x, k.z - this.camera.position.z);
           k.portraitSprite.material.opacity = Math.max(0, Math.min(1, (d - 75) / 55));
+          if (d < 72) k.mesh.visible = false; // 太靠近鏡頭的車先不畫，才不會擋住路
         }
 
         // 加速時動態拉寬 FOV 增加速度感
-        const targetFov = 62 + Math.max(0, p.speed / 45) + (p.boostTimer > 0 ? 11 : 0);
-        this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 6);
+        const targetFov = 62 + Math.max(0, p.speed / 45) + (p.boostTimer > 0 ? 11 : 0) + (steady ? 0 : this.fovKick);
+        this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 8);
         this.camera.updateProjectionMatrix();
       }
 
       finishPlayerRace() {
         this.state = 'FINISHED';
-        sfx.playLap();
+        this.cheer = this.player.rank <= 3;
         const rank = this.player.rank;
         const suffix = ['st', 'nd', 'rd', 'th'][rank - 1] || 'th';
         const st = this.stageList[this.selectedStageIdx];
@@ -10018,26 +11239,7 @@
         const ctx = this.oCtx;
         ctx.clearRect(0, 0, this.width, this.height);
 
-        if (this.player && this.player.boostTimer > 0 && this.state === 'RACING') {
-          ctx.save();
-          const cx = this.width * 0.5;
-          const cy = this.height * 0.5;
-          ctx.strokeStyle = this.player.windStepTimer > 0
-            ? 'rgba(52, 211, 153, 0.38)'
-            : 'rgba(253, 224, 71, 0.35)';
-          ctx.lineWidth = 2.5;
-          for (let i = 0; i < 16; i++) {
-            const ang = (i / 16) * Math.PI * 2 + (performance.now() * 0.002);
-            const r1 = Math.min(this.width, this.height) * 0.34;
-            const r2 = Math.max(this.width, this.height) * 0.65;
-            ctx.beginPath();
-            ctx.moveTo(cx + Math.cos(ang) * r1, cy + Math.sin(ang) * r1);
-            ctx.lineTo(cx + Math.cos(ang) * r2, cy + Math.sin(ang) * r2);
-            ctx.stroke();
-          }
-          ctx.restore();
-        }
-
+        this.drawFeel(ctx);
         this.renderMinimap(ctx);
       }
 
@@ -10148,6 +11350,7 @@
         const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0.016);
         this.lastTime = timestamp;
         if (!this.blocked) this.update(dt); // 休息或開著家長模式時，比賽暫停在原地
+        this.feelFrame(dt);
         this.render();
         requestAnimationFrame((ts) => this.loop(ts));
       }
