@@ -249,7 +249,9 @@
     .auto-opt { border: 2px solid #44403c; background: rgba(12, 10, 9, 0.75); color: rgba(254, 243, 199, 0.8); }
     .auto-opt.on { border-color: #facc15; background: rgba(245, 158, 11, 0.28); color: #fef08a; }
     /* 車庫開啟時收起比賽資訊 */
-    .garage-open #hud-left, .garage-open #hud-right { display: none; }
+    .garage-open #hud-left, .garage-open #hud-right, .garage-open #hud-time { display: none; }
+    .coin-pop { position: absolute; left: 50%; top: -2px; pointer-events: none; color: #fde047; font-weight: 900; white-space: nowrap; animation: coinPop 0.7s ease-out forwards; }
+    @keyframes coinPop { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, 34px) scale(1.25); } }
     /* 手機橫向：工具列縮成一行，把高度留給遊戲畫面 */
     @media (max-height: 480px) and (orientation: landscape) {
       #top-title { display: none; }
@@ -270,6 +272,37 @@
   </style>
 </head>
 <body>
+  <!-- 休息時間：蓋住整個遊戲 -->
+  <div id="rest-overlay" class="hidden fixed inset-0 z-[100] bg-stone-950 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="max-w-md w-full my-auto text-center">
+      <div id="rest-icon" class="text-5xl sm:text-6xl mb-2">😴</div>
+      <h2 id="rest-title" class="text-2xl sm:text-3xl font-black text-sky-200 mb-1">休息時間</h2>
+      <div id="rest-clock" class="text-6xl sm:text-7xl font-black text-white my-2" style="font-variant-numeric: tabular-nums">5:00</div>
+      <p id="rest-text" class="text-sm text-sky-100/85 leading-relaxed mb-4"></p>
+      <button id="btn-rest-continue" class="hidden game-btn w-full py-3 rounded-2xl text-lg font-black text-white mb-2">▶️ 繼續玩</button>
+      <button id="btn-rest-parent" class="game-btn-secondary px-5 py-2 rounded-xl text-sm font-black text-emerald-200">🔐 家長解鎖</button>
+    </div>
+  </div>
+
+  <!-- 家長模式 -->
+  <div id="parent-overlay" class="hidden fixed inset-0 z-[110] bg-stone-950/95 flex items-center justify-center p-3 overflow-y-auto">
+    <div class="max-w-md w-full my-auto bg-stone-900 border-2 border-emerald-400/50 rounded-3xl p-4 sm:p-5 shadow-2xl text-left">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <h2 class="text-lg sm:text-xl font-black text-emerald-300">🔐 家長模式</h2>
+        <button id="btn-close-parent" class="game-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold text-amber-100">✕ 關閉</button>
+      </div>
+      <form id="parent-login" autocomplete="off">
+        <label for="parent-pass" class="block text-sm font-bold text-amber-100 mb-1.5">請輸入家長密碼</label>
+        <div class="flex gap-2">
+          <input id="parent-pass" type="password" inputmode="numeric" maxlength="12" autocomplete="off" class="flex-1 min-w-0 bg-stone-950 border-2 border-stone-700 rounded-xl px-3 py-2 text-xl font-black text-white tracking-widest" style="user-select:text;-webkit-user-select:text" />
+          <button type="submit" class="game-btn px-5 rounded-xl text-sm font-black text-white">進入</button>
+        </div>
+        <p id="parent-msg" class="text-xs font-bold text-rose-300 mt-2 min-h-[1.25rem]"></p>
+      </form>
+      <div id="parent-panel" class="hidden space-y-2"></div>
+    </div>
+  </div>
+
   <!-- 遊戲主外殼 -->
   <div id="game-shell">
     <!-- 頂部狀態與控制列 (位於畫布外上方) -->
@@ -385,6 +418,8 @@
         </div>
       </div>
 
+      <div id="hud-time" class="hidden pointer-events-none absolute top-[88px] sm:top-[86px] right-3 z-10 hud-glass rounded-full px-2.5 py-0.5 text-[11px] font-black text-emerald-200"></div>
+
       <!-- 中央上方：即時動態提示訊息 -->
       <div id="toast-banner" class="pointer-events-none absolute top-24 sm:top-4 left-1/2 -translate-x-1/2 z-[60] opacity-0 transition-opacity duration-300">
         <div id="toast-text" class="px-4 py-1.5 rounded-full bg-stone-950/92 border border-amber-400/70 text-amber-100 text-xs sm:text-sm font-bold shadow-lg whitespace-nowrap">
@@ -411,6 +446,9 @@
             </button>
             <button id="btn-open-garage" class="game-btn px-2.5 py-0.5 rounded-full text-[11px] font-black text-white">
               🔧 車庫塗裝 • 🪙 <span id="start-wallet">0</span>
+            </button>
+            <button id="btn-open-parent" class="game-btn-secondary px-2.5 py-0.5 rounded-full text-[11px] font-black text-emerald-200">
+              🔐 家長<span id="start-time-left"></span>
             </button>
             <button id="btn-regen-portraits" class="game-btn-secondary px-2.5 py-0.5 rounded-full text-[11px] font-bold text-yellow-200">
               🎨 換頭像
@@ -589,7 +627,7 @@
         <div class="pointer-events-auto w-full md:w-[56%] max-w-2xl max-h-[66%] md:max-h-full overflow-y-auto bg-stone-900/95 border-2 border-amber-500/50 rounded-3xl p-3 sm:p-4 shadow-2xl text-left">
           <div class="flex items-center justify-between gap-2 mb-2">
             <h2 class="text-lg sm:text-xl font-black text-amber-300">🔧 車庫</h2>
-            <span class="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-yellow-200 text-sm font-black">🪙 <span id="garage-wallet">0</span></span>
+            <button id="btn-coin-wallet" class="relative px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-yellow-200 text-sm font-black transition-transform active:scale-90">🪙 <span id="garage-wallet">0</span></button>
             <button id="btn-close-garage" class="game-btn-secondary px-3 py-1.5 rounded-xl text-sm font-bold text-amber-100">✕ 完成</button>
           </div>
           <div id="garage-chars" class="grid grid-cols-8 gap-1 mb-2.5"></div>
@@ -1526,6 +1564,118 @@
           if (r && r.time > 0 && Number.isFinite(r.time)) out.records[st.id] = { time: r.time, rank: int(r.rank, 1, 8, 8) };
         });
         return out;
+      }
+    }
+
+    // ============================================================================
+    // 2.4 家長模式：遊玩時間、強制休息、金幣密技開關（與存檔欄位分開，換存檔也不會重新計時）
+    // ============================================================================
+    const PLAY_OPTIONS = [5, 10, 15, 20, 30, 45, 60];
+    const REST_OPTIONS = [3, 5, 10, 15, 20, 30];
+    const CHEAT_COINS = 100;
+    const PASS_TRIES = 5;
+    const PASS_LOCK_MS = 60000;
+
+    // 只存密碼的雜湊值，不把密碼直接寫在程式裡
+    const PARENT_PASS_HASH = 1542038519;
+    function passHash(text) {
+      let h = 2166136261;
+      for (let r = 0; r < 5000; r++) {
+        for (const ch of `kart3d:${text}:${r}`) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0;
+      }
+      return h;
+    }
+
+    const clockText = (ms) => {
+      const sec = Math.max(0, Math.ceil(ms / 1000));
+      return `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+    };
+
+    class FamilyGuard {
+      constructor() {
+        this.key = 'kart3d_family_v1';
+        this.state = FamilyGuard.clean(null);
+        this.load();
+        this.lastTick = Date.now();
+        this.lastInput = 0;
+      }
+
+      static clean(d) {
+        const src = d && typeof d === 'object' ? d : {};
+        const time = (v) => (Number.isFinite(v) && v > 0 ? v : 0);
+        return {
+          limitOn: src.limitOn !== false,
+          playMin: PLAY_OPTIONS.includes(src.playMin) ? src.playMin : 10,
+          restMin: REST_OPTIONS.includes(src.restMin) ? src.restMin : 5,
+          cheatOn: src.cheatOn !== false,
+          usedMs: time(src.usedMs),
+          lastPlay: time(src.lastPlay),
+          restUntil: time(src.restUntil),
+          fails: time(src.fails),
+          lockUntil: time(src.lockUntil)
+        };
+      }
+
+      load() {
+        try {
+          const raw = localStorage.getItem(this.key);
+          if (raw) this.state = FamilyGuard.clean(JSON.parse(raw));
+        } catch (e) {}
+      }
+
+      save() {
+        try { localStorage.setItem(this.key, JSON.stringify(this.state)); } catch (e) {}
+      }
+
+      get playMs() { return this.state.playMin * 60000; }
+      get restMs() { return this.state.restMin * 60000; }
+      get remainMs() { return Math.max(0, this.playMs - this.state.usedMs); }
+      get restLeftMs() { return Math.max(0, this.state.restUntil - Date.now()); }
+
+      // 每秒呼叫一次；playing 表示這段時間要計入遊玩時間
+      tick(playing) {
+        this.load(); // 同時開兩個分頁時共用同一份時間
+        const st = this.state;
+        const now = Date.now();
+        const delta = Math.max(0, Math.min(2000, now - this.lastTick));
+        this.lastTick = now;
+        if (!st.limitOn) {
+          st.usedMs = 0;
+          st.restUntil = 0;
+        } else if (st.restUntil) {
+          st.restUntil = Math.min(st.restUntil, now + this.restMs); // 時鐘被往回調時不會變成休息好幾小時
+          if (now >= st.restUntil) this.resetTime();
+        } else {
+          // 自己先離開夠久，也算休息過了
+          if (st.lastPlay && now - st.lastPlay >= this.restMs) st.usedMs = 0;
+          if (playing) {
+            st.usedMs += delta;
+            st.lastPlay = now;
+          }
+          if (st.usedMs >= this.playMs) st.restUntil = now + this.restMs;
+        }
+        this.save();
+      }
+
+      resetTime() {
+        this.state.usedMs = 0;
+        this.state.restUntil = 0;
+        this.state.lastPlay = 0;
+      }
+
+      get lockLeftMs() { return Math.max(0, Math.min(PASS_LOCK_MS, this.state.lockUntil - Date.now())); }
+
+      tryPassword(text) {
+        this.load();
+        if (this.lockLeftMs > 0) return false;
+        const ok = passHash(text) === PARENT_PASS_HASH;
+        this.state.fails = ok ? 0 : this.state.fails + 1;
+        if (this.state.fails >= PASS_TRIES) {
+          this.state.fails = 0;
+          this.state.lockUntil = Date.now() + PASS_LOCK_MS;
+        }
+        this.save();
+        return ok;
       }
     }
 
@@ -2828,6 +2978,9 @@
         this.oCtx = this.overlayCanvas.getContext('2d');
 
         this.store = new SaveStore();
+        this.family = new FamilyGuard();
+        this.resting = false;
+        this.parentOpen = false;
         this.garageOpen = false;
         this.pendingImport = null;
         this.selectedStageIdx = STAGES.findIndex(st => st.id === this.store.data.stageId);
@@ -2940,6 +3093,7 @@
         this.refreshWallet();
         this.updateControlModeUI();
         this.bindEvents();
+        this.bindFamily();
         this.resize();
 
         // 啟動 BananaNL 繪製主角頭像
@@ -3107,7 +3261,7 @@
           if (finishOv) finishOv.classList.add('hidden');
           const helpOv = clone.querySelector('#help-overlay');
           if (helpOv) helpOv.classList.add('hidden');
-          ['#garage-overlay', '#save-overlay'].forEach(sel => {
+          ['#garage-overlay', '#save-overlay', '#rest-overlay', '#parent-overlay'].forEach(sel => {
             const el = clone.querySelector(sel);
             if (el) el.classList.add('hidden');
           });
@@ -3323,6 +3477,226 @@
         document.getElementById('start-wallet').textContent = d.coins.toLocaleString();
         document.getElementById('garage-wallet').textContent = d.coins.toLocaleString();
         document.getElementById('start-save-name').textContent = d.name;
+      }
+
+      // ------------------------------------------------------------------------
+      // 家長模式與休息時間
+      // ------------------------------------------------------------------------
+      get blocked() { return this.resting || this.parentOpen; }
+
+      bindFamily() {
+        const on = (id, fn) => document.getElementById(id).addEventListener('click', fn);
+        on('btn-open-parent', () => this.openParent());
+        on('btn-rest-parent', () => this.openParent());
+        on('btn-close-parent', () => this.closeParent());
+        on('btn-rest-continue', () => this.endRest());
+        on('btn-coin-wallet', () => this.clickCoins());
+        document.getElementById('parent-login').addEventListener('submit', (e) => {
+          e.preventDefault();
+          this.submitParentPass();
+        });
+        const touch = () => { this.family.lastInput = Date.now(); };
+        ['pointerdown', 'pointermove', 'keydown', 'touchstart'].forEach(ev => window.addEventListener(ev, touch, { passive: true, capture: true }));
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden && this.parentOpen) this.closeParent(); // 離開畫面就自動上鎖
+        });
+        setInterval(() => this.familyTick(), 1000);
+        this.familyTick();
+      }
+
+      familyTick() {
+        const f = this.family;
+        const racing = this.state === 'RACING' || this.state === 'COUNTDOWN';
+        // 比賽中一定計時；在選單時，30 秒沒操作就當作人不在
+        const playing = !document.hidden && !this.blocked && (racing || Date.now() - f.lastInput < 30000);
+        const before = f.remainMs;
+        f.tick(playing);
+        if (f.state.restUntil && !this.resting) this.beginRest();
+        if (this.resting) this.renderRest();
+        if (f.state.limitOn && playing) {
+          for (const min of [3, 1]) {
+            if (min < f.state.playMin && before > min * 60000 && f.remainMs <= min * 60000) this.showToast(`⏳ 再玩 ${min} 分鐘就要休息囉！`);
+          }
+        }
+        this.renderTimeLeft();
+        if (this.parentOpen) this.renderParentStatus();
+      }
+
+      renderTimeLeft() {
+        const f = this.family, show = f.state.limitOn;
+        const text = clockText(f.remainMs);
+        document.getElementById('start-time-left').textContent = show ? ` • ⏳ ${text}` : '';
+        const hud = document.getElementById('hud-time');
+        hud.classList.toggle('hidden', !show);
+        hud.textContent = `⏳ ${text}`;
+        hud.classList.toggle('text-rose-300', f.remainMs <= 60000);
+        hud.classList.toggle('text-emerald-200', f.remainMs > 60000);
+      }
+
+      // 停住遊戲並清掉按著的按鍵，讓後面的畫面無法操作
+      syncBlocked() {
+        document.getElementById('game-shell').inert = this.blocked;
+        if (this.blocked) {
+          this.keys = {};
+          for (const k in this.touch) this.touch[k] = false;
+          if (document.activeElement && document.activeElement.closest('#game-shell')) document.activeElement.blur();
+        }
+      }
+
+      beginRest() {
+        this.resting = true;
+        this.syncBlocked();
+        document.getElementById('rest-overlay').classList.remove('hidden');
+        sfx.playItemReady();
+        this.renderRest();
+      }
+
+      renderRest() {
+        const left = this.family.restLeftMs;
+        const done = !this.family.state.restUntil;
+        const racing = this.state === 'RACING' || this.state === 'COUNTDOWN';
+        document.getElementById('rest-icon').textContent = done ? '🌟' : '😴';
+        document.getElementById('rest-title').textContent = done ? '休息完成！' : '休息時間';
+        document.getElementById('rest-clock').textContent = done ? '' : clockText(left);
+        document.getElementById('rest-text').textContent = done
+          ? '眼睛有沒有比較舒服？準備好就出發！'
+          : `站起來動一動、喝口水、看看遠方。${racing ? '比賽已經暫停，休息完可以接著跑。' : ''}`;
+        document.getElementById('btn-rest-continue').classList.toggle('hidden', !done);
+        document.getElementById('btn-rest-parent').classList.toggle('hidden', done);
+      }
+
+      endRest() {
+        if (this.family.state.restUntil) return;
+        this.resting = false;
+        this.family.lastInput = Date.now();
+        document.getElementById('rest-overlay').classList.add('hidden');
+        this.syncBlocked();
+        this.renderTimeLeft();
+      }
+
+      openParent() {
+        this.parentOpen = true;
+        this.syncBlocked();
+        document.getElementById('parent-overlay').classList.remove('hidden');
+        document.getElementById('parent-login').classList.remove('hidden');
+        document.getElementById('parent-panel').classList.add('hidden');
+        const input = document.getElementById('parent-pass');
+        input.value = '';
+        document.getElementById('parent-msg').textContent = '';
+        this.renderParentStatus();
+        input.focus();
+      }
+
+      closeParent() {
+        this.parentOpen = false;
+        document.getElementById('parent-overlay').classList.add('hidden');
+        document.getElementById('parent-pass').value = '';
+        document.getElementById('parent-panel').innerHTML = '';
+        this.family.lastInput = Date.now();
+        // 家長可能已經結束休息或關掉時間限制
+        if (this.resting && !this.family.state.restUntil) this.endRest();
+        this.syncBlocked();
+        this.renderTimeLeft();
+      }
+
+      submitParentPass() {
+        const input = document.getElementById('parent-pass');
+        const msg = document.getElementById('parent-msg');
+        if (!input.value) return;
+        const ok = this.family.tryPassword(input.value);
+        input.value = '';
+        if (ok) {
+          document.getElementById('parent-login').classList.add('hidden');
+          document.getElementById('parent-panel').classList.remove('hidden');
+          this.renderParentPanel();
+        } else if (this.family.lockLeftMs > 0) {
+          this.renderParentStatus();
+        } else {
+          msg.textContent = `密碼不對，還可以試 ${PASS_TRIES - this.family.state.fails} 次`;
+          input.focus();
+        }
+      }
+
+      renderParentStatus() {
+        const lock = this.family.lockLeftMs;
+        const msg = document.getElementById('parent-msg');
+        const input = document.getElementById('parent-pass');
+        if (lock > 0) msg.textContent = `試太多次了，請等 ${Math.ceil(lock / 1000)} 秒再試`;
+        else if (input.disabled) msg.textContent = '';
+        input.disabled = lock > 0;
+        const el = document.getElementById('parent-status');
+        if (el) {
+          const f = this.family;
+          el.textContent = !f.state.limitOn ? '目前沒有時間限制'
+            : (f.state.restUntil ? `休息中，還有 ${clockText(f.restLeftMs)}` : `這一輪還可以玩 ${clockText(f.remainMs)}`);
+        }
+      }
+
+      renderParentPanel() {
+        const f = this.family, st = f.state;
+        const row = (label, note, control) => `
+          <div class="flex items-center justify-between gap-3 rounded-2xl bg-stone-800/75 border border-stone-700 p-2.5">
+            <div class="min-w-0"><div class="text-sm font-black text-amber-100">${label}</div><div class="text-[11px] text-amber-200/75 leading-snug">${note}</div></div>
+            ${control}
+          </div>`;
+        const toggle = (key, val) => `
+          <div class="grid grid-cols-2 gap-1 w-28 shrink-0">
+            <button data-fam-set="${key}" data-val="1" class="auto-opt ${val ? 'on' : ''} rounded-lg py-1.5 text-xs font-black">開</button>
+            <button data-fam-set="${key}" data-val="0" class="auto-opt ${val ? '' : 'on'} rounded-lg py-1.5 text-xs font-black">關</button>
+          </div>`;
+        const stepper = (key, val, options) => {
+          const i = options.indexOf(val);
+          return `
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button data-fam-step="${key}" data-dir="-1" ${i <= 0 ? 'disabled' : ''} aria-label="減少" class="game-btn-secondary w-9 h-9 rounded-xl text-lg font-black text-white disabled:opacity-45">−</button>
+            <span class="w-14 text-center text-sm font-black text-yellow-200">${val} 分鐘</span>
+            <button data-fam-step="${key}" data-dir="1" ${i >= options.length - 1 ? 'disabled' : ''} aria-label="增加" class="game-btn-secondary w-9 h-9 rounded-xl text-lg font-black text-white disabled:opacity-45">＋</button>
+          </div>`;
+        };
+        const el = document.getElementById('parent-panel');
+        el.innerHTML = `
+          <div id="parent-status" class="text-sm font-black text-emerald-200 px-1"></div>
+          ${row('⏳ 遊玩時間限制', '時間到會暫停遊戲，強制休息', toggle('limitOn', st.limitOn))}
+          ${st.limitOn ? row('🎮 每次可以玩', '', stepper('playMin', st.playMin, PLAY_OPTIONS)) + row('😴 每次要休息', '', stepper('restMin', st.restMin, REST_OPTIONS)) : ''}
+          ${row('🪙 金幣密技', `在車庫點金幣，每次 +${CHEAT_COINS} 枚`, toggle('cheatOn', st.cheatOn))}
+          <div class="grid ${st.limitOn ? 'grid-cols-2' : 'grid-cols-1'} gap-2 pt-1">
+            ${st.limitOn ? `<button id="btn-fam-reset" class="game-btn-secondary py-2.5 rounded-2xl text-sm font-black text-sky-200">${st.restUntil ? '⏭️ 結束休息' : '🔄 重新計時'}</button>` : ''}
+            <button id="btn-fam-done" class="game-btn py-2.5 rounded-2xl text-sm font-black text-white">🔒 完成並上鎖</button>
+          </div>`;
+        const change = (fn) => {
+          f.load();
+          fn(f.state);
+          f.save();
+          sfx.playCorePickup();
+          this.renderParentPanel();
+        };
+        el.querySelectorAll('[data-fam-set]').forEach(btn => btn.addEventListener('click', () => change(v => {
+          v[btn.dataset.famSet] = btn.dataset.val === '1';
+          if (!v.limitOn) f.resetTime();
+        })));
+        el.querySelectorAll('[data-fam-step]').forEach(btn => btn.addEventListener('click', () => change(v => {
+          const key = btn.dataset.famStep, options = key === 'playMin' ? PLAY_OPTIONS : REST_OPTIONS;
+          v[key] = options[Math.max(0, Math.min(options.length - 1, options.indexOf(v[key]) + Number(btn.dataset.dir)))];
+        })));
+        const reset = document.getElementById('btn-fam-reset');
+        if (reset) reset.addEventListener('click', () => change(() => f.resetTime()));
+        document.getElementById('btn-fam-done').addEventListener('click', () => this.closeParent());
+        this.renderParentStatus();
+      }
+
+      // 金幣密技：在車庫點金幣就能拿金幣，家長模式可以關掉
+      clickCoins() {
+        if (!this.family.state.cheatOn) return;
+        const d = this.store.data;
+        d.coins = Math.min(9999999, d.coins + CHEAT_COINS);
+        this.store.save();
+        this.renderGarage();
+        sfx.playCorePickup();
+        const pop = document.createElement('span');
+        pop.className = 'coin-pop';
+        pop.textContent = `+${CHEAT_COINS}`;
+        document.getElementById('btn-coin-wallet').appendChild(pop);
+        setTimeout(() => pop.remove(), 700);
       }
 
       // ------------------------------------------------------------------------
@@ -5431,6 +5805,7 @@
 
         // 鍵盤事件 (新增 E / L 鍵施放主角專屬必殺技)
         window.addEventListener('keydown', (e) => {
+          if (this.blocked) return;
           if (e.target && e.target.tagName === 'INPUT') return; // 正在輸入存檔名稱
           const code = e.code;
           if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(code)) {
@@ -5597,6 +5972,7 @@
           });
         });
         window.addEventListener('keydown', (e) => {
+          if (this.blocked) return;
           if (e.target && e.target.tagName === 'INPUT') return;
           if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
           const map = { Digit1: 0, Digit2: 1, Digit3: 2, Numpad1: 0, Numpad2: 1, Numpad3: 2 };
@@ -7291,7 +7667,7 @@
       loop(timestamp) {
         const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0.016);
         this.lastTime = timestamp;
-        this.update(dt);
+        if (!this.blocked) this.update(dt); // 休息或開著家長模式時，比賽暫停在原地
         this.render();
         requestAnimationFrame((ts) => this.loop(ts));
       }
