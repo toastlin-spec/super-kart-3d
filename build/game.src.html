@@ -256,6 +256,32 @@
     .auto-opt { border: 2px solid #44403c; background: rgba(12, 10, 9, 0.75); color: rgba(254, 243, 199, 0.8); }
     .auto-opt.on { border-color: #facc15; background: rgba(245, 158, 11, 0.28); color: #fef08a; }
     /* 車庫開啟時收起比賽資訊 */
+    #item-bar { display: flex; align-items: flex-start; gap: 6px; }
+    .item-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; width: 80px; height: 80px; border-radius: 16px; transition: border-color 0.2s, opacity 0.2s; }
+    .item-pic { font-size: 36px; line-height: 1; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.6)); }
+    .item-text { max-width: 94%; margin-top: 4px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 12px; font-weight: 700; color: #fde68a; }
+    .item-next { width: 62px; height: 62px; border-radius: 14px; }
+    .item-next .item-pic { font-size: 27px; }
+    .item-next .item-text { margin-top: 3px; font-size: 10px; }
+    .item-cell.empty .item-pic { opacity: 0.4; }
+    .item-cell.empty .item-text { opacity: 0.6; }
+    .item-cell.special { border-color: #fde047; background: linear-gradient(140deg, rgba(190, 24, 93, 0.85), rgba(180, 83, 9, 0.85), rgba(21, 94, 117, 0.85)); box-shadow: 0 0 16px rgba(253, 224, 71, 0.6); }
+    @media (max-width: 1023px), (max-height: 480px) {
+      #item-bar { flex-direction: column; align-items: center; gap: 4px; }
+      .item-next { width: 52px; height: 48px; }
+      .item-next .item-pic { font-size: 22px; }
+      .item-next .item-text { margin-top: 1px; font-size: 9px; }
+    }
+    @media (max-width: 639px) {
+      .item-cell { width: 64px; height: 64px; }
+      .item-pic { font-size: 30px; }
+      .item-text { font-size: 10px; }
+      #item-bar { gap: 2px; }
+      .item-next { width: 52px; height: 36px; border-radius: 10px; }
+      .item-next .item-pic { font-size: 18px; }
+      .item-next .item-text { margin-top: 0; font-size: 9px; }
+    }
+    @media (max-height: 480px) and (orientation: landscape) { #item-bar { flex-direction: row; align-items: flex-start; } }
     .garage-open #hud-left, .garage-open #hud-right, .garage-open #hud-time { display: none; }
     .coin-pop { position: absolute; left: 50%; top: -2px; pointer-events: none; color: #fde047; font-weight: 900; white-space: nowrap; animation: coinPop 0.7s ease-out forwards; }
     @keyframes coinPop { from { opacity: 1; transform: translate(-50%, 0); } to { opacity: 0; transform: translate(-50%, 34px) scale(1.25); } }
@@ -594,12 +620,18 @@
       <!-- 左上角：道具輪盤、主角頭像/技能與皇家金幣 -->
       <div id="hud-left" class="pointer-events-none absolute top-3 left-3 flex items-start gap-2 z-10">
         <!-- 道具槽 -->
-        <div id="item-slot" class="hud-glass w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center relative transition-all">
-          <div id="item-icon" class="text-3xl sm:text-4xl leading-none drop-shadow">❔</div>
-          <div id="item-name" class="text-[10px] sm:text-xs font-bold text-amber-200 mt-1 truncate max-w-[90%]">無道具</div>
-          <div id="auto-item-badge" class="hidden absolute -top-2 -left-2 bg-fuchsia-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full shadow">AI</div>
-          <div id="overcharge-badge" class="hidden absolute -top-2 -right-2 bg-amber-400 text-stone-950 text-[9px] font-black px-1.5 py-0.5 rounded-full shadow">
-            超載!
+        <div id="item-bar" role="group" aria-label="道具欄，兩格">
+          <div id="item-slot" class="item-cell hud-glass">
+            <div id="item-icon" class="item-pic">❔</div>
+            <div id="item-name" class="item-text">無道具</div>
+            <div id="auto-item-badge" class="hidden absolute -top-2 -left-2 bg-fuchsia-500 text-white text-[9px] font-black px-1.5 py-0.5 rounded-full shadow">AI</div>
+            <div id="overcharge-badge" class="hidden absolute -top-2 -right-2 bg-amber-400 text-stone-950 text-[9px] font-black px-1.5 py-0.5 rounded-full shadow">
+              超載!
+            </div>
+          </div>
+          <div id="item-slot2" class="item-cell item-next hud-glass">
+            <div id="item-icon2" class="item-pic">❔</div>
+            <div id="item-name2" class="item-text">無道具</div>
           </div>
         </div>
 
@@ -923,7 +955,13 @@
               </div>
             </div>
           </div>
-          <h3 class="text-sm font-black text-yellow-200 mb-2">📦 道具泡泡：撞到裡面有「?!」的圓球就能抽道具（集滿 10 枚金幣自動超載強化）</h3>
+          <h3 class="text-sm font-black text-yellow-200 mb-2">📦 道具泡泡和兩格道具欄（集滿 10 枚金幣自動超載強化）</h3>
+          <div class="space-y-1.5 text-xs sm:text-sm text-amber-50/90 mb-1.5">
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-amber-300">🎒 兩格道具欄</strong>：一次可以存 2 個道具。先用第一格，用完第二格會自動補上來。</div>
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-sky-300">🔵 問號泡泡</strong>：抽普通道具。有些會<strong>疊成兩層</strong>，一次拿 2 個！</div>
+            <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-yellow-300">🟡 驚嘆號泡泡</strong>：送 2 枚金幣，而且有機會抽到<strong>特殊道具</strong>；沒抽到也會有一個普通道具。</div>
+            <div class="p-2 rounded-xl bg-amber-900/40 border border-amber-400/60"><strong class="text-yellow-200">特殊道具</strong>：<strong>🌟 彩虹星星</strong> 5 秒無敵又加速，撞誰誰打轉。<strong>🍄 巨人蘑菇</strong> 變成巨人撞飛大家。<strong>⛈️ 雷電風暴</strong> 閃電劈中前面的對手。<strong>🚀 衝天火箭</strong> 自動駕駛往前衝（競技場不會出現）。</div>
+          </div>
           <div class="space-y-1.5 text-xs sm:text-sm text-amber-50/90">
             <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-amber-300">⚡ 龍焰藥水</strong>：瞬間爆發加速，無視場外石磚減速。<span class="text-yellow-300">[超載：更持久更高速]</span></div>
             <div class="p-2 rounded-xl bg-stone-800/70 border border-stone-700"><strong class="text-emerald-300">🟢 彈跳魔石</strong>：向前發射反彈魔球，擊中對手使其打滑。<span class="text-yellow-300">[超載：巨大化、反彈5次]</span></div>
@@ -1771,6 +1809,14 @@
       playCrown(side) {
         const notes = side > 0 ? [659, 784, 988, 1319] : (side < 0 ? [660, 520, 392] : [784, 988]);
         notes.forEach((f, i) => setTimeout(() => this.playTone(f, 'triangle', i === notes.length - 1 ? 0.32 : 0.12, side ? 0.2 : 0.09, side < 0 ? f * 0.8 : f), i * 85));
+      }
+      playSpecial() {
+        [523, 659, 784, 1047, 1319].forEach((f, i) => setTimeout(() => this.playTone(f, 'triangle', i === 4 ? 0.36 : 0.1, 0.18, f), i * 65));
+      }
+      playThunder() {
+        this.playNoise(0.16, 0.5, 'highpass', 6000, 1200);
+        this.playNoise(0.7, 0.42, 'lowpass', 900, 90);
+        this.playTone(120, 'sawtooth', 0.45, 0.16, 38);
       }
       playShoot() { this.playTone(620, 'square', 0.14, 0.13, 160); }
       playHit() {
@@ -2893,9 +2939,28 @@
       magnet: { id: 'magnet', name: '金幣磁鐵',   icon: '🧲', color: 0xf43f5e },
       ghost:  { id: 'ghost',  name: '幽靈斗篷',   icon: '👻', color: 0xe2e8f0 },
       spring: { id: 'spring', name: '彈簧靴',     icon: '🦘', color: 0x4ade80 },
-      portal: { id: 'portal', name: '時空傳送門', icon: '🌀', color: 0x818cf8 }
+      portal: { id: 'portal', name: '時空傳送門', icon: '🌀', color: 0x818cf8 },
+      // 特殊道具：只有「！」泡泡抽得到
+      star:   { id: 'star',   name: '彩虹星星',   icon: '🌟', color: 0xfde047, special: true },
+      giant:  { id: 'giant',  name: '巨人蘑菇',   icon: '🍄', color: 0xf87171, special: true },
+      storm:  { id: 'storm',  name: '雷電風暴',   icon: '⛈️', color: 0xfef08a, special: true },
+      rocket: { id: 'rocket', name: '衝天火箭',   icon: '🚀', color: 0xef4444, special: true }
     };
-    const ITEM_KEYS = Object.keys(ITEMS);
+    const ITEM_KEYS = Object.keys(ITEMS).filter(id => !ITEMS[id].special), SPECIAL_KEYS = Object.keys(ITEMS).filter(id => ITEMS[id].special);
+    const ITEM_SLOTS = 2;           // 道具欄有幾格
+    const TWIN_RATE = 0.3;          // 「？」泡泡疊兩層的機會
+    const SPECIAL_RATE = { lead: 0.35, chase: 0.55, arena: 0.4, ai: 0.2 }; // 「！」泡泡抽到特殊道具的機會：第一名少一點，電腦車更少
+    const ROCKET_TIME = 3.6;        // 火箭自動駕駛幾秒
+    const pickWeighted = (weights) => {
+      let total = 0;
+      for (const k in weights) total += weights[k];
+      let r = Math.random() * total;
+      for (const k in weights) {
+        r -= weights[k];
+        if (r <= 0 && weights[k] > 0) return k;
+      }
+      return 'turbo';
+    };
 
     // ============================================================================
     // 2.5 八大主題 3D 賽道關卡設定與隱藏通道
@@ -3563,7 +3628,7 @@
     // 2.95 兩台設備連線：先靠公開配對服務交換連線資料，接上後兩台直接傳（WebRTC，內容加密）
     // ============================================================================
     const NET = {
-      ver: 6,
+      ver: 7,
       broker: 'wss://0.peerjs.com/peerjs',
       ice: [{ urls: ['turn:eu-0.turn.peerjs.com:3478', 'turn:us-0.turn.peerjs.com:3478'], username: 'peerjs', credential: 'peerjsp' }],
       room: 'skart3d-room-',
@@ -3576,7 +3641,7 @@
     const NET_FIELDS = [['x', 1], ['z', 1], ['angle', 3], ['velAngle', 3], ['speed', 0], ['currentSteer', 0], ['driftDir', 0], ['driftTier', 0], ['driftCharge', 2],
       ['visualSlipAngle', 2], ['boostTimer', 2], ['boostPower', 0], ['boostTier', 0], ['spinTimer', 2], ['invincibleTimer', 2], ['shieldTimer', 2], ['windStepTimer', 2],
       ['magnetTimer', 2], ['ghostTimer', 2], ['frozenTimer', 2], ['airTimer', 2], ['airTotal', 2], ['airHeight', 0], ['frostTrailTimer', 2], ['danceTimer', 2],
-      ['flameTimer', 2], ['gearTimer', 2], ['rollTimer', 2], ['giantTimer', 2], ['starTimer', 2], ['trackIdx', 0], ['lap', 0], ['maxCheckpointIdx', 0], ['totalProgress', 4], ['cores', 0], ['collected', 0], ['stunTimer', 2], ['raise', 2], ['balloons', 0], ['pops', 0]];
+      ['flameTimer', 2], ['gearTimer', 2], ['rollTimer', 2], ['giantTimer', 2], ['starTimer', 2], ['rocketTimer', 2], ['trackIdx', 0], ['lap', 0], ['maxCheckpointIdx', 0], ['totalProgress', 4], ['cores', 0], ['collected', 0], ['stunTimer', 2], ['raise', 2], ['balloons', 0], ['pops', 0]];
     const NET_TIMERS = NET_FIELDS.map(f => f[0]).filter(k => /Timer$/.test(k));
     const roundTo = (v, d) => { const m = 10 ** d; return Math.round((v || 0) * m) / m; };
     const wrapAngle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
@@ -4366,9 +4431,9 @@
           });
         }
 
-        // 配置賽道道具箱（每組三列，中央為金色雙倍箱）
+        // 配置道具泡泡：每排三個，其中一個是金色「！」，左中右輪流換位置
         const boxFracs = isLong ? spread(groups, 0.045) : [0.09, 0.27, 0.48, 0.69, 0.86];
-        for (const f of boxFracs) {
+        for (const [row, f] of boxFracs.entries()) {
           const idx = Math.floor(f * len) % len;
           const p = this.points[idx];
           const nm = this.normals[idx];
@@ -4376,7 +4441,7 @@
             this.itemBoxes.push({
               x: p.x + nm.x * lat,
               z: p.z + nm.z * lat,
-              isDouble: bIdx === 1,
+              rare: bIdx === (row * 2 + 1) % 3,
               active: true,
               respawnTimer: 0,
               phase: Math.random() * Math.PI * 2,
@@ -4406,7 +4471,7 @@
         }
       }
 
-      // 建構隱藏通道：以三次貝茲曲線從賽道 from 處切到 to 處，沿途放置金幣、金色道具箱與加速板
+      // 建構隱藏通道：以三次貝茲曲線從賽道 from 處切到 to 處，沿途放置金幣、金色道具泡泡與加速板
       buildShortcuts() {
         const n = this.points.length;
         const unit = (x, z) => { const m = Math.hypot(x, z) || 1; return { x: x / m, z: z / m }; };
@@ -4451,7 +4516,7 @@
             this.starCores.push({ x: q.x, z: q.z, active: true, respawnTimer: 0, phase: k * 0.6, mesh: null });
           });
           const mid = sc.points[at(0.5)];
-          this.itemBoxes.push({ x: mid.x, z: mid.z, isDouble: true, active: true, respawnTimer: 0, phase: 0, mesh: null });
+          this.itemBoxes.push({ x: mid.x, z: mid.z, rare: true, active: true, respawnTimer: 0, phase: 0, mesh: null });
           const pi = at(0.28);
           this.boostPads.push({ x: sc.points[pi].x, z: sc.points[pi].z, angle: Math.atan2(sc.tangents[pi].z, sc.tangents[pi].x) });
         });
@@ -4695,7 +4760,7 @@
         this.bounds = { minX: -R, maxX: R, minZ: -R, maxZ: R };
         this.blocks = a.blocks.map(b => ({ ...b }));
         const inner = a.id === 'candy' ? around(4, 250, 0) : around(6, a.id === 'lava' ? 265 : 240, 0);
-        this.itemBoxes = [...around(8, 690, 22.5), ...inner].map((o, k) => at(o, { isDouble: k % 4 === 1, phase: k * 0.8 }));
+        this.itemBoxes = [...around(8, 690, 22.5), ...inner].map((o, k) => at(o, { rare: k % 4 === 1, phase: k * 0.8 }));
         this.starCores = [...around(8, 570, 16.5), ...around(8, 570, 28.5), ...around(8, 345, 22.5)].map((o, k) => at(o, { phase: k * 0.6 }));
         this.boostPads = [...around(4, 590, 11.25).map(o => ({ x: o.x, z: o.z, angle: o.a + Math.PI / 2 })), ...around(4, 345, 56.25).map(o => ({ x: o.x, z: o.z, angle: o.a - Math.PI / 2 }))];
       }
@@ -4862,8 +4927,9 @@
         this.rollTimer = 0;        // 空中滾翻
         this.rollRest = 0;
         this.rollDir = 1;
-        this.giantTimer = 0;       // 寵物大招：變成巨人
-        this.starTimer = 0;        // 寵物大招：彩虹無敵
+        this.giantTimer = 0;       // 寵物大招或巨人蘑菇：變成巨人
+        this.starTimer = 0;        // 寵物大招或彩虹星星：彩虹無敵
+        this.rocketTimer = 0;      // 衝天火箭：自動駕駛
         this.gifts = 0;            // 寵物大招：還會送來幾個道具
         this.ringAt = null;
         this.ringRun = 0;
@@ -4899,7 +4965,8 @@
         this.collected = 0;        // 本場撿到的金幣總數（完賽換成金庫金幣）
 
         this.cores = 0;
-        this.item = null;
+        this.item = this.item2 = null; // 兩格道具欄，先用 item
+        this.pending = [];             // 輪盤正在抽的：'?' 或 '!'
         this.rouletteTimer = 0;
         this.rouletteDisplayKey = null;
 
@@ -5331,8 +5398,9 @@
         this.rollTimer = 0;        // 空中滾翻
         this.rollRest = 0;
         this.rollDir = 1;
-        this.giantTimer = 0;       // 寵物大招：變成巨人
-        this.starTimer = 0;        // 寵物大招：彩虹無敵
+        this.giantTimer = 0;       // 寵物大招或巨人蘑菇：變成巨人
+        this.starTimer = 0;        // 寵物大招或彩虹星星：彩虹無敵
+        this.rocketTimer = 0;      // 衝天火箭：自動駕駛
         this.gifts = 0;            // 寵物大招：還會送來幾個道具
         this.ringAt = null;
         this.ringRun = 0;
@@ -5368,7 +5436,8 @@
         this.collected = 0;        // 本場撿到的金幣總數（完賽換成金庫金幣）
 
         this.cores = 0;
-        this.item = null;
+        this.item = this.item2 = null; // 兩格道具欄，先用 item
+        this.pending = [];             // 輪盤正在抽的：'?' 或 '!'
         this.rouletteTimer = 0;
         this.rouletteDisplayKey = null;
 
@@ -5377,6 +5446,18 @@
         this.aiSkillCooldown = 3.5 + Math.random() * 4.5;
 
         this.syncMesh(0.016);
+      }
+
+      // 衝天火箭：套在車子外面的火箭，用到時才做
+      fitRocket() {
+        const T = THREE, body = new T.CylinderGeometry(15, 17, 46, 18), nose = new T.ConeGeometry(15, 26, 18), fin = new T.BoxGeometry(18, 20, 3);
+        this.rocketMesh = new T.Mesh(mergeParts([
+          [body, 0xf8fafc, 2, 17, 0, 0, 0, -Math.PI / 2], [nose, 0xef4444, 38, 17, 0, 0, 0, -Math.PI / 2],
+          [new T.CylinderGeometry(15.6, 16.2, 6, 18), 0xef4444, 14, 17, 0, 0, 0, -Math.PI / 2], [new T.CylinderGeometry(10, 14, 7, 14), 0x334155, -24, 17, 0, 0, 0, -Math.PI / 2],
+          [fin, 0xef4444, -16, 38, 0, 0, 0, 0.35], [fin, 0xef4444, -16, 13, 21, Math.PI / 2 - 0.4, 0, 0], [fin, 0xef4444, -16, 13, -21, -Math.PI / 2 + 0.4, 0, 0],
+          [new T.SphereGeometry(6, 12, 8), 0x38bdf8, 6, 29, 0, 0, 0, 0, 1.3, 0.6, 1]
+        ]), new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.15 }));
+        this.mesh.add(this.rocketMesh);
       }
 
       // 氣球大戰：綁在車尾的氣球，自己的車擺得比較低，才不會擋住前面
@@ -5457,6 +5538,8 @@
         const size = 1 + this.grow * 1.35;
         this.mesh.scale.set((1 + this.stretch * 0.17) * size, (1 - this.stretch * 0.15) * size, (1 - this.stretch * 0.07) * size);
         this.iceMesh.visible = this.frozenTimer > 0;
+        if (this.rocketTimer > 0 && !this.rocketMesh) this.fitRocket();
+        if (this.rocketMesh) this.rocketMesh.visible = this.rocketTimer > 0;
         this.magnetRing.visible = this.magnetTimer > 0;
         this.breathMesh.visible = this.flameTimer > 0;
         if (this.flameTimer > 0) {
@@ -5542,7 +5625,7 @@
       }
 
       // 變大或彩虹無敵時，打不到也撞不倒
-      get mighty() { return this.giantTimer > 0 || this.starTimer > 0; }
+      get mighty() { return this.giantTimer > 0 || this.starTimer > 0 || this.rocketTimer > 0; }
 
       // 另一台負責的車：這裡只猜會不會中，真正的結果由那台決定
       get exposed() { return !this.mighty && this.invincibleTimer <= 0 && this.ghostTimer <= 0 && this.airTimer <= 0 && this.shieldTimer <= 0 && this.rollTimer <= 0; }
@@ -5850,6 +5933,9 @@
           itemSlot: document.getElementById('item-slot'),
           itemIcon: document.getElementById('item-icon'),
           itemName: document.getElementById('item-name'),
+          itemSlot2: document.getElementById('item-slot2'),
+          itemIcon2: document.getElementById('item-icon2'),
+          itemName2: document.getElementById('item-name2'),
           overchargeBadge: document.getElementById('overcharge-badge'),
           skillBtn: document.getElementById('hud-skill-btn'),
           skillIcon: document.getElementById('hud-skill-icon'),
@@ -7826,12 +7912,14 @@
       crownThink(kart, s, id) {
         const H = this.crown.holder, mine = H === kart, d = H && !mine ? Math.hypot(H.x - kart.x, H.z - kart.z) : Infinity;
         if (mine) {
-          if (['turbo', 'spring', 'ghost', 'shield', 'gearGuard', 'shieldCharge', 'windStep'].includes(id)) return s.near(230) >= 1 || s.incoming;
+          if (['turbo', 'spring', 'ghost', 'shield', 'star', 'giant', 'gearGuard', 'shieldCharge', 'windStep'].includes(id)) return s.near(230) >= 1 || s.incoming;
           if (['freeze', 'danceSong'].includes(id)) return s.near(360) >= 1;
           return null;
         }
         if (['homing', 'emp', 'arcaneTwin'].includes(id)) return d < 700;
         if (['freeze', 'danceSong', 'titanQuake', 'dragonFlame'].includes(id)) return d < (id === 'freeze' || id === 'danceSong' ? 380 : 170);
+        if (id === 'star' || id === 'giant') return d < 480;
+        if (id === 'storm') return !!H;
         if (id === 'turbo' || id === 'windStep') return s.straight && kart.boostTimer <= 0 && (d < 650 || !H);
         if (id === 'shield' || id === 'ghost') return s.incoming || s.trap;
         return null;
@@ -7927,7 +8015,8 @@
       knockOut(kart, from) {
         const P = this.player;
         kart.out = true;
-        kart.item = null;
+        kart.item = kart.item2 = null;
+        kart.pending = [];
         kart.rouletteTimer = kart.gifts = kart.boostTimer = kart.spinTimer = 0;
         for (const p of this.projectiles) if (p.target === kart) p.target = null;
         if (this.duo && kart.human) {
@@ -8103,7 +8192,7 @@
           const foe = least(this.karts.filter(o => o !== kart && !o.out), o => cost(o, 130) * (o.human && o.balloons <= 1 ? 1.6 : 1) * (0.8 + Math.random() * 0.4));
           if (foe) { kart.goal = foe.o; return; }
         }
-        const things = armed ? tr.starCores : tr.itemBoxes, near = least(things.filter(o => o.active), o => cost(o, 150) * (0.85 + Math.random() * 0.3));
+        const things = armed ? tr.starCores : tr.itemBoxes, near = least(things.filter(o => o.active), o => cost(o, 150) * (o.twin || o.rare ? 0.8 : 1) * (0.85 + Math.random() * 0.3));
         kart.goal = near ? near.o : things[Math.floor(Math.random() * things.length)];
       }
 
@@ -8176,7 +8265,7 @@
         const s = this.senseAround(kart);
         if (kart.item && kart.aiItemCooldown <= 0 && (kart.itemHold > 6 || this.shouldUseItem(kart, s))) {
           this.useItem(kart);
-          kart.aiItemCooldown = BATTLE_WAIT.item + Math.random() * 3;
+          kart.aiItemCooldown = BATTLE_WAIT.item + 1 + Math.random() * 3.6;
         }
         if (kart.skillCooldownTimer <= 0 && kart.aiSkillCooldown <= 0 && (kart.aiSkillCooldown < -7 || this.shouldUseSkill(kart, s))) {
           this.useCharacterSkill(kart);
@@ -8194,7 +8283,7 @@
         const zone = { lava: '#ff5a14', ice: 'rgba(125, 211, 252, 0.55)', jelly: '#34d399' };
         tr.zones.forEach(z => dot(z, z.r * scale, zone[z.type]));
         tr.blocks.forEach(b => dot(b, b.r * scale, 'rgba(28, 25, 23, 0.85)'));
-        tr.itemBoxes.forEach(b => { if (b.active) dot(b, 1.7, b.isDouble ? '#fde047' : '#93c5fd'); });
+        tr.itemBoxes.forEach(b => { if (b.active) dot(b, b.twin ? 2.5 : 1.7, b.rare ? '#fde047' : '#93c5fd'); });
       }
 
       mapCrown(ctx, ox, oy, scale) {
@@ -8772,6 +8861,7 @@
         switch (pet.def.id) {
           case 'robot':
             if (P.item || P.rouletteTimer > 0) return;
+            P.pending.push('?');
             P.rouletteTimer = 0.9;
             P.rouletteDisplayKey = ITEM_KEYS[0];
             this.petAct(0xfacc15, '送來一個道具！');
@@ -9459,8 +9549,9 @@
             const list = m.b ? tr.itemBoxes : tr.starCores, o = int(m.i, 0, list.length - 1) ? list[m.i] : null;
             if (!o || !o.active) return;
             o.active = false;
+            if (m.b && int(m.g, 0, 9999)) o.gen = m.g; // 下一個要不要疊兩層，兩台才會算得一樣
             o.respawnTimer = m.b ? 4.5 : 8;
-            this.spawnBurst(o.x, 16, o.z, m.b && !o.isDouble ? 0x3b82f6 : 0xfde047, 8);
+            this.spawnBurst(o.x, 16, o.z, m.b && !o.rare ? 0x3b82f6 : 0xfde047, 8);
             return;
           }
           case 'strike': { const v = int(m.v, 0, this.karts.length - 1) ? this.karts[m.v] : null; if (v && this.state === 'RACING') this.onPlayerStrike(v); return; }
@@ -9551,7 +9642,7 @@
 
       // 對方的車用了道具或技能：在同樣的位置重演一次
       netReplay(kart, m) {
-        if (![m.x, m.z, m.a].every(v => Number.isFinite(v) && Math.abs(v) < 1e5) || (m.t === 'item' && !ITEMS[m.i]) || (m.t === 'ult' && !(petOf(m.i) && [1, 2, 3, 4, 5, EVO_POWER].includes(m.l)))) return;
+        if (![m.x, m.z, m.a].every(v => Number.isFinite(v) && Math.abs(v) < 1e5) || (m.t === 'item' && !Object.prototype.hasOwnProperty.call(ITEMS, m.i)) || (m.t === 'ult' && !(petOf(m.i) && [1, 2, 3, 4, 5, EVO_POWER].includes(m.l)))) return;
         const at = [kart.x, kart.z, kart.angle];
         kart.x = m.x;
         kart.z = m.z;
@@ -9582,7 +9673,7 @@
         if (p.type === 'emp') this.empBlast(p, x, z);
       }
 
-      netTake(box, i) { this.netSend({ t: 'take', b: box ? 1 : 0, i, w: this.baseWorld ? 1 : 0 }); }
+      netTake(box, i, gen = 0) { this.netSend({ t: 'take', b: box ? 1 : 0, i, g: gen, w: this.baseWorld ? 1 : 0 }); }
 
       // ------------------------------------------------------------------------
       // 車子位置：一秒回報二十幾次，中間用速度推算，畫面才會順
@@ -11038,7 +11129,7 @@
         return tex;
       }
 
-      // 道具泡泡裡的「?!」圖案
+      // 道具泡泡裡的圖案：藍色是「？」、金色是「！」
       createItemMarkTexture(isGold) {
         const c = document.createElement('canvas');
         c.width = 128;
@@ -11048,13 +11139,11 @@
         g.textAlign = 'center';
         g.textBaseline = 'middle';
         g.lineJoin = 'round';
-        g.lineWidth = 16;
-        g.strokeStyle = isGold ? '#7c2d12' : '#172554';
-        [['?', 45, '#ffffff'], ['!', 94, isGold ? '#fff7b0' : '#fde047']].forEach(([ch, x, color]) => {
-          g.strokeText(ch, x, 68);
-          g.fillStyle = color;
-          g.fillText(ch, x, 68);
-        });
+        g.lineWidth = isGold ? 26 : 16;
+        g.strokeStyle = isGold ? '#be123c' : '#172554';
+        g.strokeText(isGold ? '!' : '?', 64, 68);
+        g.fillStyle = '#ffffff';
+        g.fillText(isGold ? '!' : '?', 64, 68);
         return new THREE.CanvasTexture(c);
       }
 
@@ -11296,7 +11385,7 @@
           core.mesh = m;
         }
 
-        // 10. 道具泡泡：透明圓球裡面有問號和驚嘆號（金色為雙倍泡泡）
+        // 10. 道具泡泡：藍色「？」是普通道具，有些會疊兩層；金色「！」有機會抽到特殊道具
         const ballGeo = new THREE.SphereGeometry(17, 20, 14);
         const ringGeo = new THREE.TorusGeometry(17.6, 1.3, 6, 28);
         const makeBubble = (color, emissive) => ({
@@ -11307,11 +11396,20 @@
         const blueBubble = makeBubble(0x3b82f6, 0x1d4ed8);
         const goldBubble = makeBubble(0xfacc15, 0xd97706);
         for (const box of this.track.itemBoxes) {
-          const kit = box.isDouble ? goldBubble : blueBubble;
-          const m = new THREE.Mesh(ballGeo, kit.ball);
-          const mark = new THREE.Sprite(kit.mark);
-          mark.scale.set(27, 27, 1);
-          m.add(new THREE.Mesh(ringGeo, kit.ring), mark);
+          const kit = box.rare ? goldBubble : blueBubble, m = new THREE.Group();
+          const layer = (y, size) => {
+            // 先做球再做圖案：同一個位置會照順序畫，圖案才不會被球遮淡
+            const one = new THREE.Group(), ball = new THREE.Mesh(ballGeo, kit.ball), mark = new THREE.Sprite(kit.mark);
+            mark.scale.set(box.rare ? 32 : 27, box.rare ? 32 : 27, 1);
+            ball.add(new THREE.Mesh(ringGeo, kit.ring));
+            one.add(ball, mark);
+            one.position.y = y;
+            one.scale.setScalar(size);
+            one.userData.ball = ball;
+            m.add(one);
+            return one;
+          };
+          box.layers = box.rare ? [layer(0, 1.08)] : [layer(0, 1), layer(29, 0.86)];
           m.position.set(box.x, 22 + (box.lift || 0), box.z);
           this.envGroup.add(m);
           box.mesh = m;
@@ -11800,7 +11898,8 @@
         if (!(this.duo ? this.net.cfg.finale : this.store.data.finale)) { this.dropFinale(); return; }
         if (this.finaleWorld) {
           const t = this.finaleWorld.track;
-          [...t.itemBoxes, ...t.starCores].forEach(o => { o.active = true; o.respawnTimer = 0; });
+          this.freshBubbles(t);
+          t.starCores.forEach(o => { o.active = true; o.respawnTimer = 0; });
           this.finaleWorld.floatingProps.forEach(fp => { if (fp.type === 'crash') { fp.t = 0; fp.mesh.visible = false; } });
           return;
         }
@@ -12957,7 +13056,9 @@
         this.clearDynamic3DObjects();
         this.karts.forEach(k => k.resetOnGrid(this.track));
         this.placePet();
-        this.track.itemBoxes.forEach(b => { b.active = true; b.respawnTimer = 0; if (b.mesh) b.mesh.visible = true; });
+        this.bubbleSeed = this.duo ? Math.imul(parseInt(this.net.code, 10) || 1, 2654435) + this.net.races * 7919 : Math.floor(Math.random() * 2 ** 31);
+        this.fullHintAt = 0;
+        this.freshBubbles(this.track);
         this.track.starCores.forEach(c => { c.active = true; c.respawnTimer = 0; if (c.mesh) c.mesh.visible = true; });
 
         const backX = this.player.x - Math.cos(this.player.angle) * 118;
@@ -13574,7 +13675,7 @@
         if (kart.mighty) {
           const reach = kart.giantTimer > 0 ? 62 : 44;
           for (const other of this.karts) {
-            if (other !== kart && !this.allied(other, kart) && Math.hypot(other.x - kart.x, other.z - kart.z) < other.radius + reach) other.hit(this, kart.giantTimer > 0 ? '巨人撞擊' : '彩虹衝撞', kart);
+            if (other !== kart && !this.allied(other, kart) && Math.hypot(other.x - kart.x, other.z - kart.z) < other.radius + reach) other.hit(this, kart.giantTimer > 0 ? '巨人撞擊' : (kart.starTimer > 0 ? '彩虹衝撞' : '火箭衝撞'), kart);
           }
           if (Math.random() < 0.3) this.sparks(kart.x, 20, kart.z, [0xf472b6, 0xfde047, 0x67e8f9, 0xa78bfa][Math.floor(Math.random() * 4)], 1, 70);
         }
@@ -13666,7 +13767,10 @@
           case 'magnet': return s.coins >= 3 && kart.cores < 10;
           case 'ghost': return s.incoming || s.trap || s.near(110) >= 2;
           case 'spring': return s.trap || (s.straight && kart.boostTimer <= 0);
-          default: return true; // 傳送門越早用越好
+          case 'star': return s.near(300) >= 1 || (!this.battle && s.straight);
+          case 'giant': return s.near(320) >= 1;
+          case 'storm': return this.battle ? s.near(900) >= 1 : kart.rank > 1;
+          default: return true; // 傳送門和火箭越早用越好
         }
       }
 
@@ -13691,7 +13795,7 @@
         const d = this.store.data;
         this.autoItemWait = kart.item ? this.autoItemWait + dt : 0;
         this.autoSkillWait = kart.skillCooldownTimer <= 0 ? this.autoSkillWait + dt : 0;
-        if (kart.spinTimer > 0 || kart.frozenTimer > 0) return;
+        if (kart.spinTimer > 0 || kart.frozenTimer > 0 || kart.rocketTimer > 0) return;
         const itemReady = d.autoItem && kart.item && this.autoItemWait > 0.5; // 先讓玩家看到抽中什麼
         const skillReady = d.autoSkill && kart.skillCooldownTimer <= 0;
         if (!itemReady && !skillReady) return;
@@ -13707,11 +13811,114 @@
       triggerPlayerItemAction() {
         const p = this.player;
         if (p.finished) return;
-        if (p.rouletteTimer > 0.15) {
-          p.rouletteTimer = 0.01;
-          return;
-        }
+        if (p.rocketTimer > 0) return; // 火箭飛行中先不用道具
         if (p.item) this.useItem(p);
+        else if (p.rouletteTimer > 0.15) p.rouletteTimer = 0.01;
+      }
+
+      // ------------------------------------------------------------------------
+      // 道具泡泡與兩格道具欄：先用第一格，用完由第二格補上
+      // ------------------------------------------------------------------------
+      // 泡泡重新出現時決定要不要疊兩層。連線時兩台用同一組號碼算，看到的才會一樣
+      rollBubble(box, i, gen) {
+        box.gen = gen;
+        let v = Math.imul((this.bubbleSeed | 0) ^ Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(gen + 1, 0x85ebca6b), 0xc2b2ae35);
+        v = Math.imul(v ^ (v >>> 15), 0x27d4eb2f);
+        box.twin = !box.rare && ((v ^ (v >>> 13)) >>> 0) / 4294967296 < TWIN_RATE;
+      }
+
+      freshBubbles(track) {
+        track.itemBoxes.forEach((b, i) => {
+          b.active = true;
+          b.respawnTimer = 0;
+          this.rollBubble(b, i, 0);
+          if (b.mesh) b.mesh.visible = true;
+        });
+      }
+
+      slotsLeft(kart) { return ITEM_SLOTS - (kart.item ? 1 : 0) - (kart.item2 ? 1 : 0) - kart.pending.length; }
+
+      // 撞到泡泡：有空格才抽得到；兩層的一次抽兩個，但只剩一格時就只拿一個
+      grabBubble(kart, box) {
+        const n = Math.min(this.slotsLeft(kart), box.twin ? 2 : 1);
+        for (let i = 0; i < n; i++) kart.pending.push(box.rare ? '!' : '?');
+        if (n > 0) {
+          if (kart.rouletteTimer <= 0) {
+            kart.rouletteTimer = 1.25;
+            kart.rouletteDisplayKey = ITEM_KEYS[0];
+          }
+        } else if (kart.isPlayer && !kart.finished && this.raceTime > (this.fullHintAt || 0)) {
+          this.fullHintAt = this.raceTime + 12;
+          this.showToast('🎒 兩格都滿了，先用掉一個道具！');
+        }
+      }
+
+      // 輪盤停下來：把抽到的放進空格
+      openItems(kart) {
+        const got = [];
+        for (const kind of kart.pending) {
+          let id = null;
+          for (let i = 0; i < 5 && (!id || got.includes(id)); i++) id = this.rollItem(kart, kind);
+          got.push(id);
+          if (!kart.item) kart.item = id; else kart.item2 = id;
+        }
+        kart.pending = [];
+        if (!kart.isPlayer || !got.length) return;
+        const special = got.find(id => ITEMS[id].special), name = (id) => `【${ITEMS[id].name}】`;
+        if (special) {
+          sfx.playSpecial();
+          this.pop(`${ITEMS[special].icon} 特殊道具！${ITEMS[special].name}`, '#fde047', 4);
+          this.spawnBurst(kart.x, 26, kart.z, 0xfde047, 18);
+        } else sfx.playItemReady();
+        this.showToast(got.length > 1 ? `📦📦 一次兩個！${got.map(name).join('和')}` : `${special ? '🌟' : '📦'} 獲得${name(got[0])}！`);
+      }
+
+      // 「？」只有普通道具；「！」有機會抽到特殊道具，沒抽到也有普通道具
+      rollItem(kart, kind) {
+        const rate = !kart.human ? SPECIAL_RATE.ai : (this.battle ? SPECIAL_RATE.arena : (kart.rank === 1 ? SPECIAL_RATE.lead : SPECIAL_RATE.chase));
+        return kind === '!' && Math.random() < rate ? this.rollSpecial(kart) : this.rollDynamicItem(kart);
+      }
+
+      rollSpecial(kart) {
+        const far = kart.rank > this.karts.length / 2;
+        let w = kart.rank === 1 ? { star: 40, giant: 60 } : (far ? { rocket: 42, star: 26, storm: 20, giant: 12 } : { star: 30, giant: 28, storm: 22, rocket: 20 });
+        if (this.battle) w = { star: 34, giant: 34, storm: 32 }; // 競技場沒有路線，火箭不知道要飛去哪裡
+        else if (this.raceTime < 12) w = { ...w, storm: 0 };
+        return pickWeighted(w);
+      }
+
+      // 雷電風暴：比賽時劈前面的對手，競技場劈最近的兩台
+      castStorm(kart, big) {
+        const foes = this.karts.filter(o => o !== kart && !o.finished && !o.defeated && !o.out && !this.allied(o, kart)), gap = (o) => Math.hypot(o.x - kart.x, o.z - kart.z);
+        const holder = this.crown && this.crown.holder, near = [...foes].sort((a, b) => (b === holder) - (a === holder) || gap(a) - gap(b));
+        const ahead = foes.filter(o => o.rank < kart.rank);
+        const targets = this.battle ? near.slice(0, big ? 3 : 2) : big ? foes : ahead.length ? ahead : near.slice(0, 2);
+        sfx.playThunder();
+        for (const o of targets) {
+          this.boltAt(o.x, o.z);
+          o.hit(this, '雷電風暴', kart);
+        }
+        if (kart.isPlayer || targets.includes(this.player)) this.flash = { rgb: '254, 240, 138', t: 0.8 };
+      }
+
+      // 一道閃電，很快就消失
+      boltAt(x, z) {
+        if (!this.boltGeo) {
+          const parts = [];
+          let px = 0, py = 0;
+          for (let i = 1; i <= 7; i++) {
+            const nx = i === 7 ? 0 : (i % 2 ? 1 : -1) * (12 + i * 3), ny = i * 42, len = Math.hypot(nx - px, ny - py) + 4;
+            parts.push([new THREE.BoxGeometry(9, len, 9), i % 2 ? 0xfef9c3 : 0xfde047, (px + nx) / 2, (py + ny) / 2, 0, 0, 0, -Math.atan2(nx - px, ny - py)]);
+            px = nx; py = ny;
+          }
+          this.boltGeo = mergeParts(parts);
+          this.boltMat = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+        }
+        const mesh = new THREE.Mesh(this.boltGeo, this.boltMat);
+        mesh.position.set(x, 2 + this.track.liftAt(x, z), z);
+        this.scene.add(mesh);
+        this.particles.push({ mesh, vx: 0, vy: 0, vz: 0, grav: 0, life: 0.45, maxLife: 0.45 });
+        this.spawnBurst(x, 16, z, 0xfde047, 12);
       }
 
       // 動態距離權重道具分配
@@ -13737,14 +13944,7 @@
         // 魔王戰多給攻擊道具；跑在前面時改給能往後丟的
         if (this.boss) weights = kart.rank === 1 ? { homing: 30, slime: 26, turbo: 12, shield: 16, spring: 8, magnet: 8 } : { homing: 30, triple: 18, plasma: 12, turbo: 16, freeze: 11, shield: 9, ghost: 4 };
 
-        let total = 0;
-        for (const k in weights) total += weights[k];
-        let r = Math.random() * total;
-        for (const k in weights) {
-          r -= weights[k];
-          if (r <= 0) return k;
-        }
-        return 'turbo';
+        return pickWeighted(weights);
       }
 
       useItem(kart) {
@@ -13754,7 +13954,10 @@
       useItemNow(kart) {
         const itemId = kart.item;
         if (!itemId) return;
-        kart.item = null;
+        kart.item = kart.item2; // 第二格補上來
+        kart.item2 = null;
+        kart.itemHold = 0;
+        if (kart.isPlayer) this.autoItemWait = 0;
 
         const isOvercharged = kart.cores >= 10;
         if (isOvercharged) {
@@ -13958,6 +14161,39 @@
             this.teleportForward(kart, isOvercharged ? 22 : 15);
             break;
           }
+          case 'star': {
+            const t = isOvercharged ? 6.5 : 5;
+            kart.starTimer = t;
+            kart.spinTimer = kart.frozenTimer = 0;
+            kart.applyBoost(t, 175, false, 3);
+            this.spawnBurst(kart.x, 26, kart.z, 0xf472b6, 20);
+            if (kart.isPlayer) { sfx.playSpecial(); this.pop('🌟 彩虹無敵，衝啊！', '#f9a8d4', 4); }
+            break;
+          }
+          case 'giant': {
+            const t = isOvercharged ? 7 : 5.5;
+            kart.giantTimer = t;
+            kart.spinTimer = kart.frozenTimer = 0;
+            kart.applyBoost(t * 0.7, 160, false, 2);
+            this.spawnBurst(kart.x, 26, kart.z, 0xf87171, 20);
+            if (kart.isPlayer) { sfx.playSpecial(); this.pop('🍄 變成巨人，撞飛大家！', '#fca5a5', 4); }
+            break;
+          }
+          case 'storm': {
+            if (kart.isPlayer) this.pop('⛈️ 雷電風暴！', '#fef08a', 4);
+            this.castStorm(kart, isOvercharged);
+            break;
+          }
+          case 'rocket': {
+            kart.rocketTimer = isOvercharged ? ROCKET_TIME + 1.2 : ROCKET_TIME;
+            kart.spinTimer = kart.frozenTimer = 0;
+            kart.isDrifting = false;
+            kart.aiSc = null;
+            kart.applyBoost(kart.rocketTimer, 235, kart.isPlayer, 3);
+            this.spawnBurst(kart.x, 14, kart.z, 0xfb923c, 24);
+            if (kart.isPlayer) this.pop('🚀 火箭自動駕駛！', '#fdba74', 4);
+            break;
+          }
         }
       }
 
@@ -14106,16 +14342,16 @@
         }
 
         // 動畫化賽道秘寶箱與皇家金幣
-        for (const box of this.track.itemBoxes) {
+        for (const [i, box] of this.track.itemBoxes.entries()) {
           box.phase += dt * 2.5;
           if (!box.active) {
             box.respawnTimer -= dt;
-            if (box.respawnTimer <= 0) box.active = true;
+            if (box.respawnTimer <= 0) { box.active = true; this.rollBubble(box, i, (box.gen || 0) + 1); }
           }
           if (box.mesh) {
             box.mesh.visible = box.active;
-            box.mesh.rotation.y = box.phase;
-            box.mesh.rotation.x = box.phase * 0.6;
+            if (box.layers[1]) box.layers[1].visible = !!box.twin;
+            box.layers.forEach((one, k) => one.userData.ball.rotation.set(box.phase * 0.6, k ? -box.phase : box.phase, 0));
             box.mesh.position.y = 22 + (box.lift || 0) + Math.sin(box.phase * 1.4) * 3.5;
           }
         }
@@ -14233,7 +14469,7 @@
         }
         const flying = kart.airTimer > 0;
         for (const key of ['magnetTimer', 'ghostTimer', 'frozenTimer', 'airTimer', 'iceTimer', 'waterTimer',
-          'frostTrailTimer', 'frostSafe', 'danceTimer', 'flameTimer', 'gearTimer', 'rollTimer', 'giantTimer', 'starTimer']) {
+          'frostTrailTimer', 'frostSafe', 'danceTimer', 'flameTimer', 'gearTimer', 'rollTimer', 'giantTimer', 'starTimer', 'rocketTimer']) {
           if (kart[key] > 0) kart[key] = Math.max(0, kart[key] - dt);
         }
         if (flying && kart.airTimer <= 0) this.onLand(kart);
@@ -14247,7 +14483,8 @@
         }
 
         // 小機器人的大招：道具用掉馬上補一個
-        if (kart.gifts > 0 && !kart.item && kart.rouletteTimer <= 0) {
+        if (!kart.item && kart.item2) { kart.item = kart.item2; kart.item2 = null; }
+        if (kart.gifts > 0 && !kart.item && kart.rouletteTimer <= 0 && !kart.pending.length) {
           kart.gifts--;
           kart.cores = 10;
           kart.item = this.rollDynamicItem(kart);
@@ -14262,17 +14499,12 @@
             kart.rouletteDisplayKey = ITEM_KEYS[Math.floor(Math.random() * ITEM_KEYS.length)];
             if (kart.isPlayer) sfx.playRouletteTick();
           }
-          if (kart.rouletteTimer <= 0) {
-            kart.item = this.rollDynamicItem(kart);
-            if (kart.isPlayer) {
-              sfx.playItemReady();
-              this.showToast(`📦 獲得【${ITEMS[kart.item].name}】！`);
-            }
-          }
         }
+        if (kart.pending.length && kart.rouletteTimer <= 0) this.openItems(kart);
 
         let accel = 0, steer = 0, wantDrift = false;
-        if (kart.isPlayer && !kart.finished && this.state === 'RACING') {
+        if (kart.rocketTimer > 0) { kart.aiTargetOffset = 0; kart.aiOffsetTimer = 1; } // 火箭沿著路中間飛
+        if (kart.isPlayer && !kart.finished && this.state === 'RACING' && kart.rocketTimer <= 0) {
           this.autoUseActions(kart, dt);
           const manualGas = this.keys['ArrowUp'] || this.keys['KeyW'] || this.touch.gas;
           const manualBrake = this.keys['ArrowDown'] || this.keys['KeyS'] || this.touch.brake;
@@ -14450,14 +14682,11 @@
         for (const box of this.track.itemBoxes) {
           if (box.active && Math.hypot(kart.x - box.x, kart.z - box.z) < 34) {
             box.active = false;
-            if (this.duo) this.netTake(true, this.track.itemBoxes.indexOf(box));
+            if (this.duo) this.netTake(true, this.track.itemBoxes.indexOf(box), box.gen);
             box.respawnTimer = 4.5;
-            this.spawnBurst(box.x, 18, box.z, box.isDouble ? 0xfacc15 : 0x3b82f6, 14);
-            if (box.isDouble && kart.cores < 10) kart.cores = Math.min(10, kart.cores + 2);
-            if (!kart.item && kart.rouletteTimer <= 0) {
-              kart.rouletteTimer = 1.25;
-              kart.rouletteDisplayKey = ITEM_KEYS[0];
-            }
+            this.spawnBurst(box.x, 18, box.z, box.rare ? 0xfacc15 : 0x3b82f6, 14);
+            if (box.rare && kart.cores < 10) kart.cores = Math.min(10, kart.cores + 2);
+            this.grabBubble(kart, box);
           }
         }
 
@@ -14715,7 +14944,7 @@
         // AI 接近隱藏通道時決定要不要抄捷徑，名次越後面越常走
         for (const sc of this.track.shortcuts) {
           const key = `${kart.lap}:${sc.index}`;
-          if (!kart.isBoss && !kart.sc && kart.aiScKey !== key && kart.trackIdx >= sc.idxA - 12 && kart.trackIdx < sc.idxA) {
+          if (!kart.isBoss && !kart.sc && kart.rocketTimer <= 0 && kart.aiScKey !== key && kart.trackIdx >= sc.idxA - 12 && kart.trackIdx < sc.idxA) {
             kart.aiScKey = key;
             kart.aiSc = Math.random() < (0.08 + 0.34 * (kart.rank - 1) / Math.max(1, this.karts.length - 1)) ? sc : null;
           }
@@ -14738,7 +14967,7 @@
         while (diff < -Math.PI) diff += Math.PI * 2;
 
         // 車速太慢時方向盤沒有作用，電腦車卡住就原地把車頭轉回賽道方向
-        if ((!kart.isPlayer || kart.finished) && (this.state === 'RACING' || this.duo) && Math.abs(kart.speed) < 90 && kart.spinTimer <= 0 && kart.frozenTimer <= 0) {
+        if ((!kart.isPlayer || kart.finished || kart.rocketTimer > 0) && (this.state === 'RACING' || this.duo) && Math.abs(kart.speed) < 90 && kart.spinTimer <= 0 && kart.frozenTimer <= 0) {
           const turn = Math.max(-dt * 3.2, Math.min(dt * 3.2, diff));
           kart.angle += turn;
           kart.velAngle = kart.angle;
@@ -14748,11 +14977,12 @@
         const steer = diff > 0.08 ? 1 : (diff < -0.08 ? -1 : 0);
         const wantDrift = Math.abs(diff) > 0.42 && kart.speed > 260;
 
+        if (kart.rocketTimer > 0) return { accel: 1, steer, wantDrift: false };
         if (kart.item && !kart.finished) {
           kart.aiItemCooldown -= dt;
           if (kart.aiItemCooldown <= 0) {
             this.useItem(kart);
-            kart.aiItemCooldown = 1.5 + Math.random() * 2.2;
+            kart.aiItemCooldown = 2.6 + Math.random() * 3;
           }
         }
 
@@ -15099,19 +15329,18 @@
         const p = this.player;
         if (!p) return;
 
-        // 道具輪盤與超載顯示
-        if (p.rouletteTimer > 0 && p.rouletteDisplayKey) {
-          const itemObj = ITEMS[p.rouletteDisplayKey];
-          this.ui.itemIcon.textContent = itemObj.icon;
-          this.ui.itemName.textContent = '抽獎中...';
-        } else if (p.item) {
-          const itemObj = ITEMS[p.item];
-          this.ui.itemIcon.textContent = itemObj.icon;
-          this.ui.itemName.textContent = itemObj.name;
-        } else {
-          this.ui.itemIcon.textContent = '❔';
-          this.ui.itemName.textContent = '無道具';
-        }
+        // 兩格道具欄：有道具就顯示，正在抽的顯示輪盤
+        const held = [p.item, p.item2].filter(Boolean), spin = p.rouletteTimer > 0 ? p.pending : [], tick = Math.floor(p.rouletteTimer * 14);
+        [[this.ui.itemSlot, this.ui.itemIcon, this.ui.itemName], [this.ui.itemSlot2, this.ui.itemIcon2, this.ui.itemName2]].forEach(([cell, icon, name], i) => {
+          const kind = held[i] ? null : spin[i - held.length];
+          let id = held[i] || null;
+          if (kind) id = kind === '!' && tick % 2 ? SPECIAL_KEYS[(tick >> 1) % SPECIAL_KEYS.length] : ITEM_KEYS[(ITEM_KEYS.indexOf(p.rouletteDisplayKey) + 1 + i * 5) % ITEM_KEYS.length];
+          const text = kind ? '抽獎中...' : (id ? ITEMS[id].name : '無道具'), pic = id ? ITEMS[id].icon : '❔';
+          if (icon.textContent !== pic) icon.textContent = pic;
+          if (name.textContent !== text) name.textContent = text;
+          cell.classList.toggle('empty', !id);
+          cell.classList.toggle('special', !kind && !!id && !!ITEMS[id].special);
+        });
 
         const isOvercharged = p.cores >= 10;
         if (isOvercharged) {
@@ -15148,7 +15377,7 @@
 
         // 進行中的道具效果倒數
         this.renderUltimate();
-        const effects = [['🧲', p.magnetTimer], ['🗿', p.giantTimer], ['🌈', p.starTimer], ['👻', p.ghostTimer], ['🛡️', p.shieldTimer], ['❄️', p.frozenTimer],
+        const effects = [['🧲', p.magnetTimer], ['🗿', p.giantTimer], ['🌈', p.starTimer], ['🚀', p.rocketTimer], ['👻', p.ghostTimer], ['🛡️', p.shieldTimer], ['❄️', p.frozenTimer],
           ['🎵', p.danceTimer], ['⚙️', p.gearTimer], ['🐲', p.flameTimer], ['🧊', p.frostTrailTimer]]
           .filter(e => e[1] > 0).map(e => `${e[0]} ${Math.ceil(e[1])}s`).concat(p.form === 'car' ? [] : [`${FORMS[p.form].icon} ${FORMS[p.form].name}`]).join('  ');
         this.ui.status.classList.toggle('hidden', !effects);
