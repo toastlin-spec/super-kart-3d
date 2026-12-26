@@ -512,6 +512,150 @@
       .start-sticky { position: sticky; bottom: 4px; z-index: 10; }
     }
 
+    /* 上方工具列：寬螢幕全部排成一列；直放時只留常用的，其他收進 ⚙️ */
+    #more-buttons { display: contents; }
+    #btn-more { display: none; }
+    #btn-choose-char { order: 1; }
+    #btn-cam-reset { order: 2; }
+    #btn-fullscreen { order: 3; }
+    #btn-sound { order: 4; }
+    #btn-help { order: 5; }
+    #btn-restart { order: 6; }
+    #btn-more { order: 7; }
+    #touch-controls-bar button { white-space: nowrap; }
+    #toast-text { width: max-content; max-width: calc(100vw - 40px); white-space: normal; text-align: center; text-wrap: balance; border-radius: 18px; }
+    @media (orientation: portrait) and (max-width: 1023px) {
+      #top-bar { flex-wrap: nowrap; }
+      #top-title { min-width: 0; white-space: nowrap; }
+      #top-buttons { flex-wrap: nowrap; flex: none; }
+      #btn-more { display: block; }
+      #btn-more[aria-expanded="true"] { border-color: #facc15; background: rgba(245, 158, 11, 0.3); }
+      #more-buttons { display: none; position: absolute; top: calc(env(safe-area-inset-top) + 52px); right: calc(env(safe-area-inset-right) + 10px); z-index: 70; width: min(340px, calc(100vw - 20px)); grid-template-columns: 1fr 1fr; gap: 8px; padding: 12px; border-radius: 20px; border: 2px solid rgba(217, 119, 6, 0.65); background: rgba(20, 14, 12, 0.97); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6); }
+      #more-buttons.open { display: grid; }
+      #more-buttons > button { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 46px; font-size: 14px; white-space: nowrap; }
+      #more-buttons .btn-long { display: inline; }
+      #more-buttons #btn-install-app { grid-column: 1 / -1; }
+      #sound-panel { top: calc(env(safe-area-inset-top) + 52px); }
+    }
+
+    /* 直放手機：比賽資訊分成三行，互不遮住
+       第一行 道具兩格、技能、圈數、名次；第二行 金幣、時速、剩餘時間；第三行 魔王血條、氣球或皇冠 */
+    @media (orientation: portrait) and (max-width: 639px) {
+      #top-title > span:first-child { font-size: 14px; letter-spacing: 0; }
+      #keyboard-hints-bar { display: none !important; }
+      #top-buttons { gap: 4px; }
+      #top-buttons > button { width: 38px; height: 38px; padding: 0; font-size: 15px; justify-content: center; }
+      #canvas-wrapper { --row2: 74px; --row3: 106px; --under: 106px; }
+      #canvas-wrapper.boss-mode { --under: 156px; }
+      #hud-left { top: 8px; left: 8px; right: 8px; gap: 6px; }
+      #item-bar { flex-direction: row; align-items: flex-end; gap: 4px; }
+      .item-cell, #hud-skill-btn { width: 60px; height: 60px; border-radius: 15px; }
+      .item-next { width: 46px; height: 46px; border-radius: 12px; }
+      .item-next .item-pic { font-size: 20px; }
+      .item-next .item-text { margin-top: 2px; font-size: 9px; }
+      #hud-right { top: 8px; right: 8px; gap: 4px; }
+      #hud-right > div { display: flex; flex-direction: column; justify-content: center; height: 60px; min-width: 54px; padding: 0 7px; border-radius: 15px; }
+      #hud-info { position: absolute; top: calc(var(--row2) - 8px); left: 0; right: 0; height: 26px; min-width: 0; flex-direction: row; align-items: center; gap: 8px; padding: 0 10px; border-radius: 999px; }
+      #canvas-wrapper:has(#hud-time:not(.hidden)) #hud-info { right: 78px; }
+      #hud-info > * { flex: none; width: auto; margin: 0; }
+      #hud-info .hud-wide, #hud-info #hud-pet { display: none; }
+      #hud-info > .hud-gauge { flex: 1 1 0; width: 0; }
+      #hud-info > div { gap: 5px; }
+      #hud-status, #hud-drift-badge { position: absolute; top: calc(var(--under) - var(--row2)); max-width: 62%; padding: 3px 10px; overflow: hidden; white-space: nowrap; background: rgba(12, 74, 110, 0.88); }
+      #hud-status { left: 0; }
+      #hud-drift-badge { right: 0; background: rgba(120, 53, 15, 0.9); }
+      #canvas-wrapper:has(#hud-time:not(.hidden)) #hud-drift-badge { right: -70px; }
+      #hud-time { top: var(--row2); right: 8px; width: 74px; height: 26px; padding: 0; line-height: 24px; text-align: center; }
+      #boss-bar { top: var(--row3); left: 8px; right: 8px; width: auto; transform: none; }
+      #toast-banner, .boss-mode #toast-banner { top: calc(var(--under) + 26px); }
+      #pop-text { top: max(29%, calc(var(--under) + 74px)); }
+      #countdown-overlay { justify-content: flex-start; padding-top: calc(var(--under) + 58px); }
+      #net-chip { top: auto; bottom: 10px; left: 82px; right: auto; max-width: calc(100% - 82px - 125px); overflow: hidden; text-overflow: ellipsis; }
+      #finale-banner { animation-name: portDock; }
+      .boss-mode #finale-banner { animation-name: portDockBoss; }
+      @keyframes portDock { from { top: 30%; transform: none; } to { top: 166px; transform: scale(0.56); } }
+      @keyframes portDockBoss { from { top: 30%; transform: none; } to { top: 216px; transform: scale(0.56); } }
+
+      /* 選單：模式按鈕排成整齊的兩欄 */
+      #start-info { display: none; }
+      #start-chips { gap: 5px; margin-bottom: 6px; }
+      #start-chips > button { padding: 4px 8px; }
+      #mode-buttons { display: grid; grid-template-columns: 1fr 1fr; width: 100%; gap: 7px; }
+      #mode-buttons > button { padding-left: 4px; padding-right: 4px; }
+      /* 結算畫面：按鈕固定在最下面，不用往下捲 */
+      #finish-overlay { padding: 8px; }
+      #finish-overlay > div { max-height: 100%; padding-bottom: 0; }
+      #finish-overlay > div > :last-child { position: sticky; bottom: 0; z-index: 2; margin-left: -4px; margin-right: -4px; padding: 10px 4px 12px; background: #1c1917; }
+      #btn-start-race { overflow: hidden; padding-left: 8px; padding-right: 8px; font-size: 14px; letter-spacing: 0; white-space: nowrap; text-overflow: ellipsis; }
+    }
+    @media (orientation: portrait) and (max-width: 639px) and (min-height: 700px) {
+      #steer-pad, #touch-controls-bar button { height: 74px; }
+    }
+    @media (orientation: portrait) and (max-width: 639px) and (max-height: 699px) {
+      #start-overlay h1 { display: none; }
+    }
+    @media (max-width: 380px) { .narrow-hide { display: none; } }
+    @media (orientation: portrait) and (max-width: 350px) {
+      #top-title > span:first-child { display: block; width: 20px; overflow: hidden; }
+      .item-cell, #hud-skill-btn { width: 53px; height: 60px; }
+      .item-next { width: 41px; height: 46px; }
+      #item-bar, #hud-left { gap: 3px; }
+      #hud-right > div { min-width: 48px; padding: 0 5px; }
+    }
+
+    /* 直放平板：中間空位不夠放血條和提示，移到資訊欄下面 */
+    @media (min-width: 640px) and (max-width: 820px) and (min-height: 481px) {
+      #start-info { display: none; }
+      #mode-buttons { display: grid; grid-template-columns: repeat(3, 1fr); width: 100%; }
+      #boss-bar { top: 162px; width: min(420px, 60vw); }
+      #toast-banner { top: 162px; }
+      .boss-mode #toast-banner { top: 222px; }
+      #pop-text { top: max(27%, 262px); }
+      #net-chip { top: 122px; }
+      #touch-controls-bar > :last-child { flex: 1 1 0; min-width: 0; }
+      #touch-controls-bar > :last-child > button { flex: 1 1 0; min-width: 0; padding-left: 2px; padding-right: 2px; }
+      #steer-pad { width: 32%; }
+      .boss-mode #finale-banner { animation-name: tabletDockBoss; }
+      #finale-banner { animation-name: tabletDock; }
+      @keyframes tabletDock { from { top: 28%; transform: none; } to { top: 200px; transform: scale(0.52); } }
+      @keyframes tabletDockBoss { from { top: 28%; transform: none; } to { top: 262px; transform: scale(0.52); } }
+    }
+    /* 橫放平板：血條和提示放在左右資訊欄的正中間 */
+    @media (min-width: 821px) and (max-width: 1199px) and (min-height: 481px) {
+      #boss-bar { left: 346px; right: 190px; width: auto; max-width: 420px; margin: 0 auto; transform: none; }
+      #toast-banner { left: 346px; right: 190px; display: flex; justify-content: center; transform: none; }
+      #toast-text { max-width: 100%; }
+    }
+    @media (min-width: 1024px) and (max-width: 1199px) and (min-height: 481px) { #boss-bar, #toast-banner { left: 414px; } }
+    /* 橫放手機：左邊資訊縮小，中間才放得下血條和提示 */
+    @media (max-height: 480px) and (orientation: landscape) {
+      #hud-left { top: 8px; left: 8px; gap: 5px; }
+      #hud-right { top: 8px; right: 8px; gap: 4px; }
+      #hud-right > div { display: flex; flex-direction: column; justify-content: center; height: 60px; padding: 0 12px; }
+      #hud-time { top: 74px; right: 8px; }
+      #net-chip { top: 74px; right: 88px; }
+      #item-bar { gap: 4px; }
+      .item-cell, #hud-skill-btn { width: 60px; height: 60px; border-radius: 15px; }
+      .item-pic { font-size: 28px; }
+      .item-text { font-size: 10px; }
+      .item-next { width: 46px; height: 46px; border-radius: 12px; }
+      .item-next .item-pic { font-size: 20px; }
+      .item-next .item-text { margin-top: 2px; font-size: 9px; }
+      #hud-info { min-width: 118px; width: 118px; padding: 5px 9px; gap: 2px; }
+      #hud-info .hud-wide { display: none; }
+      #hud-info > div { white-space: nowrap; }
+      #boss-bar { left: 316px; right: 188px; }
+      #toast-banner { top: 6px; left: 316px; right: 188px; display: flex; justify-content: center; transform: none; }
+      #toast-text { max-width: 100%; padding: 4px 10px; font-size: 11px; }
+    }
+    @media (max-height: 480px) and (max-width: 700px) and (orientation: landscape) {
+      #boss-bar { top: 74px; left: 316px; right: 8px; }
+      .boss-mode #hud-time { top: 124px; }
+      #toast-banner { top: 74px; right: 84px; }
+      .boss-mode #toast-banner { top: 124px; right: 84px; }
+      #net-chip { top: auto; bottom: 10px; left: 82px; right: auto; }
+    }
+
     ::-webkit-scrollbar { display: none; }
   </style>
 </head>
@@ -576,26 +720,31 @@
       </div>
 
       <div id="top-buttons" class="flex flex-wrap items-center gap-1 sm:gap-1.5">
-        <button id="btn-install-app" class="install-btn-glow px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-black text-white flex items-center gap-1">
-          <span>📲</span><span>下載 App</span>
-        </button>
-        <button id="btn-game-speed" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-sky-200" title="切換遊戲速度（快捷鍵 1 / 2 / 3）">
-          🏎️ 速度: 標準
-        </button>
-        <button id="btn-toggle-touch" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-emerald-200">
-          🎮 觸控: 開
-        </button>
-        <button id="btn-auto-gas" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-yellow-200">
-          ⚡ 自動油門: 關
-        </button>
-        <button id="btn-auto-use" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-fuchsia-200" title="切換道具與技能由誰放（快捷鍵 Q）">
-          🤖 AI 代放: 關
-        </button>
+        <div id="more-buttons">
+          <button id="btn-install-app" class="install-btn-glow px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-black text-white flex items-center gap-1">
+            <span>📲</span><span>下載 App</span>
+          </button>
+          <button id="btn-game-speed" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-sky-200" title="切換遊戲速度（快捷鍵 1 / 2 / 3）">
+            🏎️ 速度: 標準
+          </button>
+          <button id="btn-toggle-touch" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-emerald-200">
+            🎮 觸控: 開
+          </button>
+          <button id="btn-auto-gas" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-yellow-200">
+            ⚡ 自動油門: 關
+          </button>
+          <button id="btn-auto-use" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-fuchsia-200" title="切換道具與技能由誰放（快捷鍵 Q）">
+            🤖 AI 代放: 關
+          </button>
+          <button id="btn-cam-reset" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-100" title="重置 3D 追尾視角">
+            🎥<span class="btn-long hidden"> 重置視角</span>
+          </button>
+          <button id="btn-help" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-100">
+            📜<span class="btn-long hidden"> 遊戲說明</span>
+          </button>
+        </div>
         <button id="btn-choose-char" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-200">
           🗺️ <span class="hidden sm:inline">選單</span>
-        </button>
-        <button id="btn-cam-reset" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-100" title="重置 3D 追尾視角">
-          🎥
         </button>
         <button id="btn-fullscreen" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-100" title="切換全螢幕">
           ⛶
@@ -603,11 +752,11 @@
         <button id="btn-sound" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-100 flex items-center gap-1" title="音樂、音效與震動設定（快捷鍵 M 靜音）">
           <span id="sound-icon">🔊</span>
         </button>
-        <button id="btn-help" class="game-btn-secondary px-2 sm:px-2.5 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-amber-100">
-          📜
-        </button>
         <button id="btn-restart" class="game-btn px-2.5 sm:px-3 py-1.5 rounded-xl text-xs sm:text-sm font-bold text-white">
           🔄 <span class="hidden sm:inline">重開</span>
+        </button>
+        <button id="btn-more" class="game-btn-secondary px-2.5 py-1.5 rounded-xl text-sm font-bold text-amber-100" aria-expanded="false" aria-controls="more-buttons" aria-label="更多設定" title="更多設定">
+          ⚙️
         </button>
       </div>
     </div>
@@ -649,19 +798,19 @@
         </button>
 
         <!-- 皇家金幣與速度條 -->
-        <div class="hud-glass rounded-2xl px-3 py-2 flex flex-col gap-1 min-w-[115px] sm:min-w-[148px]">
-          <div class="flex items-center justify-between text-xs font-black text-amber-300">
+        <div id="hud-info" class="hud-glass rounded-2xl px-3 py-2 flex flex-col gap-1 min-w-[115px] sm:min-w-[148px]">
+          <div class="hud-wide flex items-center justify-between text-xs font-black text-amber-300">
             <span id="hud-player-name">維維 • 聖光騎士</span>
           </div>
           <div class="flex items-center justify-between text-xs font-bold">
-            <span class="text-yellow-300">🪙 皇家金幣</span>
+            <span class="text-yellow-300">🪙<span class="hud-wide"> 皇家金幣</span></span>
             <span id="hud-cores" class="text-white">0 / 10</span>
           </div>
-          <div class="w-full h-2 bg-stone-800 rounded-full overflow-hidden">
+          <div class="hud-gauge w-full h-2 bg-stone-800 rounded-full overflow-hidden">
             <div id="hud-cores-bar" class="h-full bg-gradient-to-r from-amber-500 to-yellow-200 transition-all duration-200" style="width: 0%"></div>
           </div>
           <div class="flex items-center justify-between text-[11px] text-amber-100/80 mt-0.5">
-            <span>時速</span>
+            <span class="hud-wide">時速</span>
             <span id="hud-speed" class="font-bold text-amber-300">0 KM/H</span>
           </div>
           <div id="hud-pet" class="hidden text-[11px] font-black text-pink-200"></div>
@@ -729,8 +878,8 @@
       <!-- 開始畫面與 關卡選擇 + BananaNL 8 大主角選擇 Overlay -->
       <div id="start-overlay" class="absolute inset-0 bg-stone-950/78 backdrop-blur-md flex items-start sm:items-center justify-center p-2.5 sm:p-4 z-40 overflow-y-auto">
         <div class="max-w-5xl w-full bg-stone-900/92 border-2 border-amber-500/50 rounded-3xl p-3.5 sm:p-5 text-center shadow-2xl my-auto">
-          <div class="flex flex-wrap items-center justify-center gap-2 mb-1">
-            <span class="px-3 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold">
+          <div id="start-chips" class="flex flex-wrap items-center justify-center gap-2 mb-1">
+            <span id="start-info" class="px-3 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold">
               🏁 8 賽道＋4 競技場 • 8 主角 • 12 道具
             </span>
             <button id="btn-open-save" class="game-btn-secondary px-2.5 py-0.5 rounded-full text-[11px] font-black text-sky-200">
@@ -753,7 +902,7 @@
             <h1 class="text-xl sm:text-3xl font-black tracking-wide bg-gradient-to-r from-yellow-200 via-amber-400 to-orange-400 bg-clip-text text-transparent">
               超能卡丁車 3D：世界巡迴賽
             </h1>
-            <div class="flex flex-wrap items-stretch justify-center gap-2">
+            <div id="mode-buttons" class="flex flex-wrap items-stretch justify-center gap-2">
               <button id="btn-open-net" class="net-entry rounded-xl px-3.5 py-1.5 text-sm font-black text-white whitespace-nowrap">👥 兩台連線</button>
               <button id="btn-open-arena" class="arena-entry rounded-xl px-3.5 py-1.5 text-sm font-black text-white whitespace-nowrap">🎈 氣球大戰 <span id="arena-entry" class="text-yellow-200 text-xs"></span></button>
               <button id="btn-open-crown" class="arena-entry crown-entry rounded-xl px-3.5 py-1.5 text-sm font-black text-white whitespace-nowrap">👑 搶皇冠 <span id="crown-entry" class="text-yellow-200 text-xs"></span></button>
@@ -832,7 +981,7 @@
           </div>
 
           <button id="btn-start-race" class="start-sticky game-btn w-full sm:w-auto sm:px-12 py-3 rounded-2xl text-sm sm:text-lg font-black tracking-wider text-white">
-            🚀 立即開賽！以【<span id="start-selected-name">維維</span>】挑戰【<span id="start-selected-stage">1. 繁華大都市</span>】<span class="hidden sm:inline">・<span id="start-selected-speed">🏎️ 標準速度</span></span>
+            🚀 <span class="hidden sm:inline">立即</span>開賽！<span class="hidden sm:inline">以【</span><span id="start-selected-name">維維</span><span class="hidden sm:inline">】挑戰【</span><span class="sm:hidden"> ➜ </span><span id="start-selected-stage">1. 繁華大都市</span><span class="hidden sm:inline">】</span><span class="hidden sm:inline">・<span id="start-selected-speed">🏎️ 標準速度</span></span>
           </button>
           <div class="flex flex-col sm:flex-row items-center justify-between gap-2 bg-stone-950/75 rounded-2xl p-2.5 mt-3 border border-amber-900/50 text-xs text-amber-100/90">
             <div class="flex flex-wrap items-center justify-center sm:justify-start gap-x-4 gap-y-1">
@@ -924,7 +1073,7 @@
         <div class="max-w-2xl w-full max-h-[90%] overflow-y-auto bg-stone-900 border-2 border-amber-500/45 rounded-3xl p-5 shadow-2xl">
           <div class="flex items-center justify-between mb-3">
             <h2 class="text-xl font-black text-amber-300">📜 主角技能、道具與隱藏通道圖鑑</h2>
-            <button id="btn-close-help" class="game-btn-secondary px-3 py-1 rounded-xl text-sm font-bold">✕ 關閉</button>
+            <button id="btn-close-help" class="game-btn-secondary ml-2 shrink-0 whitespace-nowrap px-3 py-1 rounded-xl text-sm font-bold">✕ 關閉</button>
           </div>
           <div class="mb-4">
             <h3 class="text-sm font-black text-yellow-200 mb-2">👑 八位主角（按 E / L 或點技能鈕施放）</h3>
@@ -6275,7 +6424,7 @@
                 <div class="min-w-0 flex flex-col gap-0.5">
                   <span class="flex items-center gap-1.5 min-w-0">
                     <span class="px-1.5 py-0.5 rounded-lg text-[11px] font-black text-white shadow shrink-0" style="background:${st.badgeBg}">${st.icon} ${st.num}</span>
-                    ${isSel ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-yellow-400 text-stone-950 shrink-0">已選擇</span>' : ''}
+                    ${isSel ? '<span class="px-1.5 py-0.5 rounded-md text-[10px] font-black bg-yellow-400 text-stone-950 shrink-0"><span class="narrow-hide">已</span>選<span class="narrow-hide">擇</span></span>' : ''}
                   </span>
                   <span class="text-sm sm:text-base font-black text-amber-100 leading-tight truncate">${st.shortName}</span>
                 </div>
@@ -7854,7 +8003,7 @@
         const side = kit.side || (kit.side = new THREE.Vector3()), up = kit.up || (kit.up = new THREE.Vector3(0, 1, 0)), turn = kit.turn || (kit.turn = new THREE.Quaternion());
         side.setFromMatrixColumn(this.camera.matrixWorld, 0).setY(0).normalize();
         kit.arrow.quaternion.setFromAxisAngle(side, 0.75).multiply(turn.setFromAxisAngle(up, -Math.atan2(dz, dx)));
-        kit.arrow.scale.setScalar(1.2 + Math.sin(kit.t * 6) * 0.12);
+        kit.arrow.scale.setScalar((1.2 + Math.sin(kit.t * 6) * 0.12) * Math.min(1, kit.arrow.position.distanceTo(this.camera.position) / 135)); // 靠近鏡頭時縮小，不擋住路
         kit.point.material.color.setHex(hex);
       }
 
@@ -10043,6 +10192,7 @@
           if (document.hidden) sfx.ctx.suspend(); else sfx.ctx.resume();
         });
         this.bindSoundPanel();
+        this.bindMoreMenu();
       }
 
       resetFeel() {
@@ -10056,6 +10206,31 @@
         this.ui.popText.classList.add('hidden');
         this.skids.age.fill(0);
         this.skids.dirty = true;
+      }
+
+      // 直放時的 ⚙️：打開或收起其他按鈕
+      bindMoreMenu() {
+        const btn = document.getElementById('btn-more'), box = document.getElementById('more-buttons');
+        const show = (on) => {
+          box.classList.toggle('open', on);
+          btn.setAttribute('aria-expanded', on);
+        };
+        btn.addEventListener('click', () => show(!box.classList.contains('open')));
+        let swallow = false;
+        document.addEventListener('pointerdown', (e) => {
+          const outside = box.classList.contains('open') && !box.contains(e.target) && !btn.contains(e.target);
+          swallow = outside && !e.target.closest('#top-bar');
+          if (outside) show(false);
+        }, true);
+        // 點旁邊只是要關掉它，不要順便按到底下的按鈕
+        document.addEventListener('click', (e) => {
+          if (!swallow) return;
+          swallow = false;
+          e.stopPropagation();
+          e.preventDefault();
+        }, true);
+        // 會另外打開畫面的按鈕，按了就收起來；開關類的留著，可以連續調整
+        for (const id of ['btn-install-app', 'btn-help', 'btn-cam-reset']) document.getElementById(id).addEventListener('click', () => show(false));
       }
 
       bindSoundPanel() {
@@ -15264,7 +15439,8 @@
         }
 
         // 加速時動態拉寬 FOV 增加速度感
-        const targetFov = 62 + Math.max(0, p.speed / 45) + (p.boostTimer > 0 ? 11 : 0) + (steady ? 0 : this.fovKick);
+        const narrow = Math.min(12, Math.max(0, 0.75 - this.camera.aspect) * 55); // 直放時畫面很窄，拉寬才看得到兩邊
+        const targetFov = 62 + narrow + Math.max(0, p.speed / 45) + (p.boostTimer > 0 ? 11 : 0) + (steady ? 0 : this.fovKick);
         this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 8);
         this.camera.updateProjectionMatrix();
       }
